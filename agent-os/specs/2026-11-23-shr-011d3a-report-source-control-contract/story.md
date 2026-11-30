@@ -160,7 +160,7 @@ RetryProducerOperation:
 ReadPendingOperations:
   ContractVersion, MachineId, Limit, AfterOperationId?, SupportCorrelation
 ProducerOperationPage:
-  ContractVersion, MachineId, Items(non-null 0..500), NextOperationId?,
+  ContractVersion, MachineId, Limit, Items(non-null 0..500), NextOperationId?,
   PartitionVersion, SupportCorrelation
 AcquireQueryLease:
   ContractVersion, LeaseId, MachineId, SnapshotId, OwnerId,
@@ -172,7 +172,7 @@ ReadQueryLeases:
   ContractVersion, MachineId, Limit, AfterLeaseId?, IncludeTerminal,
   SupportCorrelation
 QueryLeasePage:
-  ContractVersion, MachineId, Items(non-null 0..500), NextLeaseId?,
+  ContractVersion, MachineId, Limit, Items(non-null 0..500), NextLeaseId?,
   PartitionVersion, SupportCorrelation
 ProfileValidation:
   ContractVersion, IsValid, FailureReason, SupportCorrelation
@@ -186,7 +186,7 @@ ControlResult<T>:
   ContractVersion, MethodCode, Status, Reason, Retry, Value?, SupportCorrelation
 ```
 
-Page continuation is null exactly when `Items.Count < Limit`; otherwise it equals the last canonical ID and requires a later-page request to use it exactly. Empty page has null continuation. `ActivationHistory.PartitionVersion` is zero only for the successful empty-store read; every other public/stored partition version is positive. Profile validation `FailureReason` is null iff valid and otherwise is one closed non-sensitive reason. `IncludeTerminal=false` is mandatory for the D2 pending/active runtime read; diagnostic terminal reads are internal test/support APIs, never product calls.
+`Limit` is a required serialized response field at property position 3 and must exactly echo the originating validated request limit. It is not inferred from `Items.Count`, generic type information, or transport context. Page continuation is null exactly when `Items.Count < Limit`; otherwise it equals the last canonical ID and requires a later-page request to use it exactly. Empty page has null continuation. Construction and strict decoding reject `Limit` outside 1..500, a partial page with continuation, a full page without continuation, or continuation unequal to the final canonical ID. The two page-success canonical vectors and hashes are regenerated from this amended wire shape; all other method vectors remain byte-identical. `ActivationHistory.PartitionVersion` is zero only for the successful empty-store read; every other public/stored partition version is positive. Profile validation `FailureReason` is null iff valid and otherwise is one closed non-sensitive reason. `IncludeTerminal=false` is mandatory for the D2 pending/active runtime read; diagnostic terminal reads are internal test/support APIs, never product calls.
 
 ### Exhaustive activation/binding/lease nullability and state matrices
 
