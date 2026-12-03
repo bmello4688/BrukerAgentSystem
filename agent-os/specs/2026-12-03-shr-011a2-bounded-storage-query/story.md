@@ -1,0 +1,48 @@
+# SHR-011A2 - bounded provider-side transactional storage queries
+
+## State, value, size, and ownership
+
+**State: Ready for Domain, UX/Security, and Coordinator Architecture triad review. Size: 3 points. Contract-first predecessor to SHR-011D3b.**
+
+As a Reports persistence provider, I need the existing `StorageQuery` grammar executed by LiteDB and MongoDB before materialization so bounded report-source validation does not load lifetime partition collections into memory.
+
+- Repository: Common.DataService.
+- Exact base: published `ca36e9aabb149da9ff6d02e6707bd3df77224b38`.
+- Proposed branch/worktree: `feature/shr-011a2-bounded-storage-query`; `C:\Git\Common.DataService-shr011a2-bounded-storage-query`.
+- Owned paths: `DataService.Storage.LiteDb/**`, `DataService.Storage.MongoDb/**`, shared storage conformance/provider tests, and at most clarifying documentation on the existing abstraction.
+- No public signature, schema descriptor, stored document, partition/version, transaction, retry, correlation, package, Reports, product, hardware, UI, or runtime-composition change.
+
+## Frozen behavior
+
+The existing `StorageQuery` public shape is unchanged. Both providers execute the complete existing grammar before result materialization:
+
+- all filters are ANDed;
+- comparisons are `Equal`, `GreaterThan`, `GreaterThanOrEqual`, `LessThan`, and `LessThanOrEqual`;
+- scalar ordering/equality remains exactly the published `StorageScalar` kind/value semantics;
+- sorts are applied in listed order with exact ascending/descending behavior and deterministic `$id` support;
+- `Limit` applies after filtering and sorting and before materialization;
+- null limit means all matching documents, not all partition documents before filtering;
+- a requested field must be declared by the collection schema index contract or be `$id`;
+- unsupported or untranslatable query shape returns `CapabilityNotSupported` with a controlled diagnostic code; it never silently falls back to client-side full-partition evaluation.
+
+Provider-native query construction must be parameterized and must not expose field names, scalar values, document bytes, or database detail in logs or public errors. Cancellation applies through provider enumeration. Transaction snapshot/atomicity, optimistic version checks, ordering, and existing query results remain byte-for-byte compatible.
+
+## Acceptance criteria
+
+1. LiteDB and MongoDB translate every existing filter/sort/limit combination into provider-native execution before enumerating results.
+2. Shared conformance covers every scalar kind, comparison, one/two/three filters, one/two/three sorts, ascending/descending, `$id`, limit null/1/N/N+1, empty results, duplicate sort values, and stable repeated execution.
+3. Provider-specific instrumentation over at least 100,000 partition documents proves a query with limit 500 materializes no more than 500 documents and does not first enumerate the complete collection.
+4. Query results remain identical to `StorageQueryEvaluator.Apply` for a deterministic cross-product corpus; randomized provider order cannot change results.
+5. Missing/undeclared field, scalar-kind mismatch, unsupported translation, malformed limit, cancellation, provider unavailability, and corruption retain controlled categories and disclose no query values.
+6. Existing schema, transaction, CRUD, ambiguous-commit, concurrency, LiteDB, and live MongoDB replica-set conformance remains green.
+7. Release builds have zero new warnings/errors; format, vulnerability, diff, clean-worktree, and exact-SHA checks pass.
+
+## Non-goals
+
+- No new query language, public interface, streaming API, cursor, pagination contract, database index, migration, caching, aggregation, join, projection, or Reports-specific behavior.
+- No product, UI, service, hardware, installer, or gitlink change.
+- No claim that an unbounded query has bounded result size; the guarantee is provider-side filtering/sorting/limit and no hidden full-partition pre-materialization.
+
+## Dependency and handoff
+
+SHR-011D3b remains blocked until this story is unanimously triad-approved, implemented, independently reviewed, published, and pinned by exact Common.DataService SHA. Reviewer handoff records provider-native query evidence, materialization counts, parity corpus results, live MongoDB result, and any unchanged provider limitations.
