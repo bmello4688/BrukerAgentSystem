@@ -9,33 +9,35 @@ As a Reports persistence provider, I need the existing `StorageQuery` grammar ex
 - Repository: Common.DataService.
 - Exact base: published `ca36e9aabb149da9ff6d02e6707bd3df77224b38`.
 - Proposed branch/worktree: `feature/shr-011a2-bounded-storage-query`; `C:\Git\Common.DataService-shr011a2-bounded-storage-query`.
-- Owned paths: `DataService.Storage.LiteDb/**`, `DataService.Storage.MongoDb/**`, shared storage conformance/provider tests, and at most clarifying documentation on the existing abstraction.
-- No public signature, schema descriptor, stored document, partition/version, transaction, retry, correlation, package, Reports, product, hardware, UI, or runtime-composition change.
+- Owned paths: `DataService.Storage.Abstractions/StorageContracts.cs`, `DataService.Storage.LiteDb/**`, `DataService.Storage.MongoDb/**`, and shared storage conformance/provider tests.
+- No public type signature, schema descriptor, stored document, partition/version, transaction, retry, correlation, package, Reports, product, hardware, UI, or runtime-composition change. The accepted bounded-query subset and incomplete-order semantics below are a deliberate behavior-contract amendment.
 
 ## Frozen behavior
 
-The existing `StorageQuery` public shape is unchanged. Both providers execute the complete existing grammar before result materialization:
+The existing `StorageQuery` public shape is unchanged. Both providers execute the accepted bounded v1 subset before result materialization:
 
 - all filters are ANDed;
 - comparisons are `Equal`, `GreaterThan`, `GreaterThanOrEqual`, `LessThan`, and `LessThanOrEqual`;
 - scalar ordering/equality remains exactly the published `StorageScalar` kind/value semantics;
-- sorts are applied in listed order with exact ascending/descending behavior and deterministic `$id` support; equal explicit sort keys preserve the provider's existing source order exactly as `StorageQueryEvaluator.Apply` does, and callers requiring provider-independent order must include `$id` as the final sort;
+- sorts are applied in listed order with exact ascending/descending behavior and deterministic `$id` support; ordering inside equal explicit sort-key groups is unspecified unless the caller supplies a total order, and stable paging, any limited query, and cross-provider ordered equality require `$id` as the final sort;
 - `Limit` applies after filtering and sorting and before materialization;
 - null limit means all matching documents, not all partition documents before filtering;
 - a requested field may be `$id` or any field present in the document's published `IndexedFields`; this story does not add schema-declaration enforcement that the published evaluator lacks;
 - unsupported or untranslatable query shape returns `CapabilityNotSupported` with a controlled diagnostic code; it never silently falls back to client-side full-partition evaluation.
 
-V1 complexity is exact: 0..8 AND filters, 0..4 sorts, and `Limit` null or 0..100,000. A greater count, negative limit, unknown comparison, scalar-kind mismatch, or untranslatable present indexed field returns `CapabilityNotSupported` before enumeration. D3b queries use at most eight filters, always end multi-row ordering with `$id`, and use pages no larger than 500.
+V1 complexity is exact: 0..8 AND filters, 0..4 sorts, and `Limit` null or 0..100,000. A greater count, negative limit, unknown comparison, scalar-kind mismatch, untranslatable present indexed field, or nonzero limit without final `$id` returns `CapabilityNotSupported` before enumeration. D3b queries use at most eight filters, always end multi-row ordering with `$id`, and use pages no larger than 500.
+
+For every referenced non-`$id` field, the provider first performs native existence and scalar-kind validation across the evaluated source set before filter, sort, or limit. Any source document missing the field or carrying another scalar kind returns the existing controlled corruption result; an ordinary native filter may not silently exclude it. The validation is provider-side and materializes no documents. Accepted shapes preserve published evaluator membership and explicit-key ordering; rejected out-of-bound shapes deliberately change from implicit evaluator behavior to `CapabilityNotSupported`.
 
 Provider-native query construction must be parameterized and must not expose field names, scalar values, document bytes, or database detail in logs or public errors. Cancellation applies through provider enumeration. Transaction snapshot/atomicity, optimistic version checks, ordering, and existing query results remain byte-for-byte compatible.
 
 ## Acceptance criteria
 
-1. LiteDB and MongoDB translate every existing filter/sort/limit combination into provider-native execution before enumerating results.
-2. Shared conformance covers every scalar kind, comparison, 0/1/8/9 filters, 0/1/4/5 sorts, ascending/descending, `$id`, limit null/0/1/500/100,000/100,001, empty results, duplicate sort values, provider-stable ties without `$id`, provider-independent ties with final `$id`, and stable repeated execution.
-3. Provider-specific instrumentation over at least 100,000 partition documents proves a query with limit 500 materializes no more than 500 documents and does not first enumerate the complete collection.
-4. Query results remain identical to `StorageQueryEvaluator.Apply` for the same provider source order. Cross-provider deterministic equality is required when the caller supplies a complete order ending in `$id`; no new implicit tie-break is added.
-5. Missing indexed field, scalar-kind mismatch, excessive complexity, unsupported translation, malformed limit, cancellation, provider unavailability, and corruption retain controlled categories and disclose no query values.
+1. LiteDB and MongoDB translate every accepted bounded filter/sort/limit combination into provider-native execution before enumerating results; out-of-bound shapes fail before enumeration.
+2. Shared conformance covers every scalar kind, comparison, 0/1/8/9 filters, 0/1/4/5 sorts, ascending/descending, `$id`, limit null/0/1/500/100,000/100,001, empty results, duplicate sort values, unspecified tie order without `$id`, provider-independent ties with final `$id`, limited-query rejection without final `$id`, and stable repeated execution for total orders.
+3. Provider-specific instrumentation over at least 100,000 partition documents proves native presence/kind validation materializes zero documents and a query with limit 500 materializes no more than 500 documents; neither path first enumerates the complete collection into application memory.
+4. Query membership and explicit sort-key order remain identical to `StorageQueryEvaluator.Apply`; order within an equal-key group is not contracted. Exact ordered equality across executions/providers is required only for a complete order ending in `$id`; no implicit tie-break is added.
+5. Mixed present/missing and mixed scalar-kind source sets are tested before filter/sort/limit in both providers. Missing indexed field, scalar-kind mismatch, excessive complexity, unsupported translation, malformed limit, cancellation, provider unavailability, and corruption retain controlled categories and disclose no query values.
 6. Existing schema, transaction, CRUD, ambiguous-commit, concurrency, LiteDB, and live MongoDB replica-set conformance remains green.
 7. Release builds have zero new warnings/errors; format, vulnerability, diff, clean-worktree, and exact-SHA checks pass.
 
