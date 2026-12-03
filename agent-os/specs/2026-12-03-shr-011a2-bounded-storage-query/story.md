@@ -19,7 +19,7 @@ The existing `StorageQuery` public shape is unchanged. Both providers execute th
 - all filters are ANDed;
 - comparisons are `Equal`, `GreaterThan`, `GreaterThanOrEqual`, `LessThan`, and `LessThanOrEqual`;
 - scalar ordering/equality remains exactly the published `StorageScalar` kind/value semantics;
-- sorts are applied in listed order with exact ascending/descending behavior and deterministic `$id` support; ordering inside equal explicit sort-key groups is unspecified unless the caller supplies a total order, and stable paging, any limited query, and cross-provider ordered equality require `$id` as the final sort;
+- sorts are applied in listed order with exact ascending/descending behavior and deterministic `$id` support; ordering inside equal explicit sort-key groups is unspecified unless the caller supplies a total order, and stable paging, any query with nonzero limit, and cross-provider ordered equality require `$id` as the final sort; `Limit=0` with no sort is valid and returns zero rows;
 - `Limit` applies after filtering and sorting and before materialization;
 - null limit means all matching documents, not all partition documents before filtering;
 - a requested field may be `$id` or any field present in the document's published `IndexedFields`; this story does not add schema-declaration enforcement that the published evaluator lacks;
@@ -34,7 +34,7 @@ Provider-native query construction must be parameterized and must not expose fie
 ## Acceptance criteria
 
 1. LiteDB and MongoDB translate every accepted bounded filter/sort/limit combination into provider-native execution before enumerating results; out-of-bound shapes fail before enumeration.
-2. Shared conformance covers every scalar kind, comparison, 0/1/8/9 filters, 0/1/4/5 sorts, ascending/descending, `$id`, limit null/0/1/500/100,000/100,001, empty results, duplicate sort values, unspecified tie order without `$id`, provider-independent ties with final `$id`, limited-query rejection without final `$id`, and stable repeated execution for total orders.
+2. Shared conformance covers every scalar kind, comparison, 0/1/8/9 filters, 0/1/4/5 sorts, ascending/descending, `$id`, limit null/0/1/500/100,000/100,001, `Limit=0` without sort returning zero rows, empty results, duplicate sort values, unspecified tie order without `$id`, provider-independent ties with final `$id`, nonzero-limited-query rejection without final `$id`, and stable repeated execution for total orders.
 3. Provider-specific instrumentation over at least 100,000 partition documents proves native presence/kind validation materializes zero documents and a query with limit 500 materializes no more than 500 documents; neither path first enumerates the complete collection into application memory.
 4. Query membership and explicit sort-key order remain identical to `StorageQueryEvaluator.Apply`; order within an equal-key group is not contracted. Exact ordered equality across executions/providers is required only for a complete order ending in `$id`; no implicit tie-break is added.
 5. Mixed present/missing and mixed stored-scalar-kind source sets produce corruption before filter/sort/limit in both providers; a uniform stored kind incompatible with the request-filter kind produces `CapabilityNotSupported`. Excessive complexity, unsupported translation, malformed limit, cancellation, provider unavailability, and corruption retain controlled categories and disclose no query values.

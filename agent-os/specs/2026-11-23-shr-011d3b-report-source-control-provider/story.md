@@ -182,7 +182,7 @@ C:\Git\Common.DataService-shr011d3\DataService.Storage.LiteDb\DataService.Storag
 C:\Git\Common.DataService-shr011d3\DataService.Storage.MongoDb\DataService.Storage.MongoDb.csproj
 ```
 
-Commands always pass `-p:DataServiceStorageRoot=C:\Git\Common.DataService-shr011d3`; they never rely on an absent `..\..\DataService`. The checkout must be exact and clean; D3 does not edit it. SHR-011A2 must prove that the complete existing `StorageQuery` grammar (AND filters over Equal/GreaterThan/GreaterThanOrEqual/LessThan/LessThanOrEqual, ordered multi-key sort, and optional limit) executes provider-side for LiteDB and MongoDB before result materialization, with exact `$id` and indexed-field semantics and no silent client-side fallback.
+Commands always pass `-p:DataServiceStorageRoot=C:\Git\Common.DataService-shr011d3`; they never rely on an absent `..\..\DataService`. The checkout must be exact and clean; D3 does not edit it. SHR-011A2 must prove its accepted bounded v1 subset executes provider-side for LiteDB and MongoDB before result materialization: 0..8 AND filters over the five existing comparisons, 0..4 ordered sorts, limit null or 0..100,000, final `$id` for every nonzero limited query, present-`IndexedFields` validation before filter/sort/limit, and no silent client-side fallback.
 
 ```powershell
 dotnet test .\Reports.Fdrs.Persistence.Tests\Reports.Fdrs.Persistence.Tests.csproj -c Release -p:DataServiceStorageRoot=C:\Git\Common.DataService-shr011d3
