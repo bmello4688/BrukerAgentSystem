@@ -1,64 +1,65 @@
 # DHS report-source operational runbooks
 
-## Cutover
+Owner: named DHS product release owner. Production cutover and rollback require two-person verification in the controlled release record. Runtime/operator output uses stable codes only.
 
-Owner: named DHS product release owner. Two-person verification is required for the production cutover record.
+## Forward-only cutover
 
-1. Confirm the released DHS-011B commit, Common.Reports SHR-011D1 SHA, configuration revision, and rollback package.
-2. Confirm `ReportsV1:MachineId`, `ReportsV1:ReportingZoneId`, source ID/version, authoritative session bridge, and approved alarm-code mapper.
-3. Disable report-source readiness and wait for active source snapshots to drain.
-4. Quiesce sample submission; require no active FDRS sample and no unresolved receipt.
-5. Initialize FDRS and run provider conformance/readiness checks.
-6. Record controlled configuration activation and trusted cutover instant `T0`.
-7. Enable producers, then execute one synthetic/non-customer conformance flow for restart, session, clear event, alarm event, and annotation.
-8. Reconcile exact counts, canonical field hashes, machine/version, and absence of gaps/collisions.
-9. Enable query readiness only after all checks pass.
-10. Publish the pre-cutover history disclosure through the approved product/release channel.
+1. Verify the exact released DHS-011B SHA, published Common.Reports D1/D3c/D2 SHA, DataService dependency selected by that publication, DHS profile vectors, configuration revision, approval reference, and compatible rollback package.
+2. Verify the active inputs for D3 machine/mapping version, zone ID/fingerprint/version, `dhs-report-source-v1` v1, `dhs.fdrs.integration` SemVer, writer/query/provider/control versions, authoritative session bridge, and approved alarm mapper.
+3. Set product report readiness to `Disabled`; reject new requests and drain/release every D3/D1 lease.
+4. Quiesce sample submission and evaluate the complete D3 predicate in one machine-partition transaction. Any active event, open/incomplete session, pending/ambiguous operation, lease, source boundary conflict, import evidence, unsupported version, machine difference, or integrity defect aborts cutover with zero activation writes.
+5. Initialize the composed FDRS/D3 schema and run exact D1/D3/D2 conformance/readiness checks. Empty control state is not Ready.
+6. Accept generation 1 as `Initial / ForwardOnlyCutover`. Record its trusted `ActivatedUtc` as T0 and retain the complete canonical activation-history fingerprint.
+7. Enable DHS producers only after the activation receipt is proven accepted.
+8. Execute sanitized non-customer operations for restart, completed/open/incomplete/denied session coverage as available in the fixture, clear event, alarm event, and annotation.
+9. Reconcile exact operation/receipt/record counts, identities, availability, ordering, machine/profile/version/config/zone bindings, candidate coverage, and canonical manifests with zero tolerance.
+10. Enable query readiness only after reconciliation passes; publish the approved pre-cutover history disclosure through the controlled product/release channel.
 
-Failure at steps 1–6: abort before cutover and use the pre-cutover rollback. Failure at steps 7–10: keep producers active, keep queries disabled, and use post-cutover recovery; do not restore legacy reads.
+Failure before step 6 uses pre-T0 rollback after proving zero D3/FDRS writes. Failure after step 6 keeps producers active and queries disabled; it never restores legacy reads.
 
 ## Reconciliation
 
-1. Verify imported legacy count is zero.
-2. Enumerate bounded post-cutover producer receipts and corresponding records without exposing values in the result log.
-3. Verify one start and one allowed terminal per event, paired restart boundaries, session lifecycle legality, annotation target existence, and approved alarm reason legality.
-4. Query the same bounded window through `IFdrsReportSourceQuery`.
-5. Compare counts and canonical SHA-256 field manifests; tolerance is zero.
-6. Record only pass/fail, controlled counts, hashes, versions, and stable reason codes.
+1. Prove imported legacy count is zero and that no import state, receipt, quarantine, or migration profile exists.
+2. Read the complete bounded D3 activation/operation/attempt/lease evidence and corresponding FDRS control evidence in the same machine partition.
+3. Verify one legal accepted/proven-not-accepted history for every producer operation; one start and one allowed terminal per event; legal restart/session boundaries; annotation target/supersession; and encoded alarm legality.
+4. Reconstruct the exact D1 candidate ledgers for events, restarts, and sessions. Validate source identities, field availability, stable session joins, ordering, no omission/overlap, and active generation/history fingerprint.
+5. Query the same bounded window through `IFdrsReportSourceQuery` and compare aggregate counts and canonical SHA-256 manifests. Tolerance is zero.
+6. Record only pass/fail, stable reason codes, aggregate counts, controlled component/contract versions, and canonical hashes.
 
-Any mismatch keeps readiness disabled and returns the closed outcome from [outcomes.md](outcomes.md).
+Any mismatch keeps readiness disabled and returns the legal zero-value disposition in [outcomes](outcomes.md). Evidence excludes payloads, customer/sample values, machine/user/session IDs, cursors, paths, provider details, SSI, credentials, and exception text.
 
-## Restart/recovery
+## Process restart and recovery
 
-1. Keep report queries disabled during startup.
-2. Initialize FDRS and resolve ambiguous receipts using non-cancelable acceptance resolution.
-3. Recover any interrupted sample using the same accepted identity and terminal failure semantics.
-4. Validate controlled configuration and producer version against the activation record.
-5. Re-run reconciliation from the last accepted checkpoint through current high water.
-6. Enable readiness only after exact pass.
+1. Start with writers and queries disabled.
+2. Initialize the composed FDRS/D3/D2 stack and read the complete active generation/history; empty or successful initialization alone never means Ready.
+3. Resolve each pending/ambiguous D3 operation using the same deterministic identity and immutable fingerprint. Once commit may have occurred, resolve with cancellation shielding; never allocate a replacement identity.
+4. Recover an interrupted sample using the accepted `SampleEventId` and shared failure semantics. Preserve open/incomplete session classification exactly; never convert a missing join to `Incomplete`.
+5. Validate machine/zone/profile/source/contract/configuration bindings and D3 activation-history fingerprint.
+6. Reconcile from the last accepted boundary through current high water, then enable writers and queries in order.
 
-No checkpoint is inferred from legacy files, current time, filenames, or enumeration order.
+No checkpoint or identity is inferred from legacy files, current time, filename, username, or enumeration order.
 
 ## Rollback
 
-### Before `T0`
+### Before T0
 
-1. Keep report queries disabled.
-2. Revert the DHS composition change and gitlinks to the recorded release base.
-3. Verify no FDRS activation record was accepted.
-4. Legacy product operation may resume, but legacy report repositories remain non-authoritative for the new reports.
+1. Keep queries disabled and stop producer admission.
+2. Prove no D3 activation/operation/attempt/lease row and no FDRS report-source record was accepted.
+3. Revert only the reviewed DHS composition and dependency change to the recorded release base.
+4. Legacy product operation may resume; legacy report repositories remain non-authoritative for new reports.
 
-### After `T0`
+### After T0
 
-1. Disable report queries.
-2. Preserve the FDRS writer and all committed records.
-3. Deploy only a rollback package compatible with the active producer or keep report generation disabled.
-4. Reconcile all records written after `T0` before later re-enablement.
-5. Never delete post-cutover FDRS data, reassign IDs, or dual-read legacy data.
+1. Disable queries; drain/release leases without deleting evidence.
+2. Keep compatible FDRS/D3 producers active or stop report-affecting workflows under the release owner’s safety procedure.
+3. Deploy only a binary compatible with the active D3 profile/schema/history, or restore the last accepted compatible package.
+4. If using a D3 `Rollback` generation, prove complete quiescence, compatible target, and zero writes in the current interval before transition.
+5. Reconcile all records written since T0 before re-enablement.
 
-## Support
+Never delete/rewrite collections, reset operations, reassign IDs, edit T0/history, substitute profiles, restore legacy reads, dual-read, or discard post-cutover data.
 
-- Operator guidance uses only stable categories.
-- Support evidence may include controlled component/version, configuration hash, cutover time, bounded counts, canonical hashes, and reason codes.
-- It must not include customer/sample values, record payloads, identities, SSI, credentials, paths, printer names, provider details, or exception text.
-- `HistoryUnavailable` is expected policy behavior, not a data-recovery incident.
+## Support and disclosure
+
+- `HistoryUnavailable` is expected permanent policy behavior, not a recovery incident.
+- Safe support evidence is limited to stable category/retry, safe support correlation, controlled component/contract versions, aggregate counts, canonical hashes, and pass/fail.
+- Protected values and infrastructure details remain absent from operator, log, audit, screenshot, and support exports.
