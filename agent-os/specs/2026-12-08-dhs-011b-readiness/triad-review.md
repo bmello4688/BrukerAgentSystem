@@ -62,3 +62,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - The successor freezes the D4 provider-scope state/four-slot schema, canonical fingerprints, CAS/fencing generation, expiry/reclaim transfer, old-holder rejection, and generation overflow behavior.
 - It also freezes finite-store zero-mutation/backpressure, controlled complete restore/re-attestation, retained-target versus post-eviction D1 projection, immutable evidence continuity, and D3 control/transition health.
 - Renewed exact Domain, UX/Security, and Architecture decisions remain required. No implementation is authorized.
+
+## Inherited UX/Security correction
+
+- UX/Security accepted the D4 split and 0D ownership but identified authorization-unavailability precedence and raw annotation-content lifetime as unresolved protected-data decisions inherited by later successors.
+- 0D now evaluates authorization before readiness: only continuously proven authorization permits bounded in-editor preservation during a storage/readiness-only outage; denied/revoked/unproven/policy-unavailable authorization, identity/target change, logout, reauthentication, or forced navigation clears protected state. A signed absolute expiry is mandatory and no duration is inferred.
+- D4A now requires a named Product/Data Governance/Security authority to sign either indefinite raw-content retention with exact controls or a revised/re-reviewed canonical retirement/tombstone design. Immutable control evidence remains required in either posture.
+- No story is Development-ready and no retention policy is inferred.

@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on published SHR-011D4B, published 0A/0C1/0C2, exact editor/application ownership, and owner-approved protected-content disposition.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction and consumes the stable published 0C2 readiness interface rather than duplicating readiness policy.
+**Blocked on published SHR-011D4B, published 0A/0C1/0C2, exact editor/application ownership, and owner-approved protected-content disposition including an absolute in-memory expiry decision.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction and consumes the stable published 0C2 readiness interface rather than duplicating readiness policy. No default duration is inferred.
 
 ## Outcome
 
@@ -18,10 +18,21 @@ When another authorized writer wins an annotation compare-and-append race, prese
 6. `Reapply` creates a fresh `AnnotationId` and fresh D3 operation identity, names the newly loaded current head as predecessor, reruns authorization/readiness, and submits once through published D4B. The losing operation is never retried. A second conflict repeats the same protected workflow.
 7. Cancel/discard clears the draft and produces no annotation/D3 mutation. Unavailable latest/readiness preserves the draft only while the same authorized editor/session/target remains active and exposes a neutral retry-when-ready action; integrity/unsupported clears protected display as required and uses safe support guidance.
 
+## Authorization and preservation precedence
+
+| Highest qualifying condition | Draft/latest action | Reapply/action surface |
+|---|---|---|
+| Authoritative current authorization is proven, actor/session/target are unchanged, and only storage or 0C2 readiness is unavailable | Latest content stays hidden. The in-memory draft may remain only in the same active editor until the owner-signed absolute expiry; explicit discard remains available. | Reapply and latest review disabled; neutral `RetryWhenReady` only. |
+| Denied/revoked authorization, stale or changed session, reauthentication required, policy unavailable or otherwise unproven authorization, logout, actor/target change, or forced navigation | Immediately hide latest content and clear the protected draft from process memory; disclose no account/content detail. | No retry/reapply; return to the existing authorized workflow. |
+| Known-v1 integrity failure or valid future/unsupported evidence | Hide latest and draft, apply the owner-approved clear disposition, and expose only safe support guidance/correlation. | Disabled; `ContactSupport`; never retry or reveal raw evidence. |
+| Authorization proven and all readiness/storage checks succeed | Load the current annotation, keep latest and draft distinctly labeled, and require explicit review. | Fresh-identity reapply may be enabled only after review. |
+
+Authorization proof precedes readiness/storage classification. A timeout or unavailable policy decision is never treated as continued authorization. The annotation workflow owner and UX/Security must sign one absolute expiry rule for continuously authorized in-editor preservation before Development-ready status; infinite lifetime, session-wide recovery, and an inferred default are prohibited.
+
 ## Validation
 
 - Two-editor first-append and correction races; repeated conflict; reload failure; reapply success; cancel/discard; no silent merge/overwrite.
-- Logout, session/actor/target change, authorization revocation, forced/voluntary navigation, readiness loss, restart/crash, and cross-user/target non-disclosure.
+- Logout, session/actor/target change, authorization denial/revocation, reauthentication required, policy timeout/unavailability, forced/voluntary navigation, readiness/storage-only loss while authorization remains proven, owner-signed expiry, restart/crash, and cross-user/target non-disclosure.
 - Keyboard-only flow, focus order/restoration, screen-reader announcements, text/non-color semantics, magnification/resizing, and unsaved-work preservation/clearing.
 - Redaction tests prove draft/current content and identities never enter diagnostics or support evidence. Host/simulator validation only; no hardware change.
 

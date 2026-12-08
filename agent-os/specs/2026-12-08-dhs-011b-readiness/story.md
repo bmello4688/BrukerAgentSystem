@@ -44,6 +44,7 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 4. **DHS release owner:** name the accountable person and role, controlled approval/runbook artifact ID, exact compatible rollback package/artifact, and its profile/schema/history compatibility attestation. Until all are recorded, 0C2 is blocked.
 5. **Architecture:** accept D4A's bounded canonical design/state machine/virgin posture; approve exact product hook/composition/editor files, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
 6. **Annotation workflow owner and UX/Security:** approve 0D's protected-draft lifetime/disposition, authorization recheck, review/reapply interaction, exact editor ownership, accessibility behavior, and validation fixtures.
+7. **Annotation content-retention authority:** name the accountable Product/Data Governance/Security approver and signed artifact selecting D4A posture A (indefinite raw-content retention with access/audit/backup/disclosure rules) or posture B (raw content cannot outlive the sample, requiring a revised canonical retirement/tombstone contract and renewed review).
 
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
 

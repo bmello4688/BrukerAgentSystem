@@ -2,7 +2,7 @@
 
 ## State
 
-**Contract-first planning candidate; not development-ready until renewed triad accepts the exact design.** Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
+**Contract-first planning candidate; not development-ready until renewed triad accepts the exact design and a named Product/Data Governance/Security authority signs the annotation-content retention basis.** Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
 
 ## Outcome
 
@@ -64,21 +64,22 @@ Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceede
 
 1. D4 v1 supports only a virgin annotation boundary per machine partition: other FDRS evidence may exist, but there must be zero `event-annotation-added` records, D4 heads, manifests, or D4 receipts before D4 readiness. Provider-native `Limit=1` probes every relevant evidence family. Existing annotation evidence returns `pre-d4-annotation-evidence-v1`; no automatic reconstruction, import, dual read, or destructive migration is allowed.
 2. Once D4 is ready, direct generic `AppendRecordAsync` of `event-annotation-added` returns `Unsupported / DoNotRetry / annotation-boundary-required-v1`. Every annotation write must use D4.
-3. Existing sample FIFO/cleanup never deletes D4 annotation records, receipts, heads, or manifest rows. They remain immutable non-sample audit/control evidence after the target leaves operational retention; new corrections require the target still be committed/completed/retained.
-4. D4 evidence has no v1 delete/repair API. Future migration, compaction, or erasure requires a separately reviewed story with D3 continuity and disclosure review.
+3. Existing sample FIFO/cleanup never deletes D4 heads, manifests, receipts, fingerprints, or acceptance/control evidence. They remain immutable non-sample audit/control evidence after the target leaves operational retention; new corrections require the target still be committed/completed/retained.
+4. Raw annotation content (up to 512 Unicode scalars) has no inferred retention rule. Before D4A acceptance, a named Product/Data Governance/Security authority must publish a signed artifact choosing exactly one posture: **A**, approve indefinite raw-content retention with access/audit, backup/restore, disclosure-response, and authorization requirements; or **B**, prohibit raw content from outliving the sample and require D4A to be revised/re-reviewed with a canonical content-retirement/tombstone mechanism that preserves D3/head/manifest/receipt proof and makes an authorized retirement distinguishable from corruption. No implementation may assume A from the current integrity design.
+5. Under posture A, v1 exposes no delete/repair API. Under posture B, the revised story must freeze the retirement trigger/authority, atomicity, canonical tombstone/fingerprint bytes, D1 projection, D3 continuity, backup/restore, disclosure, and tamper rules before review. Any other migration, compaction, or erasure remains a separately reviewed story.
 
 ## Finite-store and post-retention recovery
 
 1. D4 never self-evicts immutable evidence to create space. A full/unwritable store before a possible commit is transient `StorageUnavailable / RetryWhenReady` with zero D3/FDRS acceptance mutation. A possible commit follows receipt/head reconciliation; capacity pressure never permits overwrite, truncation, orphan cleanup, or a new identity while acceptance is unresolved.
 2. Recovery from finite-store replacement or loss is only a controlled transactional restore of a complete provider backup under the named 0C2 backup/restore authority. Readiness remains unavailable until state/slots, every referenced D4 head/manifest/record/receipt chain, D3 binding, and provider scope are re-attested. A consistent restore resumes; a missing/torn/wrong-scope/future/known-v1-invalid restore is unsupported or integrity-blocked with zero repair mutation.
-3. Operational sample FIFO/retention may remove an eligible target only under the published FDRS policy; it never removes D4 evidence. After target eviction, D1 excludes the annotation from report rows because the target is no longer retained, while D4/D3 control health still attests the complete immutable chain and remains transition-compatible. Missing annotation evidence is never interpreted as ordinary target eviction.
-4. Contract vectors freeze retained-target versus post-eviction projection, D1 zero-gap behavior over the remaining retained source, D3 transition/quiescence health, consistent/torn restore, store-full before/after possible commit, and years of multi-target growth without a provider-wide lifetime enumeration.
+3. Operational sample FIFO/retention may remove an eligible target only under the published FDRS policy; it never removes immutable D4 control evidence. After target eviction, D1 excludes the annotation from report rows because the target is no longer retained, while D4/D3 control health still attests the chain and remains transition-compatible. Under posture A, missing raw content is corruption; under posture B, only the future reviewed canonical retirement evidence makes content absence legal.
+4. Contract vectors freeze retained-target versus post-eviction projection, D1 zero-gap behavior over the remaining retained source, D3 transition/quiescence health, consistent/torn restore, store-full before/after possible commit, years of multi-target growth without a provider-wide lifetime enumeration, and the selected signed retention posture. Posture B requires revised canonical vectors and renewed review before D4A acceptance.
 
 ## Validation and delivery
 
 - Canonical byte/key/fingerprint vectors; provider namespace `0/1/2` state and `0/1/4/5` slots, provider-wide admission `0/1/4/5`, lease expiry/reclaim/fence loss/overflow, mixed-machine/target contention, `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
 - Large multi-target populations prove deterministic point lookup and bounded materialization without provider-wide enumeration or a lifetime target-count cutoff; storage/admission pressure proves zero D3/FDRS mutation before admission.
-- Finite-store and retention vectors prove full-store zero mutation, possible-commit reconciliation, consistent/torn restore, retained-target versus post-eviction D1 projection, and continued D3 control health with byte-identical D4 evidence.
+- Finite-store and retention vectors prove full-store zero mutation, possible-commit reconciliation, consistent/torn restore, retained-target versus post-eviction D1 projection, continued D3 control health, and the exact signed raw-content posture without treating authorized retirement or corruption as each other.
 - Exhaustive state-machine model covering create, append, receipt ambiguity, cancel, storage loss, stale writer, replay, D3 resolution, restart, and transition quiescence with no orphan Pending operation.
 - Tamper and future-version vectors for every head/manifest/record/receipt field; zero mutation and byte-identical evidence.
 - Contract/conformance tests remain provider-neutral and package-free. Mandatory detached review precedes publication and D4B handoff.

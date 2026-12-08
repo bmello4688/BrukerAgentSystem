@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on accepted/published SHR-011D4A.** Implementation must pin its exact contract publication and unchanged Common.DataService dependency.
+**Blocked on accepted/published SHR-011D4A including its signed raw-content retention posture.** Implementation must pin its exact contract publication and unchanged Common.DataService dependency; it cannot infer indefinite retention or invent retirement behavior.
 
 ## Outcome
 
