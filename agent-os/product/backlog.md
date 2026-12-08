@@ -651,11 +651,12 @@ Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b
 2. **DHS-011B0B0 (P0, approval gate):** Bruker alarm owner publishes the signed authoritative non-display source-key/code/strength mapping artifact and vectors.
 3. **DHS-011B0A (P0, 3 after 0A0):** reporting-only identity/session adapter with no User Management service/schema work.
 4. **DHS-011B0B (P0, 3 after 0B0):** deterministic approved alarm mapper.
-5. **SHR-011D4A (P0, 5):** exact product-neutral annotation compare-and-append contracts, numeric bounds, canonical head/manifest evidence, FDRS-to-D3 state machine, and virgin/migration posture.
-6. **SHR-011D4B (P0, 8):** implement D4A with LiteDB/Mongo parity, durable acceptance evidence, ambiguity recovery, and no Common.DataService interface change.
-7. **DHS-011B0C1 (P0, 5):** controlled context plus exact `dhs-report-source-v1` operations, IDs, receipts, retry, and version profile, repinned to published SHR-011D4B.
-8. **DHS-011B0C2 (P0, 5 or re-estimate):** readiness, post-T0 workflow gating, release/rollback, backup/restore, and recovery.
-9. **DHS-011B0D (P0, 5 or re-estimate):** protected, authorized, accessible stale-annotation conflict review/reapply workflow with exact editor ownership.
-10. **DHS-011B (P0, 5):** compose the published prerequisites with the exact reviewed shared stack at the product edge.
+5. **SHR-011D4R (P0, 8):** posture-B raw annotation-content retirement contract, canonical proof, audit behavior, backup/restore anti-resurrection, and tamper semantics.
+6. **SHR-011D4A (P0, 5 after D4R):** exact product-neutral annotation compare-and-append contracts, numeric bounds, canonical head/manifest/retirement evidence, FDRS-to-D3 state machine, and virgin/migration posture.
+7. **SHR-011D4B (P0, 8):** implement D4R/D4A with LiteDB/Mongo parity, durable acceptance/retirement evidence, ambiguity recovery, and no Common.DataService interface change.
+8. **DHS-011B0C1 (P0, 5):** controlled context plus exact `dhs-report-source-v1` operations, IDs, receipts, retry, and version profile, repinned to published SHR-011D4B.
+9. **DHS-011B0C2 (P0, 5 or re-estimate):** readiness, post-T0 workflow gating, release/rollback, backup/restore, and recovery.
+10. **DHS-011B0D (P0, 5 or re-estimate):** protected, authorized, accessible stale-annotation conflict review/reapply workflow with exact editor ownership.
+11. **DHS-011B (P0, 5):** compose the published prerequisites with the exact reviewed shared stack at the product edge.
 
-0A/0B may run in parallel only after their authorities publish and Architecture accepts collision-free ownership. SHR-011D4A/B are a separate sequential shared-boundary lane and D4A also requires the signed raw annotation-content retention posture. 0C1 waits for 0A, 0B, and published D4B; 0C2 follows 0C1 and publishes the stable readiness interface plus signed storage-capacity recovery runbook; 0D follows published 0C2; DHS-011B follows both. No implementation story may infer missing identity, alarm, context, release, backup/restore, storage-capacity, protected-draft, annotation-retention, or annotation semantics.
+0A/0B may run in parallel only after their authorities publish and Architecture accepts collision-free ownership. SHR-011D4R/A/B are a separate sequential shared-boundary lane. D4R requires controlled ratification of the provisionally selected posture B; D4A/D4B cannot start from the old indefinite-retention vector assumptions. 0C1 waits for 0A, 0B, and published D4B; 0C2 follows 0C1 and publishes the stable readiness interface plus signed storage-capacity recovery runbook; 0D follows published 0C2; DHS-011B follows both. No implementation story may infer missing identity, alarm, context, release, backup/restore, storage-capacity, protected-draft, annotation-retention, or annotation semantics.

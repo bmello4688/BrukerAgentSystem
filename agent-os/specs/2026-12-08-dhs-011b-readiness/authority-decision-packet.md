@@ -17,13 +17,13 @@ Choose exactly one posture and identify the accountable Product/Data Governance/
 | A | Raw annotation content may remain indefinitely with immutable D4 evidence. | The accepted D4A canonical model can proceed after the controls below are signed. |
 | B | Raw annotation content must not outlive the retained sample. | D4A must add a canonical retirement/tombstone model and receive renewed Domain, UX/Security, and Architecture review before vector publication. |
 
-### Product Owner recommendation
+### Product direction
 
-Recommend **posture B** unless an existing controlled retention schedule explicitly requires indefinite raw operator text. Current TripleQuadUI stores annotation with the sample and removes the sample through the sample repository; retaining a second indefinite raw-content copy would be a new privacy and capacity obligation. This recommendation is not an approval.
+The project owner selected **posture B** provisionally on 2026-12-08. Current TripleQuadUI stores annotation with the sample and removes the sample through the sample repository; retaining a second indefinite raw-content copy would be a new privacy and capacity obligation. The provisional direction starts contract refinement only. It is not the required controlled Product/Data Governance/Security approval.
 
 ### Required signature record
 
-- Selected posture: `A` or `B`
+- Selected posture: `B` (provisional product direction)
 - Accountable approver name:
 - Accountable role and organizational authority:
 - Controlled artifact or policy identifier:
@@ -48,8 +48,10 @@ Recommend **posture B** unless an existing controlled retention schedule explici
 - D1 projection and D3 continuity after retirement;
 - backup/restore and disclosure behavior;
 - tamper versus authorized-retirement distinction.
+- whether retained unkeyed content/draft/record fingerprints are acceptable despite offline guessing risk;
+- whether post-retirement audit needs only proof of retirement or recoverable content.
 
-No D4A binary fixtures should be generated until this decision is signed because posture B changes the canonical bytes and required vector matrix.
+No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes, and D4A's canonical manifest is revised because content retirement changes the canonical bytes and required vector matrix.
 
 ## Other owner decisions
 
@@ -65,12 +67,13 @@ No D4A binary fixtures should be generated until this decision is signed because
 
 ## Approval order
 
-1. Sign the annotation retention posture. This is the first unresolved gate on the independent D4 lane.
-2. Complete D4A canonical binaries and immutable review; then publish D4A and implement/review D4B.
-3. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
-4. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
-5. Repin downstream stories only to exact published predecessor commits.
+1. Obtain controlled Product/Data Governance/Security ratification of posture B and the backup anti-resurrection rule.
+2. Complete, review, and publish SHR-011D4R.
+3. Revise and complete D4A canonical binaries and immutable review; then publish D4A and implement/review D4B.
+4. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
+5. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
+6. Repin downstream stories only to exact published predecessor commits.
 
 ## Decision status
 
-No decision in this packet is signed yet. Development remains **NO-GO**.
+Posture B is the current provisional product direction. No controlled governance/security approval is signed yet. Development remains **NO-GO**.

@@ -1,5 +1,7 @@
 # SHR-011D4A canonical vector authority v1
 
+> **Publication hold:** the project owner selected posture B provisionally on 2026-12-08. This non-retirement fixture inventory remains historical design evidence only. Do not generate or publish binaries from it until SHR-011D4R is ratified, reviewed, and published and this authority plus its manifest are replaced/reviewed with canonical retirement evidence and anti-resurrection cases.
+
 This file is normative for D4A contract publication. It identifies the immutable fixture set that must be generated independently from the production codec, committed with exact binary preimages and lowercase SHA-256 sidecars, and reviewed before D4B begins. A fixture name, input, discriminator, field order, nullability, byte, or digest change is a contract change requiring renewed D4A review.
 
 ## Fixed domains and sentinels
