@@ -15,7 +15,7 @@ Choose exactly one posture and identify the accountable Product/Data Governance/
 | Posture | Decision | Delivery effect |
 |---|---|---|
 | A | Raw annotation content may remain indefinitely with immutable D4 evidence. | The accepted D4A canonical model can proceed after the controls below are signed. |
-| B | Raw annotation content leaves the authoritative live store with the retained sample, under one signed residual-copy guarantee. | D4R defines semantics/authority and feasibility; Product, Domain, UX/Security, and Architecture select the storage lane. A lower maximum proceeds to revised D4A; bounded indirection requires D4P publication before revised D4A and D4A/B/C re-estimation/repinning. D4C implements provider retirement only after the selected lane publishes. |
+| B | Raw annotation content leaves the authoritative live store with the retained sample, under one signed residual-copy guarantee. | Current-design failure evidence supports Product, Domain, UX/Security, and Architecture lane selection before D4R publishes semantic/selected-lane authority. Exact successor proof follows in revised D4A for a lower maximum or D4P before revised D4A for indirection; D4A/B/C are re-estimated/repinned as required. D4C implements provider retirement only after the selected lane publishes. |
 
 ### Product direction
 
@@ -53,7 +53,7 @@ The project owner selected **posture B** provisionally on 2026-12-08. Current Tr
 - whether retained unkeyed content/draft/record fingerprints are acceptable despite offline guessing risk;
 - proof-only post-retirement audit and its non-enumerating authorization/disclosure boundary.
 
-No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes with maximum-chain feasibility evidence, Product/Domain/UX/Security/Architecture select the storage lane, and—if bounded indirection is selected—SHR-011D4P publishes before revised D4A. D4A's canonical manifest must then be replaced because content retirement and the selected storage lane change the canonical bytes and required vector matrix.
+No D4A binary fixtures should be generated until posture B is ratified, Product/Domain/UX/Security/Architecture select the storage lane from reviewed current-design failure evidence, SHR-011D4R publishes semantic/selected-lane authority, and the applicable successor publishes exact full-shape proof—SHR-011D4P before revised D4A for indirection, or revised D4A itself for a lower maximum. D4A's canonical manifest must then be replaced because content retirement and the selected storage lane change the canonical bytes and required vector matrix.
 
 ## Other owner decisions
 
@@ -70,12 +70,13 @@ No D4A binary fixtures should be generated until posture B is ratified, SHR-011D
 ## Approval order
 
 1. Obtain controlled Product/Data Governance/Security ratification of posture B, one completed retention-surface matrix, and the rollback-resistant checkpoint rule.
-2. Complete maximum-chain LiteDB/live-Mongo feasibility evidence; review and publish SHR-011D4R.
-3. Product, Domain, UX/Security, and Architecture select the lower-maximum or bounded-indirection lane. For a lower maximum, revise D4A directly and replace every bound/vector/provider/operator contract. For bounded indirection, review and publish D4P first, then re-estimate and repin D4A/B/C.
-4. Revise and complete D4A canonical binaries and immutable review; publish D4A and D4B. D4V may publish against the named external checkpoint authority after D4R without bypassing the selected storage lane. Implement/review D4C only against the applicable D4P/D4A/D4B publications plus D4V.
-5. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
-6. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
-7. Repin downstream stories only to exact published predecessor commits.
+2. Complete and review current-design LiteDB/live-Mongo failure evidence; Product, Domain, UX/Security, and Architecture select the lower-maximum or bounded-indirection lane.
+3. Review and publish D4R semantic/selected-lane authority. D4V may then publish against the named external checkpoint authority without bypassing the storage lane.
+4. For a lower maximum, revised D4A publishes exact selected-lane full-shape proof and replaces every bound/vector/provider/operator contract. For bounded indirection, D4P publishes the append-storage/canonical contract and exact proof first, then D4A/B/C are re-estimated and repinned.
+5. Revise and complete D4A canonical binaries and immutable review; publish D4A and D4B. Implement/review D4C only against the applicable D4P/D4A/D4B publications plus D4V.
+6. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
+7. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
+8. Repin downstream stories only to exact published predecessor commits.
 
 ## Decision status
 

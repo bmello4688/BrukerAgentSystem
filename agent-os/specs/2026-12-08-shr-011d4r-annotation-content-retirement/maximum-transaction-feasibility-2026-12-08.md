@@ -62,7 +62,7 @@ The accepted D4R rule applies: do not implement the unproven direct-row D4C at `
 1. bounded content indirection that preserves the `1,024` product maximum and makes retirement transaction size independent of raw-chain length. This activates separately reviewed D4P, which must publish the append-storage/canonical layout and provider feasibility before revised D4A; D4A/B/C are re-estimated and repinned; or
 2. a lower product maximum selected explicitly by all four roles, followed by direct D4A revision and repeated provider-parity N-1/N/N+1 stress with explicit working-memory and deadline reserve. Synthetic `512/513` passes, but `512` is not selected by this report.
 
-Partial staged deletion is prohibited. D4A vectors and D4B/D4C implementation remain blocked. The successor must freeze the authoritative operation-memory metric, warm-up/GC/sampling/repetition method, required safety reserve, and exact canonical full transaction shape before its measurements are normative.
+This current-design failure evidence is sufficient for four-role lane selection and D4R semantic/selected-lane publication. It is not the exact selected-lane proof: D4P owns that proof for indirection, while revised D4A owns it for a lower maximum. Partial staged deletion is prohibited. D4A vectors and D4B/D4C implementation remain blocked. The applicable successor must freeze the authoritative operation-memory metric, warm-up/GC/sampling/repetition method, required safety reserve, and exact canonical full transaction shape before its measurements are normative.
 
 ## Validation and cleanup
 
