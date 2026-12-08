@@ -15,20 +15,26 @@ This is a controlled-decision template, not an approval. Product/Data Governance
 - Accountable Security authority:
 - Controlled artifact/version/effective date:
 
+## Control classes
+
+- **A — D4C provider-implemented:** the provider exposes and D4C enforces the control directly.
+- **B — externally implemented, verifier-consumed:** a named deployment/operations authority implements the control and D4V publishes authenticated evidence consumed by D4C/readiness.
+- **C — operational activation evidence:** a named Security/Governance/Operations authority supplies controlled evidence checked before activation/release; Common.Reports does not pretend to implement it.
+
 ## Required surface decisions
 
-| Surface | LiteDB authority/control | Mongo authority/control | Maximum residual lifetime | Verification evidence | Failure/readiness disposition |
-|---|---|---|---|---|---|
-| Authoritative live document/collection |  |  |  |  |  |
-| Transaction journal/WAL/oplog/change history |  |  |  |  |  |
-| Free pages/compaction residue |  |  |  |  |  |
-| Temporary files and application/provider caches |  |  |  |  |  |
-| Process/crash/memory dumps |  |  |  |  |  |
-| Replicas and delayed replicas |  |  |  |  |  |
-| Filesystem/VM/storage snapshots |  |  |  |  |  |
-| Onsite/offsite backups |  |  |  |  |  |
-| Exported support/diagnostic artifacts |  |  |  |  |  |
-| Retired/replaced media and decommissioned hosts |  |  |  |  |  |
+| Surface | Class | Named owning authority | LiteDB control | Mongo control | Maximum residual lifetime | D4V/readiness evidence and failure disposition |
+|---|---|---|---|---|---|---|
+| Authoritative live document/collection | A |  |  |  |  |  |
+| Provider transaction journal/WAL/oplog | A or B, selected per provider capability |  |  |  |  |  |
+| Provider free pages/compaction residue | A or B, selected per provider capability |  |  |  |  |  |
+| Application/provider temporary files and caches | A |  |  |  |  |  |
+| OS/process/crash/memory dumps | C |  |  |  |  |  |
+| Replicas and delayed replicas | B |  |  |  |  |  |
+| Filesystem/VM/storage snapshots | B |  |  |  |  |  |
+| Onsite/offsite backups | B |  |  |  |  |  |
+| Exported support/diagnostic artifacts | C |  |  |  |  |  |
+| Retired/replaced media and decommissioned hosts | C |  |  |  |  |  |
 
 ## Fingerprint/commitment risk
 

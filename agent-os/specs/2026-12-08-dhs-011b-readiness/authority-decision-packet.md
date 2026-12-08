@@ -71,7 +71,7 @@ No D4A binary fixtures should be generated until posture B is ratified, SHR-011D
 
 1. Obtain controlled Product/Data Governance/Security ratification of posture B, one completed retention-surface matrix, and the rollback-resistant checkpoint rule.
 2. Complete maximum-chain LiteDB/live-Mongo feasibility evidence; review and publish SHR-011D4R.
-3. Revise and complete D4A canonical binaries and immutable review; publish D4A, implement/review D4B, then implement/review D4C.
+3. Revise and complete D4A canonical binaries and immutable review; publish D4A and D4B. Publish D4V against the named external checkpoint authority, then implement/review D4C against D4B plus D4V.
 4. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
 5. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
 6. Repin downstream stories only to exact published predecessor commits.
