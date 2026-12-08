@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on published 0C1, named accountable release person/role, approval artifact, and backup/restore authority.** Contract-first, UX/Security-sensitive, and architecture-sensitive.
+**Blocked on published 0C1, named accountable release person/role, approval artifact, backup/restore authority, and signed storage-capacity recovery runbook.** Contract-first, UX/Security-sensitive, and architecture-sensitive.
 
 ## Outcome
 
@@ -15,6 +15,7 @@ Publish DHS reporting readiness and operational recovery behavior that distingui
 | Controlled configuration-off | `Disabled` | No producer/query action | Neutral `Reporting is not enabled`; no retry affordance |
 | Pre-activation initialization that progresses without owner action | `Disabled` | No producer/query action | `RetryWhenReady`, only after configuration/release-owner approval |
 | Transient dependency/deadline/readiness loss | `Unavailable` | `Unavailable / StorageUnavailable / RetryWhenReady` or `Unavailable / QueryTimeout / RetryWhenReady` | `RetryWhenReady` |
+| Controlled D4 capacity warning/full state with active signed recovery runbook | `Unavailable` for annotation writes and any dependent report-affecting boundary | `Unavailable / StorageUnavailable / RetryWhenReady` with zero new annotation evidence | Neutral service/recovery guidance plus opaque support correlation; no capacity topology |
 | Malformed/contradictory known-v1 evidence | `Unavailable` | `IntegrityBlocked / DiscontinuousSource / DoNotRetry` or more specific legal D1 integrity tuple | `ContactSupport` |
 | Unknown alarm source code | `Unavailable` | `IntegrityBlocked / UnknownSourceCode / DoNotRetry` | `ContactSupport` |
 | Valid future source/profile version | `Unavailable` | `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry` | `ContactSupport` |
@@ -32,12 +33,14 @@ Publish DHS reporting readiness and operational recovery behavior that distingui
 6. Backup/restore authority and transactional fixtures cover consistent restore, torn/missing FDRS or D3 evidence, stale/active leases, wrong machine/zone/profile/config/version, pre-T0 zero-write restore, and post-T0 immutable-history restore. Readiness remains unavailable until full re-attestation and zero-tolerance reconciliation.
 7. Safe gating behavior is validated in the DHS host/simulator. Any instrument/classifier semantic change requires a separate owner-reviewed story.
 8. The accepted procedure defines operator message, recovery action, unsaved-work handling, focus/announcement behavior, and text/non-color status semantics for post-T0 workflow gating before release.
+9. The release/backup/storage authority publishes one signed capacity runbook before Development-ready status. It names the accountable role, controlled capacity monitor and safe closed states, provider-specific early-warning and hard-stop thresholds, backup headroom, RPO/RTO, write-gating order, storage expansion or complete replacement/restore procedure, validation/rollback steps, and approval artifact. Thresholds and objectives are owner-controlled and are not inferred by planning.
+10. Capacity warning, critical/full, unknown monitor state, expansion, replacement, and restore keep annotation writes gated until the provider scope, complete backup, D4/D3 evidence, and configuration are re-attested. No automatic deletion, compaction, evidence disclosure, path/byte/count display, or fallback store is allowed. `RetryWhenReady` is legal only while the signed runbook supplies an actionable controlled recovery path; otherwise readiness remains blocked and guidance is `ContactSupport` under the approved release procedure.
 
 ## Ownership and validation
 
 - Exclusive new project: `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Readiness/**`.
-- Architecture must name exact host composition and workflow-gate files, controlled configuration provider, backup/restore owner, live-service/provider fixtures, and the sole shared registration-file owner.
-- Validate pre/post-T0 writer loss, concurrent restart, cancellation, mixed versions, consistent/torn restore, safe diagnostics, gating accessibility, and release/rollback runbook.
+- Architecture must name exact host composition and workflow-gate files, controlled configuration provider, backup/restore and capacity-monitor/recovery owner, live-service/provider fixtures, and the sole shared registration-file owner.
+- Validate pre/post-T0 writer loss, concurrent restart, cancellation, mixed versions, consistent/torn restore, near-full warning, hard stop, unknown monitor state, expansion, replacement/restore, backup headroom, safe diagnostics, gating accessibility, and release/rollback/capacity runbooks.
 - Run focused projects, host/simulator lifecycle tests, live provider tests, and CompoundAnalyzer Release build. Real hardware is not required unless implementation changes instrument behavior.
 
-**Size:** 5 only if all work remains inside approved narrow projects; otherwise split/re-estimate before development-ready. **SME:** named release/configuration/backup-restore authorities. **Hardware:** none.
+**Size:** 5 only if all work remains inside approved narrow projects; otherwise split/re-estimate before development-ready. **SME:** named release/configuration/backup-restore/storage-capacity authorities. **Hardware:** none.

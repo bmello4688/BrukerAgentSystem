@@ -2,7 +2,7 @@
 
 ## State
 
-**Contract-first planning candidate; not development-ready until renewed triad accepts the exact design and a named Product/Data Governance/Security authority signs the annotation-content retention basis.** Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
+**Contract-first planning candidate; not development-ready until renewed triad accepts the exact design, a named Product/Data Governance/Security authority signs the annotation-content retention basis, and the 0C2 release/operations/storage authority signs an actionable capacity-recovery runbook.** Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
 
 ## Outcome
 
@@ -71,16 +71,17 @@ Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceede
 
 ## Finite-store and post-retention recovery
 
-1. D4 never self-evicts immutable evidence to create space. A full/unwritable store before a possible commit is transient `StorageUnavailable / RetryWhenReady` with zero D3/FDRS acceptance mutation. A possible commit follows receipt/head reconciliation; capacity pressure never permits overwrite, truncation, orphan cleanup, or a new identity while acceptance is unresolved.
+1. D4 never self-evicts immutable evidence to create space. A full/unwritable store before a possible commit returns `StorageUnavailable` with zero D3/FDRS acceptance mutation. `RetryWhenReady` is permitted only when the signed 0C2 capacity runbook provides a monitored, actionable expansion or complete replacement/restore path; without it, deployment/readiness is blocked and the approved outcome is support-required rather than an ordinary transient retry. A possible commit follows receipt/head reconciliation; capacity pressure never permits overwrite, truncation, orphan cleanup, or a new identity while acceptance is unresolved.
 2. Recovery from finite-store replacement or loss is only a controlled transactional restore of a complete provider backup under the named 0C2 backup/restore authority. Readiness remains unavailable until state/slots, every referenced D4 head/manifest/record/receipt chain, D3 binding, and provider scope are re-attested. A consistent restore resumes; a missing/torn/wrong-scope/future/known-v1-invalid restore is unsupported or integrity-blocked with zero repair mutation.
 3. Operational sample FIFO/retention may remove an eligible target only under the published FDRS policy; it never removes immutable D4 control evidence. After target eviction, D1 excludes the annotation from report rows because the target is no longer retained, while D4/D3 control health still attests the chain and remains transition-compatible. Under posture A, missing raw content is corruption; under posture B, only the future reviewed canonical retirement evidence makes content absence legal.
 4. Contract vectors freeze retained-target versus post-eviction projection, D1 zero-gap behavior over the remaining retained source, D3 transition/quiescence health, consistent/torn restore, store-full before/after possible commit, years of multi-target growth without a provider-wide lifetime enumeration, and the selected signed retention posture. Posture B requires revised canonical vectors and renewed review before D4A acceptance.
+5. D4A/D4B do not add a storage-capacity API to Common.DataService. A controlled deployment/storage monitor owned by the signed 0C2 runbook supplies only closed readiness states; product diagnostics never expose paths, free bytes, thresholds, document counts, or topology. 0C2 gates writes at the owner-set warning/hard-stop boundary before unsafe pressure, and reopens only after expansion/replacement/restore plus complete re-attestation.
 
 ## Validation and delivery
 
 - Canonical byte/key/fingerprint vectors; provider namespace `0/1/2` state and `0/1/4/5` slots, provider-wide admission `0/1/4/5`, prepared-identity reuse only under unchanged bindings, lease expiry/reclaim/fence loss/overflow, mixed-machine/target contention, `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
 - Large multi-target populations prove deterministic point lookup and bounded materialization without provider-wide enumeration or a lifetime target-count cutoff; storage/admission pressure proves zero D3/FDRS mutation before admission.
-- Finite-store and retention vectors prove full-store zero mutation, possible-commit reconciliation, consistent/torn restore, retained-target versus post-eviction D1 projection, continued D3 control health, and the exact signed raw-content posture without treating authorized retirement or corruption as each other.
+- Finite-store and retention vectors prove owner-set near-full warning/hard stop, unknown monitor state, full-store zero mutation, possible-commit reconciliation, expansion, complete replacement/restore, backup headroom, retained-target versus post-eviction D1 projection, continued D3 control health, and the exact signed raw-content posture without treating authorized retirement or corruption as each other.
 - Exhaustive state-machine model covering create, append, receipt ambiguity, cancel, storage loss, stale writer, replay, D3 resolution, restart, and transition quiescence with no orphan Pending operation.
 - Tamper and future-version vectors for every head/manifest/record/receipt field; zero mutation and byte-identical evidence.
 - Contract/conformance tests remain provider-neutral and package-free. Mandatory detached review precedes publication and D4B handoff.

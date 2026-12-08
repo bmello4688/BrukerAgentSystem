@@ -45,6 +45,7 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 5. **Architecture:** accept D4A's bounded canonical design/state machine/virgin posture; approve exact product hook/composition/editor files, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
 6. **Annotation workflow owner and UX/Security:** approve 0D's protected-draft lifetime/disposition, authorization recheck, review/reapply interaction, exact editor ownership, accessibility behavior, and validation fixtures.
 7. **Annotation content-retention authority:** name the accountable Product/Data Governance/Security approver and signed artifact selecting D4A posture A (indefinite raw-content retention with access/audit/backup/disclosure rules) or posture B (raw content cannot outlive the sample, requiring a revised canonical retirement/tombstone contract and renewed review).
+8. **Storage-capacity authority:** name the accountable release/operations/storage role and signed 0C2 runbook defining the controlled monitor, owner-set early warning/hard stop, backup headroom, RPO/RTO, write gating, expansion or complete replacement/restore, safe guidance/correlation, and re-attestation. Without an actionable runbook, storage exhaustion is not `RetryWhenReady` and Development-ready status is prohibited.
 
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
 

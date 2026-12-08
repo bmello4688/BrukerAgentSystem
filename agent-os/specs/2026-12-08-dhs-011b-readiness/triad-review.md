@@ -76,3 +76,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - 0D now preserves the authorized draft and already reviewed latest value only while every authorization/session/target/head/readiness binding remains exact, presents a neutral non-disclosing explicit retry action, and prohibits automatic polling/retry or support escalation.
 - Because admission busy creates no D3/FDRS mutation, explicit retry reuses the same prepared unpublished annotation/operation identities only when every binding is unchanged; any change invalidates them and requires a new reviewed submission with fresh identities.
 - Exact mixed-machine `0/1/4/5`, expiry/reclaim, repeated busy, guard loss, focus/announcement, and preservation/clearing fixtures are required. No implementation is authorized.
+
+## Exact `339f283` UX/Security capacity-operations correction
+
+- UX/Security accepted the D4 fencing/finite-store exact delta and identified that `RetryWhenReady` requires an owned actionable capacity-recovery contract.
+- 0C2 now blocks on a signed storage-capacity runbook naming the monitor, owner-set warning/hard stop, write gating, backup headroom, RPO/RTO, expansion or complete replacement/restore, safe guidance/correlation, and re-attestation. No threshold or objective is inferred.
+- D4 never evicts evidence and does not add a Common.DataService capacity API. A controlled deployment/storage monitor supplies closed readiness states; absent an actionable signed recovery path, readiness is blocked and full storage is support-required rather than ordinary transient retry.
+- Near-full/full/unknown, expansion, replacement/restore, safe diagnostics, and provider/D1/D3 continuity fixtures are required. No implementation is authorized.
