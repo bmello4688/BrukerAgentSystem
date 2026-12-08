@@ -83,3 +83,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - 0C2 now blocks on a signed storage-capacity runbook naming the monitor, owner-set warning/hard stop, write gating, backup headroom, RPO/RTO, expansion or complete replacement/restore, safe guidance/correlation, and re-attestation. No threshold or objective is inferred.
 - D4 never evicts evidence and does not add a Common.DataService capacity API. A controlled deployment/storage monitor supplies closed readiness states; absent an actionable signed recovery path, readiness is blocked and full storage is support-required rather than ordinary transient retry.
 - Near-full/full/unknown, expansion, replacement/restore, safe diagnostics, and provider/D1/D3 continuity fixtures are required. No implementation is authorized.
+
+## Exact `696a5cd` renewed triad decision
+
+- UX/Security returned **Structural GO**: the signed capacity runbook, truthful retry/support guidance, disclosure-safe monitor surface, and fail-closed recovery contract close the prior operator-supportability finding.
+- Domain returned **Conditional Structural GO**: the capacity-operations finding is closed, but the generic 0D availability row overlapped admission busy and the D4 provider-wide lease clock lacked exact cross-process/jump semantics.
+- Coordinator Architecture returned **NO-GO**: D4A/D4B were incorrectly blocked on the later DHS 0C2 runbook, creating a cycle in the accepted `D4B -> 0C1 -> 0C2` order. Architecture also required an explicit no-runbook/unknown-monitor 0C2 outcome and the 0D precedence correction.
+- The successor remediation keeps D4A/D4B product-neutral and independently publishable, moves the signed capacity artifact to the 0C2 Development-ready/activation gate, adds the explicit no-call/support-required 0C2 outcome, gives admission busy precedence over generic availability, and freezes one persisted cross-process `TimeProvider` lease-clock floor with backward/forward-jump fencing rules. Renewed exact-SHA triad review is required; no implementation is authorized.
