@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on published SHR-011D4B, published 0A/0C1/0C2, exact editor/application ownership, and owner-approved protected-content disposition including an absolute in-memory expiry decision.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction and consumes the stable published 0C2 readiness interface rather than duplicating readiness policy. No default duration is inferred.
+**Blocked on published SHR-011D4B, published 0A/0C1/0C2, exact editor and application-adapter API ownership, and owner-approved protected-content disposition including an absolute in-memory expiry decision.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction and consumes the stable published 0C2 readiness interface rather than duplicating readiness policy. Current-source evidence is recorded in the [DHS-011B source-hook inventory](../2026-12-08-dhs-011b-readiness/source-hook-inventory.md); no default API shape or expiry duration is inferred.
 
 ## Outcome
 
@@ -10,7 +10,7 @@ When another authorized writer wins an annotation compare-and-append race, prese
 
 ## Acceptance criteria
 
-1. Architecture names the exact annotation editor/ViewModel/application-adapter files and guarantees no concurrent story edits them. Common.Reports owns only the typed stale-head result/evidence; 0D owns the human recovery workflow.
+1. Architecture names the exact annotation editor/ViewModel/application-adapter files and guarantees no concurrent story edits them. Architecture also identifies the already published authorized annotation application API or splits and re-estimates a preceding contract/service/client/authorization-adapter story; the current SampleCollectionService has no annotation update RPC. Common.Reports owns only the typed stale-head result/evidence; 0D owns the human recovery workflow.
 2. On `stale-annotation-head-v1`, keep the losing draft only in the current authorized editor process, scoped to the exact actor, session, machine, and SampleEventId. It never enters persistence, logs, metrics, diagnostics, support correlation, indexes, clipboard automation, crash dumps, D4 evidence, or another target/user/session.
 3. Before revealing the latest annotation or enabling reapply, re-check current authorization, authoritative actor/session continuity, exact target, and 0C1/0C2 readiness. Authorization loss, logout, session/actor change, target change, or forced navigation clears the protected draft and reveals no latest content. Voluntary navigation requires an accessible discard confirmation and clears on exit. Readiness loss hides the latest value and disables reapply; criterion 7 governs bounded in-editor preservation.
 4. Show retained draft and latest current annotation as distinct labeled values; never silently replace or automatically merge them. Reapply remains disabled until the latest value is successfully loaded and the operator explicitly reviews it.
@@ -56,4 +56,4 @@ Authorization proof precedes readiness/storage classification. A timeout or unav
 
 - General annotation editor redesign, automatic merge, offline drafts, cross-session recovery, Common.Reports/DataService changes, or new authorization policy.
 
-**Priority:** P0. **Size:** 5 points after exact ownership/UX disposition; re-estimate if a new editor surface is required. **Hardware:** none.
+**Priority:** P0. **Size:** 5 points after exact ownership/UX disposition and only if a compatible application adapter is already published; split/re-estimate if a new editor surface or UI-to-core API is required. **Hardware:** none.

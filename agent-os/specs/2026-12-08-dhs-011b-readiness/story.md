@@ -38,6 +38,8 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 
 ## External decisions required before renewed triad GO
 
+Use the [authority decision packet](authority-decision-packet.md) to record the accountable role, controlled artifact, and signed decision for each gate. The packet is not itself an approval while its signature fields remain empty.
+
 1. **User Management owner:** approve 0A0's service/client/store ownership, versioned event/method shapes, opaque ID allocation, trusted UTC decision timestamp, lifecycle transition table, unknown/nonexistent audit-only denial, and ambiguous/corrupt integrity policy.
 2. **Bruker alarm/domain owner:** provide the signed 0B0 artifact naming the authoritative non-display input key/type, encoded output, strength provenance, ordering, duplicates, deprecated/unsupported keys, and version.
 3. **DHS configuration owner:** name the controlled provider/location and provisioning authority for MachineId, zone identity/fingerprint/version, configuration revision, product SemVer, profile versions, and injected `TimeProvider`; no ambient/appsettings/user-setting fallback.
@@ -50,6 +52,8 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
 
 ## Exact non-overlap ownership proposal for Architecture approval
+
+Read-only inspection of TripleQuadUI `3b1950de5fee87690ffc4de1e58a723aadef5302` found that the proposed `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.*` path does not exist in the rewrite, the collected-annotation page/model is a placeholder, and the UI-to-core service has no annotation update API. See the [source-hook and ownership inventory](source-hook-inventory.md). The table below remains a logical ownership proposal only. Before Development-ready status, Architecture must replace it with rewrite-native exact projects/files and must split/re-estimate 0D if an application contract/service/client/authorization adapter is not published by an earlier story.
 
 | Slice | Exclusive production ownership | Shared-file rule |
 |---|---|---|
@@ -99,3 +103,4 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 - Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
 - After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4A/B are a separate sequential shared-boundary lane. 0C1 waits for D4B; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
 - 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.
+- 0D stays 5 only when an accepted annotation application adapter already provides authorized load/compare-and-append outcomes. If the existing UI-to-core gRPC boundary must be extended, split the shared contract/service/client/authorization adapter from the protected Uno workflow and re-estimate both before Development-ready status.
