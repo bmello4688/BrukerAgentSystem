@@ -18,12 +18,12 @@ The DHS User Management owner must publish and sign:
 4. `SessionId`: opaque, unique, non-derivable, allocated once, persisted before response/publication, and returned unchanged after acknowledgement loss/retry/restart.
 5. `DecidedUtc`/lifecycle timestamps: authoritative UTC instants from a controlled injected time source at the service boundary.
 6. Immutable decision/lifecycle identity, legal monotonic transition table, terminal/end-reason enum, contradiction/collision behavior, and durable acknowledgement.
-7. Unresolved/ambiguous actor policy: no lifecycle value, no fabricated ID, fail-closed typed outcome, timing-equivalent/non-enumerating response, and protected audit treatment.
+7. Unknown/nonexistent actor policy: protected audit-only, no lifecycle value, no fabricated/hashed ID, no D1 tuple, and timing-equivalent normal denial. Separately define ambiguous/corrupt authoritative resolution as a producer/readiness integrity failure; D1 `CorruptIdentity` applies only if such evidence was persisted and a query discovers it.
 
 ## Acceptance criteria
 
 1. The accepted contract distinguishes allocated `SessionId` from deterministic operation/idempotency identity.
-2. Denied lifecycle evidence requires authoritative opaque `UserId` and null `SessionId`. Unknown/nonexistent/ambiguous attempted actors never create D1-projectable lifecycle evidence.
+2. Denied lifecycle evidence requires authoritative opaque `UserId` and null `SessionId`. Unknown/nonexistent attempts never create D1-projectable lifecycle evidence. Ambiguous/corrupt authoritative resolution cannot create a denied lifecycle and follows the separately published integrity policy.
 3. Lifecycle transitions cover completed, open, and proven-incomplete recovery without converting missing/ambiguous evidence into incomplete.
 4. Duplicate calls, acknowledgement loss, restart, cancellation, timeout, forced logoff, and process loss are idempotent and monotonic.
 5. No operator response or timing difference discloses whether an account exists.

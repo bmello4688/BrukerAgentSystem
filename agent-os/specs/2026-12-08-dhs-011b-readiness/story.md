@@ -35,10 +35,10 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 
 ## External decisions required before renewed triad GO
 
-1. **User Management owner:** approve 0A0's service/client/store ownership, versioned event/method shapes, opaque ID allocation, trusted UTC decision timestamp, lifecycle transition table, and unresolved-actor policy.
+1. **User Management owner:** approve 0A0's service/client/store ownership, versioned event/method shapes, opaque ID allocation, trusted UTC decision timestamp, lifecycle transition table, unknown/nonexistent audit-only denial, and ambiguous/corrupt integrity policy.
 2. **Bruker alarm/domain owner:** provide the signed 0B0 artifact naming the authoritative non-display input key/type, encoded output, strength provenance, ordering, duplicates, deprecated/unsupported keys, and version.
 3. **DHS configuration owner:** name the controlled provider/location and provisioning authority for MachineId, zone identity/fingerprint/version, configuration revision, product SemVer, profile versions, and injected `TimeProvider`; no ambient/appsettings/user-setting fallback.
-4. **DHS release owner:** name the accountable person and role plus the controlled approval/runbook artifact ID. Until both are recorded, 0C2 is blocked.
+4. **DHS release owner:** name the accountable person and role, controlled approval/runbook artifact ID, exact compatible rollback package/artifact, and its profile/schema/history compatibility attestation. Until all are recorded, 0C2 is blocked.
 5. **Architecture:** approve exact hook/composition files, annotation acknowledgement/supersession semantics, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
 
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
@@ -72,7 +72,7 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 ## Shared acceptance gates
 
 1. Product code never derives reporting identity from display names, usernames, access tokens, ambient current-user state, machine name, OS time zone, process clock, assembly path, or branch metadata.
-2. Only authoritative opaque actor IDs may produce lifecycle values. An unresolved/ambiguous actor yields no lifecycle row and fails closed as `IntegrityBlocked / CorruptIdentity / DoNotRetry`, with timing-equivalent and non-enumerating operator behavior.
+2. Only authoritative opaque actor IDs may produce lifecycle values. An unknown/nonexistent attempted actor remains protected audit-only, produces no lifecycle row or D1 tuple, and receives timing-equivalent normal denial without account enumeration. Ambiguous/corrupt resolution at the authoritative boundary is a producer/readiness integrity failure; D1 `IntegrityBlocked / CorruptIdentity / DoNotRetry` applies only if corrupt/ambiguous evidence was persisted and later discovered by a query.
 3. All persistence/retry behavior is idempotent, restart-safe, bounded, versioned, and compatible with D3. `SessionId` allocation is distinct from deterministic D3 operation/idempotency identity.
 4. Before T0, intentional disabled reporting leaves unrelated workflows available. After T0, a missing/incompatible writer gates or quiesces report-affecting sample/session/annotation boundaries; it cannot create silent source gaps. Queries remain unavailable until reconciliation.
 5. Existing authentication decisions, classifier meaning, instrument communication, hardware, simulator, algorithms, report calculations, and UI semantics are unchanged except for the explicitly reviewed post-T0 workflow gate.

@@ -19,6 +19,7 @@
 - Successor SHA `1d1d29f11723a4d685d2074f31d2a60d9b0a68e4` incorporates the structural corrections.
 - Coordinator Architecture returned **Conditional GO structural**: the 0A0/0A, 0B0/0B, 0C1, 0C2, and final-composition project split is accepted in principle.
 - User Experience/Security returned **Conditional Structural GO**: the prior findings are closed except that permanent configuration-off must have no retry affordance and progressing pre-activation may use `RetryWhenReady` only after configuration/release-owner approval.
+- Domain returned **Conditional Structural GO** with two refinements: unknown/nonexistent attempts are protected audit-only normal denials with no D1 tuple, while D1 `CorruptIdentity` is reserved for persisted corrupt/ambiguous evidence; the release authority must name the exact rollback package/artifact and its profile/schema/history compatibility attestation.
 - Architecture does not authorize implementation. Remaining external artifacts are User Management lifecycle authority, signed alarm mapping, controlled configuration/time/zone authority, Product/Domain annotation semantics, named release approval/runbook, and transactional backup/restore authority. Exact hook/composition files, live fixtures, shared-file owner, and final sizing remain later Architecture gates.
 
 ## Product Owner disposition

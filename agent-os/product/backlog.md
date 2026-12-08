@@ -647,7 +647,7 @@ Roles:
 
 Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence and accountable owners. Execute:
 
-1. **DHS-011B0A0 (P0, re-estimate):** User Management owner publishes opaque actor/session lifecycle, trusted UTC decision time, durable acknowledgement, transition/recovery policy, and unresolved-actor behavior.
+1. **DHS-011B0A0 (P0, re-estimate):** User Management owner publishes opaque actor/session lifecycle, trusted UTC decision time, durable acknowledgement, transition/recovery policy, unknown/nonexistent audit-only denial, and ambiguous/corrupt integrity behavior.
 2. **DHS-011B0B0 (P0, approval gate):** Bruker alarm owner publishes the signed authoritative non-display source-key/code/strength mapping artifact and vectors.
 3. **DHS-011B0A (P0, 3 after 0A0):** reporting-only identity/session adapter with no User Management service/schema work.
 4. **DHS-011B0B (P0, 3 after 0B0):** deterministic approved alarm mapper.
