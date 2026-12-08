@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 synthetic maximum-transaction spike fails to prove direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that unproven shape. Revised exact canonical full-shape provider evidence and D4A vectors must cover the selected bounded-indirection or lower-generation successor before implementation. D4C pins all predecessor SHAs and the unchanged Common.DataService dependency.
+**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 synthetic maximum-transaction spike fails to prove direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that unproven shape. Bounded indirection additionally requires accepted/published D4P before revised D4A and re-estimation/repinning of D4A/B/C; a lower maximum requires explicit Product, Domain, UX/Security, and Architecture selection. Revised exact canonical full-shape provider evidence and D4A vectors must cover the selected successor before implementation. D4C pins all applicable predecessor SHAs and the unchanged Common.DataService dependency.
 
 ## Outcome
 

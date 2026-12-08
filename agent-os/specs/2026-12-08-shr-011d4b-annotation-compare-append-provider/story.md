@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on the retirement-storage successor plus accepted/published SHR-011D4R and SHR-011D4A, including controlled ratification of posture B.** Bounded indirection changes append storage and requires revised ownership/sizing before D4B; a lower maximum requires every D4A/D4B chain, manifest, query, vector, and provider boundary to be republished consistently. D4B remains product-neutral and independently publishable only after those predecessors; implementation pins both exact contract publications and the unchanged Common.DataService dependency. Retirement provider implementation remains split to D4C.
+**Blocked on the retirement-storage successor plus accepted/published SHR-011D4R and SHR-011D4A, including controlled ratification of posture B.** If bounded indirection is selected, separately reviewed D4P must publish first and D4A/B/C must be re-estimated and repinned; D4B implements no unreviewed indirection. A lower maximum requires every D4A/D4B chain, manifest, query, vector, and provider boundary to be republished consistently after Product, Domain, UX/Security, and Architecture selection. D4B remains product-neutral and independently publishable only after the applicable predecessors; implementation pins their exact publications and the unchanged Common.DataService dependency. Retirement provider implementation remains split to D4C.
 
 ## Outcome
 
