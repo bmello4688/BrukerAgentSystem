@@ -48,3 +48,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - D4 is split into D4A contract/canonical/migration design and D4B provider implementation. D4A now freezes exact numeric bounds, canonical keys/fingerprints, a non-cyclic FDRS-to-D3 state machine, durable stale terminalization, virgin-only pre-D4 posture, retention behavior, and closed failure mapping.
 - DHS-011B0D is the explicit product owner of protected draft lifetime, reauthorization, reload/review/reapply interaction, accessibility behavior, and editor validation. Final DHS-011B no longer claims that all UI semantics are unchanged.
 - These remain planning corrections pending renewed exact-SHA triad review; no implementation is authorized.
+
+## Exact `84dba12` renewed review
+
+- Domain Analyst returned **Conditional GO; not Development-ready** and accepted the explicit D4A/D4B predecessor, typed zero-FDRS-mutation stale-head conflict, fresh-identity deliberate reapply, and restriction of D1 `DuplicateIdentity` to persisted multi-leaf corruption.
+- The successor correction freezes provider-wide four-slot/five-minute D4 admission before any D3 call, no lifetime target-count cutoff or provider-wide enumeration, bounded multi-target/storage-pressure behavior, and reconciliation-only `AcceptanceUnconfirmed` semantics. Only exact proven-not-accepted evidence authorizes bounded same-identity retry.
+- DHS-011B0D now depends on published 0C2 and consumes its stable readiness interface; 0D no longer races 0C2 or infers readiness behavior.
+- UX/Security and Coordinator Architecture exact-successor decisions remain required. No story is Development-ready and no implementation is authorized.

@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on published SHR-011D4B, published 0A/0C1, exact editor/application ownership, and owner-approved protected-content disposition.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction.
+**Blocked on published SHR-011D4B, published 0A/0C1/0C2, exact editor/application ownership, and owner-approved protected-content disposition.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction and consumes the stable published 0C2 readiness interface rather than duplicating readiness policy.
 
 ## Outcome
 

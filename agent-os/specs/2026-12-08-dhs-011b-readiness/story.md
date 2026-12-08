@@ -30,11 +30,11 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 | 1S | [SHR-011D4A](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md) | P0 | 5 | Publish exact compare-and-append contracts, bounds, canonical evidence, state machine, and virgin/migration posture. |
 | 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 | Implement D4A with bounded attestation, durable evidence, D3 reconciliation, and provider parity. |
 | 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4B. |
-| 3A | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement readiness, cutover gating, backup/restore, release, and rollback policy. |
-| 3B | [DHS-011B0D](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md) | P0 | 5, re-estimate after ownership | Own protected, authorized, accessible stale-annotation review/reapply workflow. |
-| 4 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
+| 3 | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement and publish the stable readiness interface, cutover gating, backup/restore, release, and rollback policy. |
+| 4 | [DHS-011B0D](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md) | P0 | 5, re-estimate after ownership | Consume published 0C2 readiness and own protected, authorized, accessible stale-annotation review/reapply workflow. |
+| 5 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
 
-0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4A/B are a sequential independent shared-boundary lane. 0C1 follows the exact 0A/0B contracts and reviewed D4B publication. 0C2 and 0D may run after 0C1 only when their exact ownership does not overlap. DHS-011B follows publication of all predecessors.
+0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4A/B are a sequential independent shared-boundary lane. 0C1 follows the exact 0A/0B contracts and reviewed D4B publication. 0C2 follows 0C1 and publishes the stable readiness interface; 0D follows published 0C2 and owns only the editor conflict workflow. DHS-011B follows publication of all predecessors.
 
 ## External decisions required before renewed triad GO
 
@@ -93,5 +93,5 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 ## Capacity and release
 
 - Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
-- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4A/B are a separate sequential shared-boundary lane. 0C1 waits for D4B; 0C2 and 0D may then run in parallel only with collision-free ownership; DHS-011B follows both.
+- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4A/B are a separate sequential shared-boundary lane. 0C1 waits for D4B; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
 - 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.

@@ -11,16 +11,16 @@ Implement the D4A contract in Common.Reports for LiteDB and MongoDB, compose it 
 ## Acceptance criteria
 
 1. Implement one Common.Reports-owned application/repository boundary and provider-neutral DTO codecs exactly matching D4A. Product code sees typed contracts/results, never provider collections.
-2. Use `ITransactionalDocumentStore` transactions and provider-native indexed/keyset queries only. Enforce one head, complete `1,024`-entry maximum manifest reconstruction, `500`-row pages, and N+1 overflow without scan/evaluator fallback or unbounded materialization.
+2. Use `ITransactionalDocumentStore` transactions and provider-native indexed/keyset queries only. Enforce the provider-wide four-slot/five-minute admission ledger before any D3 call, one head, complete `1,024`-entry maximum manifest reconstruction, `500`-row pages, and N+1 overflow without scan/evaluator fallback, provider-wide target enumeration, or unbounded materialization.
 3. Atomically commit annotation record, append receipt, manifest entry, and head; validate and re-attest all read evidence inside the mutation transaction. CAS conflicts rerun bounded validation and yield exactly one winner.
-4. Compose D3 Pending/Accepted/ProvenNotAccepted reconciliation exactly as D4A specifies. Recovery after every cancellation/crash boundary reaches Accepted, retryable proven-not-accepted, stale terminal rejection, or controlled integrity/unsupported block without an orphan operation.
+4. Compose D3 Pending/Accepted/ProvenNotAccepted reconciliation exactly as D4A specifies. Recovery after every cancellation/crash boundary reaches Accepted, retryable proven-not-accepted, stale terminal rejection, or controlled integrity/unsupported block without an orphan operation. `AcceptanceUnconfirmed` remains provider-owned reconciliation and never authorizes caller resubmission.
 5. Enforce virgin-only readiness and reject direct generic annotation append after D4 activation. Preserve all D4 evidence across current sample retention cleanup.
 6. Existing FDRS/D1/D2/D3 behavior and binary/JSON enum values remain compatible except the reviewed additive contracts/enums. Common.DataService source/API remains byte-identical.
 
 ## Validation
 
 - Reusable provider conformance drives the public D4 boundary and inspects only fixture-owned raw state after calls.
-- LiteDB and live Mongo parity for all D4A vectors, two-writer races, restart/crash/cancellation at each transaction/D3 boundary, receipt ambiguity, maximum chain, N+1 overflow, virgin/pre-D4 probes, retention interaction, and zero-mutation tamper/future-version cases.
+- LiteDB and live Mongo parity for all D4A vectors, provider-wide admission `0/1/4/5` across mixed machines/targets, expiry/reclaim and storage pressure, large multi-target populations with bounded point materialization, two-writer races, restart/crash/cancellation at each transaction/D3 boundary, receipt ambiguity and reconciliation-only `AcceptanceUnconfirmed`, maximum chain, N+1 overflow, virgin/pre-D4 probes, retention interaction, and zero-mutation tamper/future-version cases.
 - Existing FDRS, D1, D2, D3, full Common.Reports Release, format, package, disclosure, secrecy, attribution, scope, diff, and clean-worktree gates.
 - Mandatory detached Reviewer Integration GO, normal publication, fetch/remote verification, then exact repin review for 0C1 and DHS-011B.
 

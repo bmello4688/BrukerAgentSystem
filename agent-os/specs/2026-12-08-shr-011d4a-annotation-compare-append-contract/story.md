@@ -10,10 +10,12 @@ Publish additive Common.Reports contracts, canonical encodings, conformance vect
 
 ## Frozen numeric bounds
 
+- Admission is provider-wide: at most `4` live D4 append/reconciliation reservations across all machines and targets. A fifth request is nonqueued and returns `StorageUnavailable / RetryWhenReady / annotation-admission-busy-v1` before any D3 call or FDRS mutation. Reservations have an absolute five-minute lease, are inaccessible after caller loss, and are reclaimed lazily and idempotently.
 - One head row per `(MachineId, SampleEventId)`; query `N=1`, `N+1=2` detects duplicates.
 - Annotation generation is positive and consecutive, maximum `1,024` per target. Generation `1,025` returns `LimitExceeded / DoNotRetry / annotation-chain-limit-v1` with zero mutation.
 - Manifest reconstruction uses provider-native keyset pages of at most `500` rows and stops after `1,025` rows. Exact `1,024` is legal; the extra row is overflow evidence, never truncated acceptance.
 - Annotation text remains bounded by existing FDRS v1 at `512` Unicode scalars. Existing controlled-ID, opaque-reference, UTC, fingerprint, and D3 attempt limits are unchanged.
+- D4 has no provider-wide lifetime target/row ceiling. Every operation point-reads one deterministic target and materializes at most the bounded target chain; it never counts or enumerates all targets. Durable-store exhaustion or inability to reserve/commit is transient `StorageUnavailable / RetryWhenReady` with zero speculative acceptance, not a permanent evidence-limit outcome.
 
 ## Canonical evidence model
 
@@ -25,7 +27,7 @@ Publish additive Common.Reports contracts, canonical encodings, conformance vect
 
 ## Non-cyclic FDRS-to-D3 state machine
 
-1. The producer first creates or reads one D3 Pending operation whose draft fingerprint binds the exact expected head, new annotation, target, actor/session/time, content fingerprint, and profile/configuration identity.
+1. The producer first acquires one fully fingerprinted provider-wide D4 reservation. Only an admitted request creates or reads one D3 Pending operation whose draft fingerprint binds the exact expected head, new annotation, target, actor/session/time, content fingerprint, and profile/configuration identity. A reservation is then CAS-bound to that exact D3 operation; binding loss returns controlled availability with no second operation.
 2. The D4 transaction validates the complete bounded head/manifest/record/receipt evidence, then atomically writes the FDRS annotation record, append receipt, manifest entry, and new head. These FDRS rows bind the D3 operation ID and draft fingerprint but never a D3 resolution, ledger version, or acceptance fingerprint.
 3. After FDRS commit, D3 independently reads and attests the FDRS bundle and resolves Accepted with record ID, target SampleEventId, repository receipt ID, and an acceptance-proof fingerprint computed solely from canonical D4 acceptance evidence. D3 is downstream and cannot participate in the FDRS chain hash.
 4. A stale expected head performs zero FDRS mutation. D3 resolves the Pending operation as `ProvenNotAccepted` using additive `PermanentRejectionCodeV1.StaleAnnotationHead = 2` and `NotAcceptedDispositionV1.StartNewIdentityAfterRefresh = 3`. This is the durable terminal representation for `Conflict / DoNotRetry / stale-annotation-head-v1`; it is not Accepted evidence and never aborts activation.
@@ -39,13 +41,15 @@ Publish additive Common.Reports contracts, canonical encodings, conformance vect
 | Exact first append/correction or exact committed replay | Success | Accepted after independent attestation | One atomic FDRS bundle; one D3 terminal resolution |
 | Expected head differs from valid current head | `Conflict / DoNotRetry / stale-annotation-head-v1` | `ProvenNotAccepted / StaleAnnotationHead / StartNewIdentityAfterRefresh` | No FDRS write; D3 terminal rejection only |
 | No receipt and expected head unchanged after canceled/unavailable attempt | Canceled or `StorageUnavailable / RetryWhenReady` | Proven-not-accepted with `RetrySameIdentity` before bounded retry | No FDRS write |
-| Possible commit cannot yet be resolved | `AcceptanceUnconfirmed / RetryWhenReady` | Pending; blocks transition | No additional write |
+| Possible commit cannot yet be resolved | `AcceptanceUnconfirmed / RetryWhenReady / annotation-acceptance-reconciliation-v1` | Pending; blocks transition | No additional write; reconciliation only |
 | Known-v1 malformed/contradictory evidence | `DataIntegrityBlocked / DoNotRetry` | Pending; integrity blocks transition | Zero mutation, byte-identical evidence |
 | Syntactically valid future D4 version | additive `Unsupported / DoNotRetry` | Pending; unsupported blocks transition | Zero mutation |
 | Chain row `1,025`, generation overflow, or bound violation | additive `LimitExceeded / DoNotRetry` | Pending; limit blocks transition | Zero mutation |
 | Existing annotation evidence without valid D4 head/manifest | `Unsupported / DoNotRetry / pre-d4-annotation-evidence-v1` | No D4 operation may start | Zero mutation |
 
 Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceeded = 11` after existing `CursorExpired = 9`; no existing value is renumbered. Add only `PermanentRejectionCodeV1.StaleAnnotationHead = 2` and `NotAcceptedDispositionV1.StartNewIdentityAfterRefresh = 3` to D3; all other D3 state/retry semantics remain unchanged.
+
+`AcceptanceUnconfirmed / RetryWhenReady` is an internal reconciliation disposition, not permission for the producer or UI to submit the same or a new identity. The provider owns bounded receipt/head/D3 reconciliation until it returns the original Accepted terminal result or proves not accepted. Only an exact D3 `ProvenNotAccepted / RetrySameIdentity` result authorizes the existing bounded same-identity retry; stale-head terminalization requires refresh plus fresh identities. New admissions never bypass an unresolved operation for the same draft or target.
 
 ## Virgin, upgrade, and retention posture
 
@@ -56,7 +60,8 @@ Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceede
 
 ## Validation and delivery
 
-- Canonical byte/key/fingerprint vectors; `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
+- Canonical byte/key/fingerprint vectors; provider-wide admission `0/1/4/5`, lease expiry/reclaim, mixed-machine/target contention, `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
+- Large multi-target populations prove deterministic point lookup and bounded materialization without provider-wide enumeration or a lifetime target-count cutoff; storage/admission pressure proves zero D3/FDRS mutation before admission.
 - Exhaustive state-machine model covering create, append, receipt ambiguity, cancel, storage loss, stale writer, replay, D3 resolution, restart, and transition quiescence with no orphan Pending operation.
 - Tamper and future-version vectors for every head/manifest/record/receipt field; zero mutation and byte-identical evidence.
 - Contract/conformance tests remain provider-neutral and package-free. Mandatory detached review precedes publication and D4B handoff.
