@@ -46,9 +46,10 @@ This is a controlled-decision template, not an approval. Product/Data Governance
 
 ## Rollback-resistant checkpoint
 
-- Checkpoint identity and canonical binding:
+- Required-intent and checkpoint identity/canonical binding:
 - Authority/storage outside provider rollback unit:
-- Monotonic update and replication rule:
+- Contiguous ordinal, cumulative chain/root/count, and replication rule:
+- Prepare/local-commit/finalize/local-mirror order:
 - Disaster-recovery and stale-checkpoint behavior:
 - Eligible backup/snapshot rule:
 - Quarantine/destruction rule for ineligible copies:

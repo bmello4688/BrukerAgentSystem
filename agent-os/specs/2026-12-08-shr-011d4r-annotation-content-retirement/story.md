@@ -43,7 +43,7 @@ The signed posture-B artifact must name the accountable Product, Data Governance
 - proof-only post-retirement audit requirement;
 - selected guarantee from the [retention-surface matrix](retention-surface-matrix.md);
 - accepted attacker model and residual unkeyed-fingerprint risk, or a replacement keyed-commitment/key-custody design;
-- rollback-resistant retirement-checkpoint identity, binding, monotonic authority, replication, disaster-recovery behavior, and restore eligibility rule;
+- rollback-resistant Required-intent/checkpoint identity, cumulative chain/root binding, monotonic authority, replication, disaster-recovery behavior, and restore eligibility rule;
 - backup/snapshot/replica/media quarantine or destruction rule;
 - behavior when any authority, checkpoint, policy, or time source is missing, stale, unavailable, or contradictory.
 
@@ -55,7 +55,7 @@ Before D4R design GO, Architecture must publish evidence that maximum retirement
 
 ## Rollback-resistant restore gate
 
-The authoritative retirement checkpoint must be monotonic and outside the provider backup rollback unit. A checkpoint restored from the same stale provider backup proves nothing. Readiness verifies provider state against the independently controlled checkpoint before exposing content or accepting writes. A restore that cannot prove it includes every required retirement remains unavailable and support-required, projects no content, and never silently reruns retirement. If D3 is selected as the anchor, a separate reviewed D3 contract change is required.
+Before local deletion, the external authority must durably record the exact Required retirement intent. Local evidence/receipt binds that intent, and the authority later terminalizes it as Covered or, only with conclusive same-instance no-possible-commit proof, ProvenNotCommitted. The append-only cumulative checkpoint chain/root must be monotonic and outside the provider backup rollback unit. A checkpoint restored from the same stale provider backup proves nothing. Readiness compares the provider-local mirror and bounded deltas against every external Required/Covered intent before exposing content or accepting writes. A restored provider may satisfy an outstanding intent only through controlled same-identity recovery before readiness; it never exposes resurrected content, invents a replacement identity, or treats ambiguity as ordinary retry. If D3 is selected as the anchor, a separate reviewed D3 contract change is required.
 
 ## Audit and disclosure boundary
 
