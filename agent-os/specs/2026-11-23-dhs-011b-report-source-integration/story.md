@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on product prerequisites.** The shared reporting stack is published, but DHS-011B is not development-ready until DHS-011B0A0, DHS-011B0B0, DHS-011B0A, DHS-011B0B, DHS-011B0C1, and DHS-011B0C2 are accepted and published.
+**Blocked on product and shared prerequisites.** DHS-011B is not development-ready until SHR-011D4, DHS-011B0A0, DHS-011B0B0, DHS-011B0A, DHS-011B0B, DHS-011B0C1, and DHS-011B0C2 are accepted and published.
 
 ## Exact current authority
 
@@ -21,8 +21,9 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 
 1. [DHS-011B0A0 authoritative User lifecycle](../2026-12-08-dhs-011b0a0-user-lifecycle-authority/story.md), then [DHS-011B0A reporting adapter](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md).
 2. [DHS-011B0B0 signed alarm authority](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md), then [DHS-011B0B mapper](../2026-12-08-dhs-011b0b-alarm-mapping/story.md).
-3. [DHS-011B0C1 reporting profile/context](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md).
-4. [DHS-011B0C2 readiness/release/recovery](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md).
+3. [SHR-011D4 atomic annotation compare-and-append](../2026-12-08-shr-011d4-annotation-compare-append/story.md), independently reviewed and published in Common.Reports.
+4. [DHS-011B0C1 reporting profile/context](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md), repinned to exact SHR-011D4 publication.
+5. [DHS-011B0C2 readiness/release/recovery](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md).
 
 ## Scope
 
@@ -54,4 +55,4 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 
 - Legacy history import or dual read; DHS-011C is `NotRequired`.
 - UI/report calculation/export/printing/authorization/hardware changes.
-- Common.Reports or Common.DataService source changes.
+- Common.Reports or Common.DataService source changes outside their separately reviewed predecessor stories.

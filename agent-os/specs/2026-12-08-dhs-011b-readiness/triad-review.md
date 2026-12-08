@@ -33,3 +33,11 @@ The dependency direction and forward-only product goal are retained, but the ori
 5. DHS-011B final composition only after every predecessor publishes.
 
 No story is development-ready. Planning must not invent owner-controlled names or values. Product/Domain may close the annotation semantic proposal in 0C1, but implementation feasibility remains an Architecture gate.
+
+## Consolidated structural review
+
+- Exact planning SHA `a1aaa055351724df658818ca4aab275832758534` received UX/Security structural GO and Domain/Architecture Conditional GO.
+- The actor-denial split, configuration-off versus progressing pre-activation guidance, exact attested rollback artifact, and Product annotation target/identity/supersession/receipt semantics are accepted structurally.
+- Domain and Architecture agree that a stale concurrent writer is a compare-and-append precondition conflict, not persisted D1 `DuplicateIdentity` or a support-required integrity outcome.
+- Published Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7` cannot atomically compare the expected current annotation head or expose the exact acceptance evidence required for D3 attestation. Therefore [SHR-011D4](../2026-12-08-shr-011d4-annotation-compare-append/story.md) is mandatory, not conditional.
+- Renewed triad review must accept the SHR-011D4 contract/design and this dependency correction. Product implementation remains blocked on its publication plus the named external authorities and exact ownership artifacts.

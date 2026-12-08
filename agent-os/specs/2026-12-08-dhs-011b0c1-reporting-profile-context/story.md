@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on published 0A/0B plus named DHS configuration authority and exact ownership.** Contract-first and architecture-sensitive.
+**Blocked on published 0A/0B, published SHR-011D4, named DHS configuration authority, and exact ownership.** Contract-first and architecture-sensitive.
 
 ## Outcome
 
@@ -20,18 +20,18 @@ Publish the controlled DHS context and `dhs-report-source-v1` profile version 1:
 8. Software restart uses controlled process/host lifecycle boundaries. Hardware `SystemOn/SystemOff` is excluded.
 9. Missing/invalid/mismatched context returns the exact table in the readiness package with zero state advance and safe opaque support correlation.
 
-## Proposed annotation contract — Product/Domain signature required
+## Accepted annotation product semantics — shared predecessor required
 
 1. Target identity is the exact active D3 `MachineId` plus positive FDRS `SampleEventId` of one committed, completed, retained sample aggregate. Legacy sample number, UI selection, list position, display text, or mutable model reference is never a target.
 2. `AnnotationId` is a fresh opaque UUID allocated once before append. `AuthorUserId`/`AuthorSessionId` come from published 0A, `CreatedUtc` comes from the controlled 0C1 `TimeProvider`, and normalized content follows published FDRS v1 limits/redaction.
 3. A first annotation requires `SupersededAnnotationId = null`. A correction must name the exact current unsuperseded `AnnotationId`, target the same machine/event, and have a later controlled UTC instant. Superseded content remains immutable audit evidence; operational projection selects exactly one unsuperseded leaf.
 4. The operation request binds target identity, new annotation identity, expected predecessor identity (or explicit none), actor/session, controlled time, normalized-content fingerprint, profile/configuration versions, and exact append-receipt shape. Raw content is never logged or placed in indexes/diagnostics.
-5. Concurrent corrections from the same expected predecessor have one winner. A stale or second writer returns `IntegrityBlocked / DuplicateIdentity / DoNotRetry` with zero additional record/receipt/D3 acceptance and safe `ContactSupport` guidance. It cannot create two current leaves.
+5. Concurrent corrections from the same expected predecessor have one winner. The stale or second writer consumes published SHR-011D4's `Conflict / DoNotRetry / stale-annotation-head-v1` result with zero additional record/receipt/D3 acceptance. This is not D1 `DuplicateIdentity` and not corruption. The product preserves unsaved text, reloads the current annotation, and permits an intentional reviewed reapply only with fresh annotation and operation identities; automatic retry is prohibited.
 6. Success is acknowledged only after the FDRS annotation record and durable append receipt commit atomically and D3 verifies the exact record ID, `SampleEventId`, receipt ID, and acceptance fingerprint. A UI/model mutation is not acknowledgement.
 7. Lost acknowledgement or cancellation after possible commit resolves the durable receipt before retry. Same operation/fingerprint returns the original acceptance; contradictory reuse fails closed. Acceptance-unconfirmed remains inaccessible and is never blindly replayed.
-8. If the published FDRS/D3 boundaries cannot enforce compare-and-append against the expected current annotation across supported providers, stop and create a separately reviewed shared-boundary predecessor; product code may not substitute an in-memory lock, scan/fallback, or best-effort check.
+8. The mandatory [SHR-011D4 shared predecessor](../2026-12-08-shr-011d4-annotation-compare-append/story.md) owns compare-and-append, bounded head/manifest attestation, durable acceptance evidence, ambiguous-commit recovery, and FDRS-to-D3 reconciliation across supported providers. Product code may not substitute an in-memory lock, scan/fallback, or best-effort check.
 
-This section is a Product Owner proposal. It becomes normative only after Domain and Architecture accept the semantic/technical feasibility in a successor planning SHA.
+Product/Domain accept the target, identity, supersession, controlled-time, secrecy, durable receipt, and lost-ack semantics. Technical feasibility is delegated to mandatory SHR-011D4; 0C1 remains blocked until its independently reviewed publication is repinned here.
 
 ## Ownership
 
