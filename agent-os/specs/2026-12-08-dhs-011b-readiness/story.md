@@ -27,12 +27,14 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 | 0 | [DHS-011B0B0](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md) | P0 | Approval gate | Bruker alarm owner publishes the signed non-display source-key mapping artifact and vectors. |
 | 1A | [DHS-011B0A](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md) | P0 | 3 if adapter-only | Adapt the published User Management lifecycle to DHS reporting; no service/schema ownership. |
 | 1B | [DHS-011B0B](../2026-12-08-dhs-011b0b-alarm-mapping/story.md) | P0 | 3 | Implement the approved mapper without classifier or display-text inference. |
-| 1S | [SHR-011D4](../2026-12-08-shr-011d4-annotation-compare-append/story.md) | P0 | 8, architecture re-estimate | Publish product-neutral atomic annotation compare-and-append, bounded head/manifest attestation, durable acceptance evidence, and D3 reconciliation. |
-| 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4. |
-| 3 | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement readiness, cutover gating, backup/restore, release, and rollback policy. |
+| 1S | [SHR-011D4A](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md) | P0 | 5 | Publish exact compare-and-append contracts, bounds, canonical evidence, state machine, and virgin/migration posture. |
+| 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 | Implement D4A with bounded attestation, durable evidence, D3 reconciliation, and provider parity. |
+| 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4B. |
+| 3A | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement readiness, cutover gating, backup/restore, release, and rollback policy. |
+| 3B | [DHS-011B0D](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md) | P0 | 5, re-estimate after ownership | Own protected, authorized, accessible stale-annotation review/reapply workflow. |
 | 4 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
 
-0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4 is an independent shared-boundary lane and may proceed after its own triad/design approval. 0C1 follows the exact 0A/0B contracts and the reviewed SHR-011D4 publication. 0C2 follows 0C1. DHS-011B follows publication of all predecessors.
+0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4A/B are a sequential independent shared-boundary lane. 0C1 follows the exact 0A/0B contracts and reviewed D4B publication. 0C2 and 0D may run after 0C1 only when their exact ownership does not overlap. DHS-011B follows publication of all predecessors.
 
 ## External decisions required before renewed triad GO
 
@@ -40,7 +42,8 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 2. **Bruker alarm/domain owner:** provide the signed 0B0 artifact naming the authoritative non-display input key/type, encoded output, strength provenance, ordering, duplicates, deprecated/unsupported keys, and version.
 3. **DHS configuration owner:** name the controlled provider/location and provisioning authority for MachineId, zone identity/fingerprint/version, configuration revision, product SemVer, profile versions, and injected `TimeProvider`; no ambient/appsettings/user-setting fallback.
 4. **DHS release owner:** name the accountable person and role, controlled approval/runbook artifact ID, exact compatible rollback package/artifact, and its profile/schema/history compatibility attestation. Until all are recorded, 0C2 is blocked.
-5. **Architecture:** freeze SHR-011D4's bounded head/manifest design and migration posture; approve exact product hook/composition files, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
+5. **Architecture:** accept D4A's bounded canonical design/state machine/virgin posture; approve exact product hook/composition/editor files, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
+6. **Annotation workflow owner and UX/Security:** approve 0D's protected-draft lifetime/disposition, authorization recheck, review/reapply interaction, exact editor ownership, accessibility behavior, and validation fixtures.
 
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
 
@@ -53,6 +56,7 @@ These are authority gaps; planning must not fill them with guessed names, values
 | 0B | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.AlarmMapping/**` | Read-only accepted completion-boundary adapter only |
 | 0C1 | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Profile/**` | Sole owner of profile/context contracts |
 | 0C2 | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Readiness/**` | Sole owner of readiness/recovery policy |
+| 0D | Architecture-named annotation editor/ViewModel/application adapter files | Sole owner of stale-conflict operator workflow; no shared-contract edits |
 | DHS-011B | new composition project plus Architecture-approved hooks; one assigned engineer owns solution/project registration and the exact DE-SCION composition file | No concurrent edits to shared registration files |
 
 No ownership row becomes authoritative until Coordinator Architecture names exact files/projects in its accepted decision.
@@ -76,7 +80,7 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 2. Only authoritative opaque actor IDs may produce lifecycle values. An unknown/nonexistent attempted actor remains protected audit-only, produces no lifecycle row or D1 tuple, and receives timing-equivalent normal denial without account enumeration. Ambiguous/corrupt resolution at the authoritative boundary is a producer/readiness integrity failure; D1 `IntegrityBlocked / CorruptIdentity / DoNotRetry` applies only if corrupt/ambiguous evidence was persisted and later discovered by a query.
 3. All persistence/retry behavior is idempotent, restart-safe, bounded, versioned, and compatible with D3. `SessionId` allocation is distinct from deterministic D3 operation/idempotency identity.
 4. Before T0, intentional disabled reporting leaves unrelated workflows available. After T0, a missing/incompatible writer gates or quiesces report-affecting sample/session/annotation boundaries; it cannot create silent source gaps. Queries remain unavailable until reconciliation.
-5. Existing authentication decisions, classifier meaning, instrument communication, hardware, simulator, algorithms, report calculations, and UI semantics are unchanged except for the explicitly reviewed post-T0 workflow gate.
+5. Existing authentication decisions, classifier meaning, instrument communication, hardware, simulator, algorithms, and report calculations are unchanged. UI semantics change only for the explicitly reviewed 0C2 post-T0 workflow gate and 0D stale-annotation recovery.
 6. Tests use synthetic identities/data and prove timing equivalence, redaction, support correlation, restart/retry, transactional backup/restore, and zero state advance on failure.
 
 ## Non-goals
@@ -84,10 +88,10 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 - Historical import or dual read; DHS-011A selected `ForwardOnlyAtCutover` and DHS-011C is `NotRequired`.
 - Report calculation/export/printing/destination/authorization-policy changes.
 - Classifier, threshold, alarm-display, hardware, instrument, simulator, acquisition, or algorithm changes.
-- Common.Reports changes outside reviewed SHR-011D4, or any Common.DataService domain/API change.
+- Common.Reports changes outside reviewed SHR-011D4A/B, or any Common.DataService domain/API change.
 
 ## Capacity and release
 
 - Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
-- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4 is a separate shared-boundary lane; 0C1 waits for its publication, and 0C1, 0C2, and DHS-011B remain sequential.
+- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4A/B are a separate sequential shared-boundary lane. 0C1 waits for D4B; 0C2 and 0D may then run in parallel only with collision-free ownership; DHS-011B follows both.
 - 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.

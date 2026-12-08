@@ -1,0 +1,32 @@
+# DHS-011B0D — Annotation Conflict Recovery Workflow
+
+## State
+
+**Blocked on published SHR-011D4B, published 0A/0C1, exact editor/application ownership, and owner-approved protected-content disposition.** UX/Security-sensitive; this is the sole product owner of stale-annotation recovery interaction.
+
+## Outcome
+
+When another authorized writer wins an annotation compare-and-append race, preserve the current operator's draft safely, reauthorize and load the latest annotation, and require an intentional review/reapply using fresh identities without exposing or silently overwriting protected content.
+
+## Acceptance criteria
+
+1. Architecture names the exact annotation editor/ViewModel/application-adapter files and guarantees no concurrent story edits them. Common.Reports owns only the typed stale-head result/evidence; 0D owns the human recovery workflow.
+2. On `stale-annotation-head-v1`, keep the losing draft only in the current authorized editor process, scoped to the exact actor, session, machine, and SampleEventId. It never enters persistence, logs, metrics, diagnostics, support correlation, indexes, clipboard automation, crash dumps, D4 evidence, or another target/user/session.
+3. Before revealing the latest annotation or enabling reapply, re-check current authorization, authoritative actor/session continuity, exact target, and 0C1/0C2 readiness. Authorization loss, logout, session/actor change, target change, or forced navigation clears the protected draft and reveals no latest content. Voluntary navigation requires an accessible discard confirmation and clears on exit. Readiness loss hides the latest value and disables reapply; criterion 7 governs bounded in-editor preservation.
+4. Show retained draft and latest current annotation as distinct labeled values; never silently replace or automatically merge them. Reapply remains disabled until the latest value is successfully loaded and the operator explicitly reviews it.
+5. Provide keyboard-reachable `Review latest`, `Reapply`, and `Cancel` actions. Announce conflict, preservation state, load result, and focus destination to assistive technology; use text/status semantics, not color alone; place predictable focus on the review heading or first recovery action without trapping focus.
+6. `Reapply` creates a fresh `AnnotationId` and fresh D3 operation identity, names the newly loaded current head as predecessor, reruns authorization/readiness, and submits once through published D4B. The losing operation is never retried. A second conflict repeats the same protected workflow.
+7. Cancel/discard clears the draft and produces no annotation/D3 mutation. Unavailable latest/readiness preserves the draft only while the same authorized editor/session/target remains active and exposes a neutral retry-when-ready action; integrity/unsupported clears protected display as required and uses safe support guidance.
+
+## Validation
+
+- Two-editor first-append and correction races; repeated conflict; reload failure; reapply success; cancel/discard; no silent merge/overwrite.
+- Logout, session/actor/target change, authorization revocation, forced/voluntary navigation, readiness loss, restart/crash, and cross-user/target non-disclosure.
+- Keyboard-only flow, focus order/restoration, screen-reader announcements, text/non-color semantics, magnification/resizing, and unsaved-work preservation/clearing.
+- Redaction tests prove draft/current content and identities never enter diagnostics or support evidence. Host/simulator validation only; no hardware change.
+
+## Non-goals
+
+- General annotation editor redesign, automatic merge, offline drafts, cross-session recovery, Common.Reports/DataService changes, or new authorization policy.
+
+**Priority:** P0. **Size:** 5 points after exact ownership/UX disposition; re-estimate if a new editor surface is required. **Hardware:** none.

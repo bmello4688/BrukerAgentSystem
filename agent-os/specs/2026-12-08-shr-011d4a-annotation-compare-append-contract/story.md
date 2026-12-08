@@ -1,0 +1,68 @@
+# SHR-011D4A — Annotation Compare-and-Append Contract
+
+## State
+
+**Contract-first planning candidate; not development-ready until renewed triad accepts the exact design.** Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
+
+## Outcome
+
+Publish additive Common.Reports contracts, canonical encodings, conformance vectors, and compatibility rules for atomic annotation compare-and-append on the existing generic transaction/query API.
+
+## Frozen numeric bounds
+
+- One head row per `(MachineId, SampleEventId)`; query `N=1`, `N+1=2` detects duplicates.
+- Annotation generation is positive and consecutive, maximum `1,024` per target. Generation `1,025` returns `LimitExceeded / DoNotRetry / annotation-chain-limit-v1` with zero mutation.
+- Manifest reconstruction uses provider-native keyset pages of at most `500` rows and stops after `1,025` rows. Exact `1,024` is legal; the extra row is overflow evidence, never truncated acceptance.
+- Annotation text remains bounded by existing FDRS v1 at `512` Unicode scalars. Existing controlled-ID, opaque-reference, UTC, fingerprint, and D3 attempt limits are unchanged.
+
+## Canonical evidence model
+
+1. Add provider-neutral logical DTOs for `AnnotationHeadV1`, `AnnotationManifestEntryV1`, `AnnotationAppendReceiptV1`, and `AnnotationAcceptanceEvidenceV1`. Provider document/BSON/LiteDB bytes never enter fingerprints. Common.Reports owns additive collections `fdrs_annotation_heads_v1` and `fdrs_annotation_manifest_v1`; the existing `fdrs_append_receipts_v1` remains the receipt authority.
+2. The head key is lowercase SHA-256 of UTF-8 `annotation-head-v1\n{machineId}\n{sampleEventId-invariant-decimal}`. The manifest key is lowercase SHA-256 of UTF-8 `annotation-manifest-v1\n{headKey}\n{generation-invariant-decimal}`. Noncanonical case, whitespace, decimal form, collection/key identity, or target mismatch is integrity failure.
+3. A manifest entry contains contract version, head key, generation, annotation ID, optional predecessor annotation ID, committed record ID, append-receipt ID, draft fingerprint, record fingerprint, controlled occurred UTC, previous chain fingerprint, and resulting chain fingerprint in exactly that order.
+4. Generation 1 has no predecessor and uses the published zero-chain sentinel. Each later entry names the prior annotation and prior chain fingerprint. The head contains contract version, target, generation/count, current annotation ID, current record ID, current receipt ID, and final chain fingerprint.
+5. Chain fingerprint is SHA-256 over the published typed canonical encoding of the previous fingerprint plus the complete current manifest entry excluding its resulting fingerprint. Head fingerprint is SHA-256 over the complete typed head DTO. Canonical vectors freeze every byte, key, field order, sentinel, and boundary.
+
+## Non-cyclic FDRS-to-D3 state machine
+
+1. The producer first creates or reads one D3 Pending operation whose draft fingerprint binds the exact expected head, new annotation, target, actor/session/time, content fingerprint, and profile/configuration identity.
+2. The D4 transaction validates the complete bounded head/manifest/record/receipt evidence, then atomically writes the FDRS annotation record, append receipt, manifest entry, and new head. These FDRS rows bind the D3 operation ID and draft fingerprint but never a D3 resolution, ledger version, or acceptance fingerprint.
+3. After FDRS commit, D3 independently reads and attests the FDRS bundle and resolves Accepted with record ID, target SampleEventId, repository receipt ID, and an acceptance-proof fingerprint computed solely from canonical D4 acceptance evidence. D3 is downstream and cannot participate in the FDRS chain hash.
+4. A stale expected head performs zero FDRS mutation. D3 resolves the Pending operation as `ProvenNotAccepted` using additive `PermanentRejectionCodeV1.StaleAnnotationHead = 2` and `NotAcceptedDispositionV1.StartNewIdentityAfterRefresh = 3`. This is the durable terminal representation for `Conflict / DoNotRetry / stale-annotation-head-v1`; it is not Accepted evidence and never aborts activation.
+5. Cancellation or storage loss before possible FDRS commit leaves D3 Pending until reconciliation. No receipt plus the exact unchanged expected head proves not accepted with existing `RetrySameIdentity`; a receipt proves Accepted; a different valid append-only head proves stale; contradictory/unknown evidence remains Pending and blocks transition while returning integrity/unsupported. No path fabricates acceptance or leaves an unclassifiable orphan Pending operation.
+6. Exact replay returns the original terminal operation and receipt. Contradictory operation/fingerprint reuse is integrity failure. Same-operation automatic retry after stale is prohibited; an intentional correction after refresh uses fresh annotation and D3 operation identities.
+
+## Closed result taxonomy
+
+| Evidence | FDRS result | D3 result | Mutation |
+|---|---|---|---|
+| Exact first append/correction or exact committed replay | Success | Accepted after independent attestation | One atomic FDRS bundle; one D3 terminal resolution |
+| Expected head differs from valid current head | `Conflict / DoNotRetry / stale-annotation-head-v1` | `ProvenNotAccepted / StaleAnnotationHead / StartNewIdentityAfterRefresh` | No FDRS write; D3 terminal rejection only |
+| No receipt and expected head unchanged after canceled/unavailable attempt | Canceled or `StorageUnavailable / RetryWhenReady` | Proven-not-accepted with `RetrySameIdentity` before bounded retry | No FDRS write |
+| Possible commit cannot yet be resolved | `AcceptanceUnconfirmed / RetryWhenReady` | Pending; blocks transition | No additional write |
+| Known-v1 malformed/contradictory evidence | `DataIntegrityBlocked / DoNotRetry` | Pending; integrity blocks transition | Zero mutation, byte-identical evidence |
+| Syntactically valid future D4 version | additive `Unsupported / DoNotRetry` | Pending; unsupported blocks transition | Zero mutation |
+| Chain row `1,025`, generation overflow, or bound violation | additive `LimitExceeded / DoNotRetry` | Pending; limit blocks transition | Zero mutation |
+| Existing annotation evidence without valid D4 head/manifest | `Unsupported / DoNotRetry / pre-d4-annotation-evidence-v1` | No D4 operation may start | Zero mutation |
+
+Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceeded = 11` after existing `CursorExpired = 9`; no existing value is renumbered. Add only `PermanentRejectionCodeV1.StaleAnnotationHead = 2` and `NotAcceptedDispositionV1.StartNewIdentityAfterRefresh = 3` to D3; all other D3 state/retry semantics remain unchanged.
+
+## Virgin, upgrade, and retention posture
+
+1. D4 v1 supports only a virgin annotation boundary per machine partition: other FDRS evidence may exist, but there must be zero `event-annotation-added` records, D4 heads, manifests, or D4 receipts before D4 readiness. Provider-native `Limit=1` probes every relevant evidence family. Existing annotation evidence returns `pre-d4-annotation-evidence-v1`; no automatic reconstruction, import, dual read, or destructive migration is allowed.
+2. Once D4 is ready, direct generic `AppendRecordAsync` of `event-annotation-added` returns `Unsupported / DoNotRetry / annotation-boundary-required-v1`. Every annotation write must use D4.
+3. Existing sample FIFO/cleanup never deletes D4 annotation records, receipts, heads, or manifest rows. They remain immutable non-sample audit/control evidence after the target leaves operational retention; new corrections require the target still be committed/completed/retained.
+4. D4 evidence has no v1 delete/repair API. Future migration, compaction, or erasure requires a separately reviewed story with D3 continuity and disclosure review.
+
+## Validation and delivery
+
+- Canonical byte/key/fingerprint vectors; `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
+- Exhaustive state-machine model covering create, append, receipt ambiguity, cancel, storage loss, stale writer, replay, D3 resolution, restart, and transition quiescence with no orphan Pending operation.
+- Tamper and future-version vectors for every head/manifest/record/receipt field; zero mutation and byte-identical evidence.
+- Contract/conformance tests remain provider-neutral and package-free. Mandatory detached review precedes publication and D4B handoff.
+
+## Non-goals
+
+- Provider implementation, product UI/workflow, historical annotation migration, cleanup/erasure, automatic text merge, or Common.DataService changes.
+
+**Priority:** P0. **Size:** 5 points. **Hardware:** none.

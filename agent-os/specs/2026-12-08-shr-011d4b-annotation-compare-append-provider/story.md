@@ -1,0 +1,31 @@
+# SHR-011D4B — Annotation Compare-and-Append Provider
+
+## State
+
+**Blocked on accepted/published SHR-011D4A.** Implementation must pin its exact contract publication and unchanged Common.DataService dependency.
+
+## Outcome
+
+Implement the D4A contract in Common.Reports for LiteDB and MongoDB, compose it with FDRS and D3, and publish the exact shared boundary consumed by DHS-011B0C1.
+
+## Acceptance criteria
+
+1. Implement one Common.Reports-owned application/repository boundary and provider-neutral DTO codecs exactly matching D4A. Product code sees typed contracts/results, never provider collections.
+2. Use `ITransactionalDocumentStore` transactions and provider-native indexed/keyset queries only. Enforce one head, complete `1,024`-entry maximum manifest reconstruction, `500`-row pages, and N+1 overflow without scan/evaluator fallback or unbounded materialization.
+3. Atomically commit annotation record, append receipt, manifest entry, and head; validate and re-attest all read evidence inside the mutation transaction. CAS conflicts rerun bounded validation and yield exactly one winner.
+4. Compose D3 Pending/Accepted/ProvenNotAccepted reconciliation exactly as D4A specifies. Recovery after every cancellation/crash boundary reaches Accepted, retryable proven-not-accepted, stale terminal rejection, or controlled integrity/unsupported block without an orphan operation.
+5. Enforce virgin-only readiness and reject direct generic annotation append after D4 activation. Preserve all D4 evidence across current sample retention cleanup.
+6. Existing FDRS/D1/D2/D3 behavior and binary/JSON enum values remain compatible except the reviewed additive contracts/enums. Common.DataService source/API remains byte-identical.
+
+## Validation
+
+- Reusable provider conformance drives the public D4 boundary and inspects only fixture-owned raw state after calls.
+- LiteDB and live Mongo parity for all D4A vectors, two-writer races, restart/crash/cancellation at each transaction/D3 boundary, receipt ambiguity, maximum chain, N+1 overflow, virgin/pre-D4 probes, retention interaction, and zero-mutation tamper/future-version cases.
+- Existing FDRS, D1, D2, D3, full Common.Reports Release, format, package, disclosure, secrecy, attribution, scope, diff, and clean-worktree gates.
+- Mandatory detached Reviewer Integration GO, normal publication, fetch/remote verification, then exact repin review for 0C1 and DHS-011B.
+
+## Non-goals
+
+- Product annotation editor/workflow, historical migration, erasure, automatic text merge, or Common.DataService changes.
+
+**Priority:** P0. **Size:** 8 points after D4A publication; split further if Architecture cannot keep one immutable review target. **Hardware:** none.

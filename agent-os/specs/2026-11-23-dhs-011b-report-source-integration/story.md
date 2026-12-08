@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on product and shared prerequisites.** DHS-011B is not development-ready until SHR-011D4, DHS-011B0A0, DHS-011B0B0, DHS-011B0A, DHS-011B0B, DHS-011B0C1, and DHS-011B0C2 are accepted and published.
+**Blocked on product and shared prerequisites.** DHS-011B is not development-ready until SHR-011D4A/B, DHS-011B0A0, DHS-011B0B0, DHS-011B0A, DHS-011B0B, DHS-011B0C1, DHS-011B0C2, and DHS-011B0D are accepted and published.
 
 ## Exact current authority
 
@@ -21,9 +21,9 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 
 1. [DHS-011B0A0 authoritative User lifecycle](../2026-12-08-dhs-011b0a0-user-lifecycle-authority/story.md), then [DHS-011B0A reporting adapter](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md).
 2. [DHS-011B0B0 signed alarm authority](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md), then [DHS-011B0B mapper](../2026-12-08-dhs-011b0b-alarm-mapping/story.md).
-3. [SHR-011D4 atomic annotation compare-and-append](../2026-12-08-shr-011d4-annotation-compare-append/story.md), independently reviewed and published in Common.Reports.
-4. [DHS-011B0C1 reporting profile/context](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md), repinned to exact SHR-011D4 publication.
-5. [DHS-011B0C2 readiness/release/recovery](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md).
+3. [SHR-011D4A contract](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md), then [SHR-011D4B provider](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md), independently reviewed and published in Common.Reports.
+4. [DHS-011B0C1 reporting profile/context](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md), repinned to exact SHR-011D4B publication.
+5. [DHS-011B0C2 readiness/release/recovery](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) and [DHS-011B0D annotation conflict workflow](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md).
 
 ## Scope
 
@@ -41,7 +41,7 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 4. Unknown/corrupt identity, duplicate/collision, source gap, machine/session mismatch, unknown code, invalid zone, unavailable source, unsupported version, or overflow fails closed with no value.
 5. Cutover, restart, backup/restore, reconciliation, concurrency, paging/cursor, cancellation, deadline, N/N+1, disclosure, and all 29 legal outcome fixtures match the published contracts and DHS-011A.
 6. Direct access to provider schemas, legacy files/repositories, environment identity, ambient clock/zone, display-user state, or raw alarm evidence is impossible.
-7. Existing UI semantics, report calculations, authorization, destinations, printers, hardware, classifier, simulator, acquisition, and analysis remain unchanged. The sole workflow exception is the accepted 0C2 post-T0 fail-closed gate: report-affecting sample/session/annotation boundaries cannot proceed without a compatible durable writer.
+7. Existing report calculations, authorization policy, destinations, printers, hardware, classifier, simulator, acquisition, and analysis remain unchanged. Workflow changes are limited to the accepted 0C2 post-T0 fail-closed gate and 0D's authorized stale-annotation review/reapply interaction.
 
 ## Validation and delivery
 
@@ -54,5 +54,5 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 ## Non-goals
 
 - Legacy history import or dual read; DHS-011C is `NotRequired`.
-- UI/report calculation/export/printing/authorization/hardware changes.
+- UI changes outside 0D, or report calculation/export/printing/authorization/hardware changes.
 - Common.Reports or Common.DataService source changes outside their separately reviewed predecessor stories.

@@ -41,3 +41,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - Domain and Architecture agree that a stale concurrent writer is a compare-and-append precondition conflict, not persisted D1 `DuplicateIdentity` or a support-required integrity outcome.
 - Published Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7` cannot atomically compare the expected current annotation head or expose the exact acceptance evidence required for D3 attestation. Therefore [SHR-011D4](../2026-12-08-shr-011d4-annotation-compare-append/story.md) is mandatory, not conditional.
 - Renewed triad review must accept the SHR-011D4 contract/design and this dependency correction. Product implementation remains blocked on its publication plus the named external authorities and exact ownership artifacts.
+
+## D4 design and product-workflow remediation
+
+- Renewed review of exact `041447dbbea6952d1f1e680543163487daae55bd` accepted the mandatory shared boundary and stale-conflict taxonomy but found D4 too broad and the operator recovery interaction unowned.
+- D4 is split into D4A contract/canonical/migration design and D4B provider implementation. D4A now freezes exact numeric bounds, canonical keys/fingerprints, a non-cyclic FDRS-to-D3 state machine, durable stale terminalization, virgin-only pre-D4 posture, retention behavior, and closed failure mapping.
+- DHS-011B0D is the explicit product owner of protected draft lifetime, reauthorization, reload/review/reapply interaction, accessibility behavior, and editor validation. Final DHS-011B no longer claims that all UI semantics are unchanged.
+- These remain planning corrections pending renewed exact-SHA triad review; no implementation is authorized.
