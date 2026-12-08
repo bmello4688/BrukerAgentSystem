@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 maximum-transaction spike invalidates direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that shape. Revised provider feasibility evidence and D4A vectors must cover the selected bounded-indirection or lower-generation successor before implementation. D4C pins all predecessor SHAs and the unchanged Common.DataService dependency.
+**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 synthetic maximum-transaction spike fails to prove direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that unproven shape. Revised exact canonical full-shape provider evidence and D4A vectors must cover the selected bounded-indirection or lower-generation successor before implementation. D4C pins all predecessor SHAs and the unchanged Common.DataService dependency.
 
 ## Outcome
 
@@ -20,7 +20,7 @@ Implement the published retirement transaction, rollback-resistant restore guard
 
 ## Validation
 
-- LiteDB/live-Mongo parity at `0/1/2`, `1,023/1,024`, and N+1 with exact operation, row, stored/decoded byte, transaction, memory, and deadline limits.
+- LiteDB/live-Mongo parity at `0/1/2` and the selected successor's exact N-1/N/N+1 boundary, with exact operation, row, stored/decoded byte, transaction, memory, deadline, measurement method, and safety-reserve limits.
 - Append-versus-retire, exact/contradictory replay, active Pending/Bound, cancellation, crash at each boundary, ambiguous commit, and process restart.
 - Class-A provider controls, class-B verifier evidence, class-C activation evidence, and residual-copy tests required by the signed matrix.
 - Restore from current, stale, torn, offsite, snapshot, replica, and complete-replacement sources against the external monotonic checkpoint.

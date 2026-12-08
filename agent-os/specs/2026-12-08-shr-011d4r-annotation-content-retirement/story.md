@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked contract-first planning candidate; not development-ready.** The project owner selected posture B as the current product direction on 2026-12-08. A named Product/Data Governance/Security authority must still ratify the exact guarantee and controlled inputs in one signed artifact. The [maximum-transaction feasibility spike](maximum-transaction-feasibility-2026-12-08.md) invalidates the current direct-row maximum-`1,024` design under the published `96 MiB` operation-memory ceiling: MongoDB passes, while exact pinned LiteDB commits atomically but exceeds the bound at maximum row size. Product/Domain/Architecture must select and review bounded content indirection or a lower generation bound before renewed D4R/D4A publication. No raw-content deletion, vector generation, provider change, merge, or push is authorized by the provisional selection.
+**Blocked contract-first planning candidate; not development-ready.** The project owner selected posture B as the current product direction on 2026-12-08. A named Product/Data Governance/Security authority must still ratify the exact guarantee and controlled inputs in one signed artifact. The [maximum-transaction feasibility spike](maximum-transaction-feasibility-2026-12-08.md) fails to prove the current direct-row maximum-`1,024` design within the published `96 MiB` operation-memory ceiling: MongoDB passes, while exact pinned LiteDB commits the synthetic maximum-size transaction atomically but exceeds the bound. D4R, D4A, D4B, D4C, canonical-vector publication, and downstream repins remain blocked. Product/Domain/Architecture must select and review bounded content indirection or a lower generation bound, and Architecture must publish exact canonical full-shape evidence, before renewed publication. No raw-content deletion, vector generation, provider change, merge, or push is authorized by the provisional selection.
 
 Base Common.Reports remains `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency remains `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5` until Architecture reviews a later published pin.
 
@@ -53,12 +53,12 @@ No engineering default is permitted. A recoverable-content audit requirement con
 
 Before D4R design GO, Architecture must publish evidence that maximum retirement fits one serializable LiteDB transaction and one live-Mongo transaction. D4A then freezes exact N/N+1 values for target point/query reads, document writes/deletes, stored and decoded bytes, transaction bytes, working memory, and deadline. The proof covers `0/1/2`, the selected N-1/N boundary, and N+1 records.
 
-The 2026-12-08 [feasibility spike](maximum-transaction-feasibility-2026-12-08.md) proves atomic commit and N+1 zero-mutation behavior for both providers but fails the `96 MiB` bound for exact pinned LiteDB at `1,024` maximum-size rows. The direct-row `1,024` model is therefore rejected. The next reviewed successor must choose one of these paths without inference:
+The 2026-12-08 [feasibility spike](maximum-transaction-feasibility-2026-12-08.md) proves synthetic atomic commit and N+1 zero-mutation behavior for both providers but fails the `96 MiB` bound for exact pinned LiteDB at `1,024` maximum-size surrogate rows. This blocks Development and fails the current feasibility gate; it does not by itself select a new product maximum or replace exact canonical full-shape proof. The next reviewed successor must choose one of these paths without inference:
 
 1. preserve `1,024` through bounded content indirection whose maximum retirement transaction passes both providers; or
-2. lower the generation maximum to a separately accepted product bound with repeated isolated-process N/N+1 evidence and explicit memory/deadline margin. The spike found `768` is the first tested maximum-size LiteDB point with material memory margin; it is evidence, not an approved replacement value.
+2. lower the generation maximum to a separately accepted product bound with repeated isolated-process N-1/N/N+1 evidence and explicit memory/deadline margin. The follow-up spike validates synthetic `512/513` parity with material margin, but `512` is evidence, not an approved replacement value.
 
-Partial staged deletion remains prohibited. Existing D4A binary-vector publication stays on hold until the selected successor is structurally accepted.
+Partial staged deletion remains prohibited. Existing D4A binary-vector publication stays on hold until the selected successor is structurally accepted. Exact successor evidence must use the complete canonical annotation row and transaction shape, including manifest, append receipt, head/sample, retirement evidence/receipt, fence, and provider-local D4V mirror work. D4A must freeze the authoritative operation-memory metric, warm-up/GC/sampling/repetition method, deadline, and safety reserve before the measurements are normative.
 
 ## Rollback-resistant restore gate
 

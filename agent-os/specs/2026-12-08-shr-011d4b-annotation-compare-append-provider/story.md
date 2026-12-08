@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on accepted/published SHR-011D4R and SHR-011D4A, including controlled ratification of posture B.** D4B is product-neutral and independently publishable; implementation pins both exact contract publications and the unchanged Common.DataService dependency. Retirement provider implementation is split to D4C so this story remains within its accepted compare-and-append boundary.
+**Blocked on the retirement-storage successor plus accepted/published SHR-011D4R and SHR-011D4A, including controlled ratification of posture B.** Bounded indirection changes append storage and requires revised ownership/sizing before D4B; a lower maximum requires every D4A/D4B chain, manifest, query, vector, and provider boundary to be republished consistently. D4B remains product-neutral and independently publishable only after those predecessors; implementation pins both exact contract publications and the unchanged Common.DataService dependency. Retirement provider implementation remains split to D4C.
 
 ## Outcome
 

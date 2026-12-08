@@ -2,7 +2,7 @@
 
 ## State
 
-**Contract-first planning candidate; blocked on accepted/published SHR-011D4R and not development-ready until renewed triad accepts the revised posture-B design.** The project owner selected posture B provisionally on 2026-12-08; a named Product/Data Governance/Security authority must still ratify it in a controlled artifact. D4A is product-neutral and independently publishable after D4R; it does not depend on DHS configuration, readiness, release, or capacity-runbook artifacts. Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
+**Contract-first planning candidate; blocked on accepted/published SHR-011D4R, selection of the retirement-storage successor, and exact canonical full-shape provider feasibility.** The 2026-12-08 synthetic direct-row spike fails the current `1,024`/`96 MiB` feasibility gate for LiteDB; its existing bounds and vector inventory are not publishable. The project owner selected posture B provisionally on 2026-12-08; a named Product/Data Governance/Security authority must still ratify it in a controlled artifact. D4A remains product-neutral and may be independently published only after revised D4R; it does not depend on DHS configuration, readiness, release, or capacity-runbook artifacts. Base Common.Reports is `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency is `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
 
 ## Outcome
 
