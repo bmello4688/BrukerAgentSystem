@@ -69,3 +69,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - 0D now evaluates authorization before readiness: only continuously proven authorization permits bounded in-editor preservation during a storage/readiness-only outage; denied/revoked/unproven/policy-unavailable authorization, identity/target change, logout, reauthentication, or forced navigation clears protected state. A signed absolute expiry is mandatory and no duration is inferred.
 - D4A now requires a named Product/Data Governance/Security authority to sign either indefinite raw-content retention with exact controls or a revised/re-reviewed canonical retirement/tombstone design. Immutable control evidence remains required in either posture.
 - No story is Development-ready and no retention policy is inferred.
+
+## Exact `090417e` UX/Security admission correction
+
+- UX/Security accepted provider-wide admission, reconciliation ownership, and 0D-after-0C2 sequencing, and identified one product rule for pre-D3 admission busy.
+- 0D now preserves the authorized draft and already reviewed latest value only while every authorization/session/target/head/readiness binding remains exact, presents a neutral non-disclosing explicit retry action, and prohibits automatic polling/retry or support escalation.
+- Because admission busy creates no D3/FDRS mutation, explicit retry reuses the same prepared unpublished annotation/operation identities only when every binding is unchanged; any change invalidates them and requires a new reviewed submission with fresh identities.
+- Exact mixed-machine `0/1/4/5`, expiry/reclaim, repeated busy, guard loss, focus/announcement, and preservation/clearing fixtures are required. No implementation is authorized.

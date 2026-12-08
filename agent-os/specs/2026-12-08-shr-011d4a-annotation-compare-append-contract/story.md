@@ -47,6 +47,7 @@ Publish additive Common.Reports contracts, canonical encodings, conformance vect
 
 | Evidence | FDRS result | D3 result | Mutation |
 |---|---|---|---|
+| Four live provider reservations before operation creation | `StorageUnavailable / RetryWhenReady / annotation-admission-busy-v1` | No D3 operation exists | Zero mutation; prepared unpublished identities may be reused only if every binding is unchanged |
 | Exact first append/correction or exact committed replay | Success | Accepted after independent attestation | One atomic FDRS bundle; one D3 terminal resolution |
 | Expected head differs from valid current head | `Conflict / DoNotRetry / stale-annotation-head-v1` | `ProvenNotAccepted / StaleAnnotationHead / StartNewIdentityAfterRefresh` | No FDRS write; D3 terminal rejection only |
 | No receipt and expected head unchanged after canceled/unavailable attempt | Canceled or `StorageUnavailable / RetryWhenReady` | Proven-not-accepted with `RetrySameIdentity` before bounded retry | No FDRS write |
@@ -77,7 +78,7 @@ Add `FdrsFailureCategory.Unsupported = 10` and `FdrsFailureCategory.LimitExceede
 
 ## Validation and delivery
 
-- Canonical byte/key/fingerprint vectors; provider namespace `0/1/2` state and `0/1/4/5` slots, provider-wide admission `0/1/4/5`, lease expiry/reclaim/fence loss/overflow, mixed-machine/target contention, `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
+- Canonical byte/key/fingerprint vectors; provider namespace `0/1/2` state and `0/1/4/5` slots, provider-wide admission `0/1/4/5`, prepared-identity reuse only under unchanged bindings, lease expiry/reclaim/fence loss/overflow, mixed-machine/target contention, `0/1/2`, `499/500/501`, and `1,023/1,024/1,025` boundaries; exact enum numeric compatibility.
 - Large multi-target populations prove deterministic point lookup and bounded materialization without provider-wide enumeration or a lifetime target-count cutoff; storage/admission pressure proves zero D3/FDRS mutation before admission.
 - Finite-store and retention vectors prove full-store zero mutation, possible-commit reconciliation, consistent/torn restore, retained-target versus post-eviction D1 projection, continued D3 control health, and the exact signed raw-content posture without treating authorized retirement or corruption as each other.
 - Exhaustive state-machine model covering create, append, receipt ambiguity, cancel, storage loss, stale writer, replay, D3 resolution, restart, and transition quiescence with no orphan Pending operation.
