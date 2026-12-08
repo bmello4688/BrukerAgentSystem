@@ -55,3 +55,10 @@ No story is development-ready. Planning must not invent owner-controlled names o
 - The successor correction freezes provider-wide four-slot/five-minute D4 admission before any D3 call, no lifetime target-count cutoff or provider-wide enumeration, bounded multi-target/storage-pressure behavior, and reconciliation-only `AcceptanceUnconfirmed` semantics. Only exact proven-not-accepted evidence authorizes bounded same-identity retry.
 - DHS-011B0D now depends on published 0C2 and consumes its stable readiness interface; 0D no longer races 0C2 or infers readiness behavior.
 - UX/Security and Coordinator Architecture exact-successor decisions remain required. No story is Development-ready and no implementation is authorized.
+
+## Exact `090417e` Domain refinement
+
+- Domain accepted the provider-wide admission bound, 0D-after-0C2 dependency, and reconciliation-only `AcceptanceUnconfirmed` rule, leaving two D4 details.
+- The successor freezes the D4 provider-scope state/four-slot schema, canonical fingerprints, CAS/fencing generation, expiry/reclaim transfer, old-holder rejection, and generation overflow behavior.
+- It also freezes finite-store zero-mutation/backpressure, controlled complete restore/re-attestation, retained-target versus post-eviction D1 projection, immutable evidence continuity, and D3 control/transition health.
+- Renewed exact Domain, UX/Security, and Architecture decisions remain required. No implementation is authorized.
