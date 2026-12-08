@@ -1,0 +1,41 @@
+# DHS-011B0C2 — Readiness, Cutover, Release, and Recovery
+
+## State
+
+**Blocked on published 0C1, named accountable release person/role, approval artifact, and backup/restore authority.** Contract-first, UX/Security-sensitive, and architecture-sensitive.
+
+## Outcome
+
+Publish DHS reporting readiness and operational recovery behavior that distinguishes intentional disablement, transient unavailability, and permanent support-required failure while preventing post-cutover source gaps.
+
+## Normative readiness/outcome table
+
+| Condition | State | Exact disposition | Guidance |
+|---|---|---|---|
+| Intentional pre-activation/configuration-off | `Disabled` | No producer/query action | `RetryWhenReady` |
+| Transient dependency/deadline/readiness loss | `Unavailable` | `Unavailable / StorageUnavailable / RetryWhenReady` or `Unavailable / QueryTimeout / RetryWhenReady` | `RetryWhenReady` |
+| Malformed/contradictory known-v1 evidence | `Unavailable` | `IntegrityBlocked / DiscontinuousSource / DoNotRetry` or more specific legal D1 integrity tuple | `ContactSupport` |
+| Unknown alarm source code | `Unavailable` | `IntegrityBlocked / UnknownSourceCode / DoNotRetry` | `ContactSupport` |
+| Valid future source/profile version | `Unavailable` | `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry` | `ContactSupport` |
+| Compatible, reconciled stack | `Ready` | Evaluate the exact legal D1/D3 operation | None |
+
+`Disabled` never masks transient outage, corruption, or version mismatch. Diagnostics expose only a closed safe reason code and opaque support correlation. They exclude identities, machine/alarm/source codes, mappings, paths, endpoints, versions, fingerprints, evidence, cursors, tokens, and exception text. A future UI surface must use text/status semantics, not color alone.
+
+## Acceptance criteria
+
+1. Startup/reconciliation order is control/provider/profile conformance, generation-1 `Initial / ForwardOnlyCutover`, producer reconciliation, durable writer enablement, then query enablement.
+2. Before T0, intentional Disabled reporting may leave unrelated workflows available and creates no D3/FDRS evidence.
+3. After T0, a compatible durable writer must remain active or report-affecting sample/session/annotation boundaries are quiesced/gated under the approved procedure. Queries remain unavailable until recovery/reconciliation. Silent source gaps are prohibited.
+4. Release record names the accountable person and role plus approval/runbook artifact. These fields must be filled before development-ready.
+5. Pre-T0 rollback requires zero D3/FDRS evidence. Post-T0 rollback may run only an explicitly compatible accepted stack; no legacy fallback, dual read, or partial coverage.
+6. Backup/restore authority and transactional fixtures cover consistent restore, torn/missing FDRS or D3 evidence, stale/active leases, wrong machine/zone/profile/config/version, pre-T0 zero-write restore, and post-T0 immutable-history restore. Readiness remains unavailable until full re-attestation and zero-tolerance reconciliation.
+7. Safe gating behavior is validated in the DHS host/simulator. Any instrument/classifier semantic change requires a separate owner-reviewed story.
+
+## Ownership and validation
+
+- Exclusive new project: `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Readiness/**`.
+- Architecture must name exact host composition and workflow-gate files, controlled configuration provider, backup/restore owner, live-service/provider fixtures, and the sole shared registration-file owner.
+- Validate pre/post-T0 writer loss, concurrent restart, cancellation, mixed versions, consistent/torn restore, safe diagnostics, gating accessibility, and release/rollback runbook.
+- Run focused projects, host/simulator lifecycle tests, live provider tests, and CompoundAnalyzer Release build. Real hardware is not required unless implementation changes instrument behavior.
+
+**Size:** 5 only if all work remains inside approved narrow projects; otherwise split/re-estimate before development-ready. **SME:** named release/configuration/backup-restore authorities. **Hardware:** none.

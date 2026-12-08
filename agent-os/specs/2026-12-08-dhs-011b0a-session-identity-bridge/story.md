@@ -1,44 +1,47 @@
-# DHS-011B0A — Stable Actor and Session Lifecycle Bridge
+# DHS-011B0A — Reporting Actor/Session Adapter
 
 ## State
 
-**Ready for triad review.** Contract-first and security/UX-sensitive; do not send to Feature Engineering before unanimous Domain, User Experience/Security, and Architecture GO.
+**Blocked on published DHS-011B0A0 and exact Architecture ownership.** Adapter-only, contract-first, and Security/UX-sensitive.
 
 ## Outcome
 
-Publish one authoritative DHS bridge that supplies stable opaque `UserId` and `SessionId` evidence for completed, open, incomplete, and denied lifecycles. Reporting and FDRS producers consume the bridge without reading display names, access tokens, current-user UI state, or legacy report repositories.
+Adapt the accepted User Management lifecycle contract to reporting evidence without modifying User Management service contracts, persistence, schemas, login behavior, or authorization semantics.
+
+## Published inputs
+
+- 0A0 supplies versioned opaque `UserId`, allocated opaque `SessionId`, authoritative `DecidedUtc`, immutable decision/lifecycle identity, lifecycle transition/end reason, and durable acknowledgement.
+- D3 supplies `ReportSourceControlContractV1.MaximumOperationAttempts == 32`; attempt 32 terminalizes, and attempt 33/replacement identity is prohibited.
+- The adapter never owns an ambient clock or retry ceiling.
 
 ## Acceptance criteria
 
-1. The owning User Management/Identity boundary and exact client/service contracts are named and versioned. `UserId` is stable and opaque; `SessionId` is stable, unique, and non-null only for admitted sessions.
-2. Successful access creates or returns one deterministic lifecycle identity that survives restart/retry and is captured at the producer boundary. A display username, role, email, token, or process-local object is never an identity.
-3. Denied access records stable `UserId`, trusted decision time, immutable decision identity, and null `SessionId`; no denied session ID is fabricated.
-4. Completed, open, and proven-incomplete states are distinct and follow the accepted D1 availability rules. Missing/ambiguous/corrupt joins fail closed and are never reclassified as incomplete.
-5. Sample start captures initiating `UserId`/`SessionId` once; completion, annotation, and query joins prove the same values. Cross-session or cross-user drift returns a controlled integrity failure with no report row.
-6. Start/decision/end writes are idempotent under duplicate calls, lost acknowledgement, service restart, cancellation, and the published retry ceiling. Identity collision and contradictory terminal evidence fail closed.
-7. Existing login, MFA, lockout, role/capability authorization, UI, and account-management behavior is unchanged.
-8. Logs, exceptions, metrics, and ordinary diagnostics exclude protected identity values and credentials.
+1. `SessionId` is allocated once by 0A0, persisted before publication, and returned unchanged across acknowledgement loss, retry, and restart. It is non-derivable. Only D3 operation/idempotency identity is deterministic.
+2. Successful admitted lifecycle evidence contains the accepted opaque IDs and timestamps unchanged. Display username, role, email, token, current-user UI state, and process-local objects are prohibited.
+3. A denied lifecycle is emitted only for an authoritative opaque `UserId`; `SessionId` is null. Unresolved/ambiguous actor input emits no lifecycle value and returns `IntegrityBlocked / CorruptIdentity / DoNotRetry` with safe `ContactSupport` guidance.
+4. Nonexistent and ambiguous actors have timing-equivalent operator responses; no response, log, metric, exception, or support surface reveals whether an account exists.
+5. Completed, open, and proven-incomplete states follow the accepted D1 rules. Missing/ambiguous/corrupt joins fail closed and are never reclassified as incomplete.
+6. Sample start captures initiating `UserId`/`SessionId` once; completion, annotation, and query joins prove the same values. Cross-user/session drift returns the legal integrity tuple with zero row.
+7. Duplicate/retry/restart/cancellation obey D3's fixed 32-attempt authority. Identity collision and contradictory terminal evidence fail closed.
+8. Existing login, MFA, lockout, role/capability authorization, account management, and UI behavior is unchanged.
 
-## Affected ownership candidates
+## Ownership
 
-- `Applications/CompoundAnalyzer/UserManagement/UserManagement.Client/**`
-- `Applications/CompoundAnalyzer/UserManagement/UserManagement.Identity.Service/**`
-- A new narrowly owned reporting/session bridge and tests under `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration/**`
-
-Architecture must freeze exact files/projects and prevent overlapping edits with DHS authorization work before development-ready status.
+- Exclusive new project: `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Identity/**`.
+- Read-only consumption of the published 0A0 client contract.
+- No edits to `UserManagement.Identity.Service`, its database/migrations, or `UserManagement.Client` are authorized in this story.
+- Exact sample/session hook files remain blocked until Architecture publishes the accepted ownership table.
 
 ## Validation
 
-- Contract and serialization vectors for all four lifecycle states.
-- Duplicate/retry/restart/cancellation/collision and zero-mutation failure tests.
-- Stable sample/session association and denied-null-session fixtures.
-- Security/disclosure tests proving no protected identity or token output.
-- Focused User Management and bridge builds/tests plus the affected CompoundAnalyzer Release build.
+- Contract/serialization vectors for completed, open, incomplete, denied, and unresolved/ambiguous actor cases.
+- Session opacity/non-derivation, allocation acknowledgement loss, timeout/forced-end/process-loss, duplicate/retry/cancellation/collision, and cross-user/session drift.
+- Timing-equivalence and log/metric/exception/support-correlation redaction fixtures.
+- Focused adapter build/tests plus affected CompoundAnalyzer Release build.
 
 ## Non-goals and dependencies
 
-- No authorization-policy, capability, MFA, account schema, UI, report calculation, or legacy repository changes.
-- Depends on the accepted DHS-011A decision and published report-source contracts.
-- Enables DHS-011B0C; DHS-011B remains blocked until this story is independently reviewed and published.
+- No User Management service/schema/store changes, authorization policy, MFA, UI, FDRS operation-profile, or legacy repository changes.
+- Depends on accepted/published 0A0. Enables 0C1 only after independent review/publication.
 
-**Size:** 5 points. **SME:** DHS User Management owner. **Hardware:** none.
+**Size:** 3 points after 0A0 publication. **SME:** DHS User Management owner and Security/UX. **Hardware:** none.

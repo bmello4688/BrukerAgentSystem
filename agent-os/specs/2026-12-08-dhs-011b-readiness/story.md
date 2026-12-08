@@ -2,58 +2,90 @@
 
 ## State
 
-**Ready for Domain, User Experience/Security, and Coordinator Architecture triad review.** DHS-011B implementation remains blocked.
+**Triad remediation; not development-ready.** Domain and User Experience/Security returned Conditional GO and Coordinator Architecture returned NO-GO on planning SHA `1f0191caf7d544948cb62c22a0fde71072bde0f4`. No prerequisite may be sent to Feature Engineering until the external owner inputs and exact ownership table below are accepted in a renewed triad decision.
 
 ## Stakeholder goal and product outcome
 
-Connect the accepted DHS post-cutover producers to the published report-source stack without inventing actor identity, alarm meaning, machine/time/version context, or recovery behavior. Reporting must fail closed when product-owned evidence is absent or inconsistent while existing DHS operation, authentication, acquisition, analysis, UI, printer, and hardware behavior remains unchanged.
+Connect accepted DHS post-cutover producers to the published report-source stack without inventing actor identity, alarm meaning, machine/time/version context, release authority, or recovery behavior. Reporting fails closed when product-owned evidence is absent or inconsistent. Pre-cutover disabled reporting does not disturb unrelated DHS workflows; after cutover, report-affecting boundaries may proceed only while a compatible durable writer remains ready.
 
 ## Verified authority
 
 - DHS-GUI `master`: `c060f9db8e2f476b5a50b15d6e9c23e39c24b804`.
-- Common.Reports published `master`: `a000f3e7e044826ab42b64b170fe7b4c4059eea7` (accepted SHR-011D1/D3/D2 stack).
+- Common.Reports published `master`: `a000f3e7e044826ab42b64b170fe7b4c4059eea7`.
 - Common.DataService published dependency: `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`.
 - Published DHS-011A planning authority: agent-system `cf6ba76389a84c01b7a7f5cdb5164cbb7445323c`.
+- D3 retry authority: `ReportSourceControlContractV1.MaximumOperationAttempts == 32`; attempt 32 terminalizes and attempt 33 is prohibited by `docs/report-source-control/v1/contract.md` in the accepted Common.Reports publication.
+- D1 failure authority: the 29-tuple matrix in `2026-11-23-dhs-011a-source-migration-adr/outcomes.md`.
 
-Any advancement of these bases returns the dependency pins to Architecture review before product implementation.
+Any advancement of these bases returns the pins and affected contracts to Architecture review.
 
-## Prioritized prerequisite stories
+## Revised dependency order
 
-| Order | Story | Priority | Points | Outcome |
+| Order | Story/gate | Priority | Size | Outcome |
 |---|---|---:|---:|---|
-| 1A | [DHS-011B0A](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md) | P0 | 5 | Publish a stable UserId/SessionId lifecycle bridge and denied-session policy. |
-| 1B | [DHS-011B0B](../2026-12-08-dhs-011b0b-alarm-mapping/story.md) | P0 | 3 | Publish the Bruker-approved encoded alarm-code/strength mapper and canonical vectors. |
-| 2 | [DHS-011B0C](../2026-12-08-dhs-011b0c-reporting-context-profile/story.md) | P0 | 5 | Publish the controlled reporting context and `dhs-report-source-v1` operation/receipt/retry profile using the accepted 0A/0B semantics. |
-| 3 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
+| 0 | [DHS-011B0A0](../2026-12-08-dhs-011b0a0-user-lifecycle-authority/story.md) | P0 | Re-estimate after owner decision | User Management publishes the authoritative opaque actor/session lifecycle and trusted decision timestamp. |
+| 0 | [DHS-011B0B0](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md) | P0 | Approval gate | Bruker alarm owner publishes the signed non-display source-key mapping artifact and vectors. |
+| 1A | [DHS-011B0A](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md) | P0 | 3 if adapter-only | Adapt the published User Management lifecycle to DHS reporting; no service/schema ownership. |
+| 1B | [DHS-011B0B](../2026-12-08-dhs-011b0b-alarm-mapping/story.md) | P0 | 3 | Implement the approved mapper without classifier or display-text inference. |
+| 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding. |
+| 3 | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement readiness, cutover gating, backup/restore, release, and rollback policy. |
+| 4 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
 
-0A and 0B may be reviewed and implemented in parallel only after triad closure and exact source ownership claims. 0C consumes their accepted contracts and therefore follows them. DHS-011B follows publication of all three.
+0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. 0C1 follows their exact contracts. 0C2 follows 0C1. DHS-011B follows publication of all predecessors.
+
+## External decisions required before renewed triad GO
+
+1. **User Management owner:** approve 0A0's service/client/store ownership, versioned event/method shapes, opaque ID allocation, trusted UTC decision timestamp, lifecycle transition table, and unresolved-actor policy.
+2. **Bruker alarm/domain owner:** provide the signed 0B0 artifact naming the authoritative non-display input key/type, encoded output, strength provenance, ordering, duplicates, deprecated/unsupported keys, and version.
+3. **DHS configuration owner:** name the controlled provider/location and provisioning authority for MachineId, zone identity/fingerprint/version, configuration revision, product SemVer, profile versions, and injected `TimeProvider`; no ambient/appsettings/user-setting fallback.
+4. **DHS release owner:** name the accountable person and role plus the controlled approval/runbook artifact ID. Until both are recorded, 0C2 is blocked.
+5. **Architecture:** approve exact hook/composition files, annotation acknowledgement/supersession semantics, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
+
+These are authority gaps; planning must not fill them with guessed names, values, or paths.
+
+## Exact non-overlap ownership proposal for Architecture approval
+
+| Slice | Exclusive production ownership | Shared-file rule |
+|---|---|---|
+| 0A0 | `UserManagement.Identity.Service` lifecycle contract/service/store plus matching `UserManagement.Client` lifecycle client files named by its accepted design | No FDRS/profile implementation |
+| 0A | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Identity/**` | No User Management schema/service edits |
+| 0B | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.AlarmMapping/**` | Read-only accepted completion-boundary adapter only |
+| 0C1 | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Profile/**` | Sole owner of profile/context contracts |
+| 0C2 | new `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.Readiness/**` | Sole owner of readiness/recovery policy |
+| DHS-011B | new composition project plus Architecture-approved hooks; one assigned engineer owns solution/project registration and the exact DE-SCION composition file | No concurrent edits to shared registration files |
+
+No ownership row becomes authoritative until Coordinator Architecture names exact files/projects in its accepted decision.
+
+## Shared normative product outcomes
+
+| Condition | Product readiness | Exact report-source disposition | Operator guidance | Disclosure |
+|---|---|---|---|---|
+| Intentional pre-activation or controlled configuration-off | `Disabled` | No D1 query or producer write | `RetryWhenReady` | Stable safe code plus opaque support correlation only |
+| Transient dependency/readiness loss | `Unavailable` | `Unavailable / StorageUnavailable / RetryWhenReady` or `Unavailable / QueryTimeout / RetryWhenReady` | `RetryWhenReady` | Same safe surface |
+| Malformed or contradictory known-v1 evidence | `Unavailable` | `IntegrityBlocked / DiscontinuousSource / DoNotRetry` (or the more specific legal integrity tuple required by D1) | `ContactSupport` | No raw evidence or identities |
+| Unknown encoded alarm source code | `Unavailable` | `IntegrityBlocked / UnknownSourceCode / DoNotRetry` | `ContactSupport` | No source key/code/mapping detail |
+| Syntactically valid future source/profile version | `Unavailable` | `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry` | `ContactSupport` | No version/evidence detail |
+
+`Disabled` is never used for corruption, version mismatch, or transient outage. Safe diagnostics exclude user/session/machine IDs, alarm/source codes, mappings, paths, endpoints, fingerprints, cursors, tokens, exception text, and raw evidence. Any future UI surface must use text/status semantics and not color alone.
 
 ## Shared acceptance gates
 
 1. Product code never derives reporting identity from display names, usernames, access tokens, ambient current-user state, machine name, OS time zone, process clock, assembly path, or branch metadata.
-2. Missing, unknown, conflicting, corrupt, or unsupported evidence disables reporting or returns the frozen typed outcome; it never fabricates a row or weakens an existing DHS workflow.
-3. All new persistence and retry behavior is idempotent, restart-safe, bounded, versioned, and compatible with the published D3 control/profile model.
-4. Existing authentication/authorization decisions, instrument communication, acquisition, classification, simulator behavior, algorithms, UI, printing, and report calculations are unchanged.
-5. Tests use synthetic identities/data and must not log user IDs, session IDs, machine IDs, alarm codes, protected values, tokens, or raw evidence.
+2. Only authoritative opaque actor IDs may produce lifecycle values. An unresolved/ambiguous actor yields no lifecycle row and fails closed as `IntegrityBlocked / CorruptIdentity / DoNotRetry`, with timing-equivalent and non-enumerating operator behavior.
+3. All persistence/retry behavior is idempotent, restart-safe, bounded, versioned, and compatible with D3. `SessionId` allocation is distinct from deterministic D3 operation/idempotency identity.
+4. Before T0, intentional disabled reporting leaves unrelated workflows available. After T0, a missing/incompatible writer gates or quiesces report-affecting sample/session/annotation boundaries; it cannot create silent source gaps. Queries remain unavailable until reconciliation.
+5. Existing authentication decisions, classifier meaning, instrument communication, hardware, simulator, algorithms, report calculations, and UI semantics are unchanged except for the explicitly reviewed post-T0 workflow gate.
+6. Tests use synthetic identities/data and prove timing equivalence, redaction, support correlation, restart/retry, transactional backup/restore, and zero state advance on failure.
 
 ## Non-goals
 
 - Historical import or dual read; DHS-011A selected `ForwardOnlyAtCutover` and DHS-011C is `NotRequired`.
-- Report UI, calculation, export, printing, destination, or authorization-policy changes.
-- Hardware, instrument, simulator, acquisition, classification, or algorithm behavior changes.
-- Changes to Common.Reports or Common.DataService.
+- Report calculation/export/printing/destination/authorization-policy changes.
+- Classifier, threshold, alarm-display, hardware, instrument, simulator, acquisition, or algorithm changes.
+- Common.Reports or Common.DataService changes.
 
-## Review classification
+## Capacity and release
 
-- **Contract-first:** all three prerequisites.
-- **Security/UX-sensitive:** DHS-011B0A because it touches actor/session evidence and denied access; disclosure behavior requires UX/Security review.
-- **SME-dependent:** DHS-011B0B requires Bruker approval of encoded codes and `Low | Medium | High` mapping.
-- **Architecture-sensitive:** DHS-011B0C owns startup/readiness, controlled context, operation identity, receipts, retries, release/rollback ownership, and the final source-boundary claim.
-- **Hardware-sensitive:** no. Any instrument behavior change is out of scope and requires a separate owner-reviewed story.
-
-## Suggested batch and capacity
-
-- Triad batch: all three prerequisite stories together so their boundaries and cross-contracts close coherently.
-- Engineering batch: at most two Feature Engineers for 0A and 0B after triad GO; one Reviewer Integration lane.
-- 0C and DHS-011B are sequential because they compose the accepted predecessor contracts and share the product-edge integration boundary.
-- Capacity risks: User Management ownership, Bruker SME availability, release-owner assignment, and live Mongo/internal-service validation. These are blockers, not reasons to infer defaults.
+- Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
+- After closure, at most two engineers run 0A and 0B in parallel with one review lane; 0C1, 0C2, and DHS-011B remain sequential.
+- 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.

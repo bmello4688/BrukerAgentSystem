@@ -1,41 +1,38 @@
-# DHS-011B0B — Encoded Alarm Code and Strength Mapping
+# DHS-011B0B — Approved Alarm Mapper
 
 ## State
 
-**Ready for triad review.** Contract-first and Bruker SME-dependent; production mappings require explicit owner approval.
+**Blocked on published DHS-011B0B0 and exact completion-boundary ownership.** Contract-first and Bruker SME-dependent.
 
 ## Outcome
 
-Publish a deterministic DHS mapper from authoritative alarm evidence to encoded alarm codes and the frozen strengths `Low`, `Medium`, and `High`, with canonical vectors suitable for FDRS completion and report-source conformance.
+Implement the accepted signed mapping authority as a deterministic mapper from its named non-display source key/type to encoded alarm codes and `Low | Medium | High`.
 
 ## Acceptance criteria
 
-1. A Bruker SME-approved table identifies every supported source condition, encoded code, strength, version, ordering, and duplicate rule. Production code never infers meaning from display text.
-2. Strength is exactly `Low | Medium | High`; numeric quantities, thresholds, classifier internals, raw compound names, and customer-facing descriptions are not persisted or disclosed through this contract.
-3. Non-alarm completion maps to an available empty ordered list. Alarm completion requires one or more approved encoded reasons committed atomically with the terminal event.
-4. Ordering and duplicate handling are deterministic and culture-independent. Equivalent input produces byte-identical canonical output.
-5. Unknown, missing, contradictory, malformed, or unsupported-version input fails closed as the frozen unknown-source-code/integrity outcome; it cannot complete an alarm event or enable report readiness.
-6. Mapping version and canonical vector identity are bound into the DHS product profile/configuration revision and cannot change silently after activation.
-7. Logs, exceptions, diagnostics, and fixtures exclude raw protected substance names, quantities, customer data, and classifier evidence.
-8. Existing classification, thresholds, alarms shown to operators, instrument behavior, and report calculations remain unchanged.
+1. The mapper accepts only the 0B0 versioned input type/key at the Architecture-approved completion acknowledgement. It never interprets display text, compound names, quantities, thresholds, UI state, or classifier internals.
+2. Output strength is exactly `Low | Medium | High` and follows the signed artifact's provenance rule.
+3. Non-alarm completion produces an available empty ordered list. Alarm completion commits one or more approved encoded reasons atomically with the terminal event.
+4. Ordering, duplicate handling, serialization, and canonical vectors are deterministic, ordinal, and culture-independent.
+5. Unknown key returns `IntegrityBlocked / UnknownSourceCode / DoNotRetry`; malformed/contradictory known-v1 evidence returns `IntegrityBlocked / DiscontinuousSource / DoNotRetry`; a valid future version returns `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry`. All are zero-advance with `ContactSupport` guidance.
+6. Mapping version/vector identity is bound into the product profile/configuration revision and cannot change silently after activation.
+7. Logs, exceptions, diagnostics, support correlation, and fixtures disclose no raw key/code/mapping, substance/customer data, or classifier evidence.
+8. Existing classification, thresholds, alarm UI, instrument behavior, and report calculations remain unchanged.
 
-## Affected ownership candidates
+## Ownership
 
-- New mapper/contracts/tests under `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration/**`.
-- Read-only adapters at the accepted DataAnalyzer/DE-SCION completion boundary only after Architecture freezes the exact seam.
-
-No edits to classifier models, Algorithms, hardware, simulator, legacy EventReporter repositories, views, or view models are allowed.
+- Exclusive new project: `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration.AlarmMapping/**`.
+- Read-only adapter at the exact Architecture-approved completion acknowledgement.
+- No edits to classifier models, Algorithms, hardware, simulator, legacy EventReporter, views, or view models.
 
 ## Validation
 
-- SME-signed canonical vectors for every supported mapping plus unknown/malformed/version boundaries.
-- Empty/nonempty, order, duplicate, culture, serialization, and disclosure fixtures.
-- Atomic completion failure tests proving no partial terminal event on mapping failure.
+- Signed synthetic canonical vectors for every supported mapping plus unknown/malformed/future/missing boundaries.
+- Empty/nonempty, order, duplicate, culture, serialization, atomic zero-advance, redaction, and support-correlation fixtures.
 - Focused mapper tests and affected CompoundAnalyzer Release build.
 
-## Non-goals and dependencies
+## Dependencies
 
-- No production threshold selection, classifier retraining, new alarm semantics, UI text, or hardware validation.
-- Enables DHS-011B0C only after independent review and publication.
+- Depends on accepted/published 0B0. Enables 0C1 only after independent review/publication.
 
-**Size:** 3 points after the SME table is supplied; otherwise blocked. **SME:** Bruker alarm/domain owner. **Hardware:** none.
+**Size:** 3 points after the signed artifact and exact seam are published. **SME:** Bruker alarm/domain owner. **Hardware:** none.

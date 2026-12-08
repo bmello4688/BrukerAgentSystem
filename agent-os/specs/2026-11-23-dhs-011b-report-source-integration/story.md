@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on product prerequisites.** The shared reporting stack is published, but DHS-011B is not development-ready until DHS-011B0A, DHS-011B0B, and DHS-011B0C are accepted and published.
+**Blocked on product prerequisites.** The shared reporting stack is published, but DHS-011B is not development-ready until DHS-011B0A0, DHS-011B0B0, DHS-011B0A, DHS-011B0B, DHS-011B0C1, and DHS-011B0C2 are accepted and published.
 
 ## Exact current authority
 
@@ -19,15 +19,16 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 
 ## Dependencies
 
-1. [DHS-011B0A stable actor/session bridge](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md).
-2. [DHS-011B0B approved alarm mapping](../2026-12-08-dhs-011b0b-alarm-mapping/story.md).
-3. [DHS-011B0C controlled reporting context/profile](../2026-12-08-dhs-011b0c-reporting-context-profile/story.md).
+1. [DHS-011B0A0 authoritative User lifecycle](../2026-12-08-dhs-011b0a0-user-lifecycle-authority/story.md), then [DHS-011B0A reporting adapter](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md).
+2. [DHS-011B0B0 signed alarm authority](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md), then [DHS-011B0B mapper](../2026-12-08-dhs-011b0b-alarm-mapping/story.md).
+3. [DHS-011B0C1 reporting profile/context](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md).
+4. [DHS-011B0C2 readiness/release/recovery](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md).
 
 ## Scope
 
 - Use a new clean worktree `C:\Git\DHS-GUI-dhs011b-report-source` on branch `feature/dhs-011b-fdrs-producers-and-report-source`; never use or reset the dirty canonical checkout.
 - Advance `CommonLibraries/Reports` and `CommonLibraries/DataService` only to the exact reviewed publications above after confirming remotely available child commits.
-- Own production code under `Applications/CompoundAnalyzer/ReportingSystem/Dhs.FdrsIntegration/**`, its tests, and only the narrow composition-root registration approved by Architecture.
+- Own only the final composition project and exact hook/registration files published by Architecture. Predecessor projects retain exclusive identity, mapping, profile, and readiness ownership.
 - Write/query terminal events, restart pairs, completed/open/incomplete/denied sessions, current annotations, and encoded alarm reasons through the accepted boundaries.
 - Enforce generation-1 forward-only cutover, snapshot-consistent paging, source ordering, gap detection, and every published D1/D2/D3 limit/outcome.
 
@@ -39,7 +40,7 @@ Implement the authoritative post-cutover DHS producer/query composition selected
 4. Unknown/corrupt identity, duplicate/collision, source gap, machine/session mismatch, unknown code, invalid zone, unavailable source, unsupported version, or overflow fails closed with no value.
 5. Cutover, restart, backup/restore, reconciliation, concurrency, paging/cursor, cancellation, deadline, N/N+1, disclosure, and all 29 legal outcome fixtures match the published contracts and DHS-011A.
 6. Direct access to provider schemas, legacy files/repositories, environment identity, ambient clock/zone, display-user state, or raw alarm evidence is impossible.
-7. Existing DHS workflows, UI, report calculations, authorization, destinations, printers, hardware, simulator, acquisition, and analysis remain unchanged.
+7. Existing UI semantics, report calculations, authorization, destinations, printers, hardware, classifier, simulator, acquisition, and analysis remain unchanged. The sole workflow exception is the accepted 0C2 post-T0 fail-closed gate: report-affecting sample/session/annotation boundaries cannot proceed without a compatible durable writer.
 
 ## Validation and delivery
 
