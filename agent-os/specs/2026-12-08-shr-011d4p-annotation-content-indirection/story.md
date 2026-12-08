@@ -2,7 +2,7 @@
 
 ## State
 
-**Conditional contract-first predecessor; not selected and not development-ready.** This story becomes active only if Product, Domain, UX/Security, and Architecture select bounded content indirection instead of a lower generation maximum. Selection requires renewed structural review and does not authorize implementation. If selected, D4P must publish before revised D4A; D4A, D4B, and D4C must be re-estimated and repinned to the exact D4P publication.
+**Conditional contract-first predecessor; not selected and not development-ready.** This story becomes active only after Product, Domain, UX/Security, and Architecture select bounded content indirection instead of a lower generation maximum **and** accepted/published D4R freezes the semantic/selected-lane authority. Selection requires renewed structural review and does not authorize implementation. If selected, D4P must publish before revised D4A; D4A, D4B, and D4C must be re-estimated and repinned to the exact D4P publication. If D4P cannot prove the selected lane under its exact canonical full-shape bounds, the result returns to renewed four-role lane selection; no fallback lane or bound is inferred.
 
 ## Outcome
 
