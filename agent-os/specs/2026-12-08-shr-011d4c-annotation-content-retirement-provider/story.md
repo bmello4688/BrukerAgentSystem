@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on signed posture-B authority and accepted/published D4R, D4A, D4B, and D4V.** Exact provider feasibility evidence and D4A vectors must include maximum retirement before implementation. D4C pins all predecessor SHAs and the unchanged Common.DataService dependency.
+**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 maximum-transaction spike invalidates direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that shape. Revised provider feasibility evidence and D4A vectors must cover the selected bounded-indirection or lower-generation successor before implementation. D4C pins all predecessor SHAs and the unchanged Common.DataService dependency.
 
 ## Outcome
 
