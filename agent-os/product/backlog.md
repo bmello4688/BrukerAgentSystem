@@ -643,3 +643,13 @@ Roles:
 ## Parking Lot
 
 - Report generation remains parked and lowest priority until Brian confirms product need.
+# DHS reporting source readiness correction — 2026-12-08
+
+Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence. Execute:
+
+1. **DHS-011B0A (P0, 5):** stable opaque UserId/SessionId lifecycle bridge and denied-session policy.
+2. **DHS-011B0B (P0, 3):** Bruker-approved encoded alarm-code/`Low | Medium | High` mapper and canonical vectors.
+3. **DHS-011B0C (P0, 5):** controlled machine/zone/time/config/version context, `dhs-report-source-v1` operation/receipt/retry profile, and release/rollback ownership. Starts after 0A/0B contracts publish.
+4. **DHS-011B (P0, 5):** compose the published prerequisites with SHR-011D in the product edge.
+
+0A and 0B may run in parallel after triad GO and non-overlapping source claims. 0C and DHS-011B are sequential. No implementation story may infer missing identity, alarm, context, or release semantics.
