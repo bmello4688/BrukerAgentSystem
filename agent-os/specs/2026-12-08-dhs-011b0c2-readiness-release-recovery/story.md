@@ -12,14 +12,15 @@ Publish DHS reporting readiness and operational recovery behavior that distingui
 
 | Condition | State | Exact disposition | Guidance |
 |---|---|---|---|
-| Intentional pre-activation/configuration-off | `Disabled` | No producer/query action | `RetryWhenReady` |
+| Controlled configuration-off | `Disabled` | No producer/query action | Neutral `Reporting is not enabled`; no retry affordance |
+| Pre-activation initialization that progresses without owner action | `Disabled` | No producer/query action | `RetryWhenReady`, only after configuration/release-owner approval |
 | Transient dependency/deadline/readiness loss | `Unavailable` | `Unavailable / StorageUnavailable / RetryWhenReady` or `Unavailable / QueryTimeout / RetryWhenReady` | `RetryWhenReady` |
 | Malformed/contradictory known-v1 evidence | `Unavailable` | `IntegrityBlocked / DiscontinuousSource / DoNotRetry` or more specific legal D1 integrity tuple | `ContactSupport` |
 | Unknown alarm source code | `Unavailable` | `IntegrityBlocked / UnknownSourceCode / DoNotRetry` | `ContactSupport` |
 | Valid future source/profile version | `Unavailable` | `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry` | `ContactSupport` |
 | Compatible, reconciled stack | `Ready` | Evaluate the exact legal D1/D3 operation | None |
 
-`Disabled` never masks transient outage, corruption, or version mismatch. Diagnostics expose only a closed safe reason code and opaque support correlation. They exclude identities, machine/alarm/source codes, mappings, paths, endpoints, versions, fingerprints, evidence, cursors, tokens, and exception text. A future UI surface must use text/status semantics, not color alone.
+`Disabled` never masks transient outage, corruption, or version mismatch. Configuration-off has no retry affordance. Pre-activation uses `RetryWhenReady` only when the accepted startup procedure progresses without owner action; the configuration/release owner must approve its final message and recovery action. Diagnostics expose only a closed safe reason code and opaque support correlation. They exclude identities, machine/alarm/source codes, mappings, paths, endpoints, versions, fingerprints, evidence, cursors, tokens, and exception text. A future UI surface must use text/status semantics, not color alone.
 
 ## Acceptance criteria
 
@@ -30,6 +31,7 @@ Publish DHS reporting readiness and operational recovery behavior that distingui
 5. Pre-T0 rollback requires zero D3/FDRS evidence. Post-T0 rollback may run only an explicitly compatible accepted stack; no legacy fallback, dual read, or partial coverage.
 6. Backup/restore authority and transactional fixtures cover consistent restore, torn/missing FDRS or D3 evidence, stale/active leases, wrong machine/zone/profile/config/version, pre-T0 zero-write restore, and post-T0 immutable-history restore. Readiness remains unavailable until full re-attestation and zero-tolerance reconciliation.
 7. Safe gating behavior is validated in the DHS host/simulator. Any instrument/classifier semantic change requires a separate owner-reviewed story.
+8. The accepted procedure defines operator message, recovery action, unsaved-work handling, focus/announcement behavior, and text/non-color status semantics for post-T0 workflow gating before release.
 
 ## Ownership and validation
 

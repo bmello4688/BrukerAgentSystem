@@ -60,13 +60,14 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 
 | Condition | Product readiness | Exact report-source disposition | Operator guidance | Disclosure |
 |---|---|---|---|---|
-| Intentional pre-activation or controlled configuration-off | `Disabled` | No D1 query or producer write | `RetryWhenReady` | Stable safe code plus opaque support correlation only |
+| Controlled configuration-off | `Disabled` | No D1 query or producer write | Neutral `Reporting is not enabled`; no retry affordance | Stable safe code plus opaque support correlation only |
+| Pre-activation initialization that the accepted startup procedure progresses without owner action | `Disabled` | No D1 query or producer write | `RetryWhenReady`, subject to configuration/release-owner approval | Same safe surface |
 | Transient dependency/readiness loss | `Unavailable` | `Unavailable / StorageUnavailable / RetryWhenReady` or `Unavailable / QueryTimeout / RetryWhenReady` | `RetryWhenReady` | Same safe surface |
 | Malformed or contradictory known-v1 evidence | `Unavailable` | `IntegrityBlocked / DiscontinuousSource / DoNotRetry` (or the more specific legal integrity tuple required by D1) | `ContactSupport` | No raw evidence or identities |
 | Unknown encoded alarm source code | `Unavailable` | `IntegrityBlocked / UnknownSourceCode / DoNotRetry` | `ContactSupport` | No source key/code/mapping detail |
 | Syntactically valid future source/profile version | `Unavailable` | `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry` | `ContactSupport` | No version/evidence detail |
 
-`Disabled` is never used for corruption, version mismatch, or transient outage. Safe diagnostics exclude user/session/machine IDs, alarm/source codes, mappings, paths, endpoints, fingerprints, cursors, tokens, exception text, and raw evidence. Any future UI surface must use text/status semantics and not color alone.
+`Disabled` is never used for corruption, version mismatch, or transient outage. `RetryWhenReady` is prohibited for configuration-off and is allowed for pre-activation only when the accepted startup procedure makes progress without owner action. The DHS configuration/release owner must approve the final pre-activation wording and action. Safe diagnostics exclude user/session/machine IDs, alarm/source codes, mappings, paths, endpoints, fingerprints, cursors, tokens, exception text, and raw evidence. Any future UI surface must use text/status semantics and not color alone.
 
 ## Shared acceptance gates
 
