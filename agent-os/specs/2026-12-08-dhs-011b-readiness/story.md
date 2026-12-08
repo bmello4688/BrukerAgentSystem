@@ -28,10 +28,11 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 | 1A | [DHS-011B0A](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md) | P0 | 3 if adapter-only | Adapt the published User Management lifecycle to DHS reporting; no service/schema ownership. |
 | 1B | [DHS-011B0B](../2026-12-08-dhs-011b0b-alarm-mapping/story.md) | P0 | 3 | Implement the approved mapper without classifier or display-text inference. |
 | 1R | [SHR-011D4R](../2026-12-08-shr-011d4r-annotation-content-retirement/story.md) | P0 | 8 | Publish posture-B authority/semantic DTOs, retention-surface decision, audit/restore semantics, and maximum-chain feasibility. |
-| 1S | [SHR-011D4A](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md) | P0 | 8 after D4R | Publish exact contracts, target fencing, transaction bounds, canonical evidence/vectors, state machine, and virgin/migration posture. |
-| 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 | Implement compare-and-append, durable acceptance evidence, D3 reconciliation, and provider parity. |
+| 1P | [SHR-011D4P](../2026-12-08-shr-011d4p-annotation-content-indirection/story.md) | Conditional P0 | Re-estimate if selected | If bounded indirection is selected, publish append-storage/canonical layout and provider feasibility before revised D4A. |
+| 1S | [SHR-011D4A](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md) | P0 | 8 after D4R for lower maximum; re-estimate after D4P for indirection | Publish exact contracts, target fencing, transaction bounds, canonical evidence/vectors, state machine, and virgin/migration posture. |
+| 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 or re-estimate after selected lane | Implement compare-and-append, durable acceptance evidence, D3 reconciliation, and provider parity. |
 | 2V | [SHR-011D4V](../2026-12-08-shr-011d4v-retirement-checkpoint-verifier/story.md) | P0 | 5 or re-estimate | Publish the external monotonic checkpoint verifier without a later 0C2 dependency. |
-| 2T | [SHR-011D4C](../2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md) | P0 | 8 | Implement bounded retirement, provider controls, external-attestation verification, and restore parity. |
+| 2T | [SHR-011D4C](../2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md) | P0 | 8 or re-estimate after selected lane | Implement bounded retirement, provider controls, external-attestation verification, and restore parity. |
 | 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4C. |
 | 3 | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement and publish the stable readiness interface, cutover gating, backup/restore, release, and rollback policy. |
 | 4 | [DHS-011B0D](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md) | P0 | 5, re-estimate after ownership | Consume published 0C2 readiness and own protected, authorized, accessible stale-annotation review/reapply workflow. |
@@ -99,11 +100,11 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 - Historical import or dual read; DHS-011A selected `ForwardOnlyAtCutover` and DHS-011C is `NotRequired`.
 - Report calculation/export/printing/destination/authorization-policy changes.
 - Classifier, threshold, alarm-display, hardware, instrument, simulator, acquisition, or algorithm changes.
-- Common.Reports/checkpoint-verifier changes outside reviewed SHR-011D4R/A/B/C/V, or any Common.DataService domain/API change.
+- Common.Reports/checkpoint-verifier changes outside reviewed SHR-011D4R/P/A/B/C/V, or any Common.DataService domain/API change.
 
 ## Capacity and release
 
 - Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
-- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. D4V may run after D4R alongside D4A/B only with collision-free ownership; D4C waits for both. 0C1 waits for D4C; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
+- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. D4V may run after D4R with collision-free ownership. The lower-maximum lane may begin revised D4A only after four-role selection; the bounded-indirection lane must publish D4P before revised D4A. D4B follows the selected contract lane, and D4C waits for both D4B and D4V. 0C1 waits for D4C; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
 - 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.
 - 0D stays 5 only when an accepted annotation application adapter already provides authorized load/compare-and-append outcomes. If the existing UI-to-core gRPC boundary must be extended, split the shared contract/service/client/authorization adapter from the protected Uno workflow and re-estimate both before Development-ready status.

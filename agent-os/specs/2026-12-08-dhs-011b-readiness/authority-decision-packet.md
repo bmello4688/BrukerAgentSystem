@@ -4,7 +4,7 @@
 
 This packet converts the external gates in the structurally accepted DHS-011B prerequisite plan into signable decisions. It does not authorize implementation and does not supply missing names, values, or approvals.
 
-Planning authority: agent-system `main` at `b4436b7d04efdf370f395a51c8abb5ace755dd40`, whose accepted contract target is `fceb7d70e6874598ab4a7c5813b33adb28a662a7`.
+Published posture-B structural authority: agent-system `main` at `58572c1aea1014ba46442de2ae8393a69885308e`. Later feasibility/remediation commits remain unpublished review targets until renewed unanimous Structural GO and publication.
 
 ## Critical-path decision: raw annotation-content retention
 
@@ -15,7 +15,7 @@ Choose exactly one posture and identify the accountable Product/Data Governance/
 | Posture | Decision | Delivery effect |
 |---|---|---|
 | A | Raw annotation content may remain indefinitely with immutable D4 evidence. | The accepted D4A canonical model can proceed after the controls below are signed. |
-| B | Raw annotation content leaves the authoritative live store with the retained sample, under one signed residual-copy guarantee. | D4R must define the semantic/authority contract; D4A adds exact canonical bytes; D4C implements provider retirement after renewed review. |
+| B | Raw annotation content leaves the authoritative live store with the retained sample, under one signed residual-copy guarantee. | D4R defines semantics/authority and feasibility; Product, Domain, UX/Security, and Architecture select the storage lane. A lower maximum proceeds to revised D4A; bounded indirection requires D4P publication before revised D4A and D4A/B/C re-estimation/repinning. D4C implements provider retirement only after the selected lane publishes. |
 
 ### Product direction
 
@@ -53,7 +53,7 @@ The project owner selected **posture B** provisionally on 2026-12-08. Current Tr
 - whether retained unkeyed content/draft/record fingerprints are acceptable despite offline guessing risk;
 - proof-only post-retirement audit and its non-enumerating authorization/disclosure boundary.
 
-No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes with maximum-chain feasibility evidence, and D4A's canonical manifest is revised because content retirement changes the canonical bytes and required vector matrix.
+No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes with maximum-chain feasibility evidence, Product/Domain/UX/Security/Architecture select the storage lane, and—if bounded indirection is selected—SHR-011D4P publishes before revised D4A. D4A's canonical manifest must then be replaced because content retirement and the selected storage lane change the canonical bytes and required vector matrix.
 
 ## Other owner decisions
 
@@ -71,10 +71,11 @@ No D4A binary fixtures should be generated until posture B is ratified, SHR-011D
 
 1. Obtain controlled Product/Data Governance/Security ratification of posture B, one completed retention-surface matrix, and the rollback-resistant checkpoint rule.
 2. Complete maximum-chain LiteDB/live-Mongo feasibility evidence; review and publish SHR-011D4R.
-3. Revise and complete D4A canonical binaries and immutable review; publish D4A and D4B. Publish D4V against the named external checkpoint authority, then implement/review D4C against D4B plus D4V.
-4. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
-5. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
-6. Repin downstream stories only to exact published predecessor commits.
+3. Product, Domain, UX/Security, and Architecture select the lower-maximum or bounded-indirection lane. For a lower maximum, revise D4A directly and replace every bound/vector/provider/operator contract. For bounded indirection, review and publish D4P first, then re-estimate and repin D4A/B/C.
+4. Revise and complete D4A canonical binaries and immutable review; publish D4A and D4B. D4V may publish against the named external checkpoint authority after D4R without bypassing the selected storage lane. Implement/review D4C only against the applicable D4P/D4A/D4B publications plus D4V.
+5. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
+6. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
+7. Repin downstream stories only to exact published predecessor commits.
 
 ## Decision status
 
