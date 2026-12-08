@@ -2,71 +2,99 @@
 
 ## State
 
-**Contract-first planning candidate; not development-ready.** The project owner selected retention posture B as the current product direction on 2026-12-08. A named Product/Data Governance/Security authority must still ratify that direction in a controlled artifact, and Domain, UX/Security, and Architecture must accept the exact retirement contract before implementation. No raw-content deletion, canonical-vector generation, provider change, merge, or push is authorized by the provisional selection.
+**Contract-first planning candidate; not development-ready.** The project owner selected posture B as the current product direction on 2026-12-08. A named Product/Data Governance/Security authority must still ratify the exact guarantee and controlled inputs in one signed artifact. Domain, UX/Security, and Architecture must accept the successor contract and maximum-chain provider feasibility evidence before publication. No raw-content deletion, vector generation, provider change, merge, or push is authorized by the provisional selection.
 
 Base Common.Reports remains `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; exact Common.DataService dependency remains `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5` until Architecture reviews a later published pin.
 
 ## Outcome
 
-Retire normalized raw `event-annotation-added` text atomically when its retained sample leaves operational retention, while preserving enough canonical evidence to prove the accepted annotation chain, authorized retirement, D3 terminal state, and absence of tampering without retaining reconstructable annotation content.
+Retire normalized raw `event-annotation-added` text from the authoritative live store when its retained sample leaves operational retention, while preserving canonical proof of the accepted chain, authorized retirement, and D3 terminal state. This contract does **not** claim physical non-recoverability or non-reconstructability until the named authorities sign the retention-surface and fingerprint-risk decisions below.
 
-## Why this is a predecessor
+## Contract and implementation boundary
 
-Published FDRS v1 defines annotation records as immutable and keeps superseded content available to authorized audit projections. Posture B changes that shared contract. It cannot be hidden inside D4 compare-and-append provider code or implemented as an unreviewed delete. SHR-011D4R publishes the retirement semantics first; SHR-011D4A then freezes compare-and-append bytes/vectors against that publication, and SHR-011D4B implements both.
+1. **D4R owns semantics and logical DTOs:** authority inputs, retirement eligibility, audit/disclosure behavior, logical retirement evidence/receipt fields, concurrency and replay rules, restore eligibility, and closed semantic outcomes.
+2. **D4A owns integrated canonical publication:** additive enum numbers, exact reason/retry codes, deterministic keys, field order/nullability/codecs, every fingerprint preimage, operation/query/byte/memory/deadline bounds, binary vectors, and rejection offsets for D4R plus compare-and-append.
+3. **D4B owns the published compare-and-append provider.** It does not absorb retirement implementation or grow beyond its accepted eight-point boundary.
+4. **D4C owns provider retirement:** LiteDB/live-Mongo deletion, receipts, ambiguity recovery, physical-copy controls selected by authority, restore-guard integration, and parity validation.
+5. Dependency order is `D4R -> D4A -> D4B -> D4C`. Product stories repin only after D4C publication. Common.DataService APIs and domain interpretation remain unchanged.
 
-## Candidate canonical model for triad review
+## Candidate semantic model
 
-1. Raw annotation records remain immutable and available only while the target sample is retained. Corrections remain append-only; no in-place redaction, blank-string replacement, encryption fallback, or content mutation is legal.
-2. Add provider-neutral `AnnotationContentRetirementV1` evidence in Common.Reports. Its deterministic key is derived from the target head key. Its ordered typed fields are contract version, head key, target MachineId, positive SampleEventId, generation/count, retained-head fingerprint, final chain fingerprint, ordered raw-record-set root, controlled retirement reason, controlled retention-policy revision, retired UTC, and self-fingerprint. The self-fingerprint is last and excluded from its own preimage. It contains no annotation text, ciphertext, content prefix, display value, user/session identity, path, or provider detail.
-3. The ordered raw-record-set root is SHA-256 over a domain-separated CBE-v1 aggregate of the head key and, in ascending generation order, each generation, committed record ID, and committed record fingerprint already bound by the accepted manifest. It proves which immutable raw records were retired without making their content recoverable from retirement evidence.
-4. Extend the D4 head's legal `Evicted` shape with exact retirement-evidence key/fingerprint binding. The retirement evidence binds the prior retained-head fingerprint and never binds the later Evicted-head fingerprint, avoiding a cycle. The Evicted head binds the retirement evidence and existing last-append retained-head fingerprint. A Retained head forbids retirement fields.
-5. One serializable target-eviction transaction must: re-attest the complete bounded D4 chain and every raw annotation record; compute/insert retirement evidence; delete every raw `event-annotation-added` record for the target; replace the D4 head from Retained to Evicted with the retirement binding; and perform the authoritative logical sample-eviction mutation. Failure, cancellation, conflict, over-bound evidence, or ambiguous commit writes none or resolves through an exact durable retirement receipt. No interval may expose an Evicted target with recoverable raw annotation content or a Retained target with retired content.
-6. Append receipts, D4 manifests, head/control evidence, content/draft/record fingerprints, D3 operations/attempts, and the retirement evidence remain immutable. They must contain no reconstructable raw annotation text. Generic sample-record cleanup may later remove non-D4 operational rows but cannot remove these proof rows.
-7. While the target is retained, authorized projections may return the current or historical annotation content according to the published authorization contract. After legal retirement, D1 omits the evicted target and an authorized audit projection returns a typed `ContentRetired` disposition with no content. Missing raw content for a Retained target is corruption; present raw content for a legally retired target is a retention violation; missing/invalid retirement evidence is integrity failure.
-8. D3 Accepted and stale-terminal operations remain terminal and quiescence-compatible because they attest append-time fingerprints, not later raw-content presence. Retirement neither reopens nor replaces a D3 operation and never fabricates a new acceptance result.
+1. Raw annotation records remain immutable while the target sample is retained. Corrections remain append-only; no in-place redaction, blank replacement, or content mutation is legal.
+2. Retirement is eligible only when the authoritative cleanup trigger identifies the exact retained target, the complete bounded chain is valid, no D4 reservation/Bound slot or D3 Pending/acceptance-unconfirmed operation exists for that target, and every prior annotation operation is Accepted or stale-terminal and quiescence-resolved. Active or unresolved work returns a typed retirement-busy outcome with zero mutation; cleanup may retry only after authoritative progress proves eligibility.
+3. `AnnotationContentRetirementV1` logically contains: contract version, head key, MachineId, positive SampleEventId, generation/count, prior retained-head fingerprint, final chain fingerprint, ordered raw-record-set root, controlled retirement reason, controlled policy revision, trusted retired UTC, and self-fingerprint. It contains no text, ciphertext, prefix, display value, actor/session identity, path, or provider detail.
+4. The ordered raw-record-set root commits to the head key and, in ascending generation order, each generation, record ID, and committed record fingerprint already bound by the accepted manifest. It proves the exact live-record set selected for retirement; retained unkeyed commitments may still enable offline guessing and require explicit Security acceptance or redesign.
+5. The legal Evicted head binds the retirement-evidence key/fingerprint and the prior retained-head fingerprint. Retirement evidence binds only the prior retained head, never the later Evicted head.
+6. `AnnotationContentRetirementReceiptV1` is downstream of evidence and head. Its logical fields are contract version, deterministic retirement operation key, expected retained-head fingerprint, policy revision, retirement-evidence key/fingerprint, Evicted-head fingerprint, authoritative sample-eviction receipt/fingerprint, committed UTC, and self-fingerprint. Evidence/head preimages never bind the receipt, preventing a hash cycle.
+7. D4A must freeze the deterministic operation/receipt keys and exact validation order: validate retained head and quiescence; re-attest ordered records/manifest; compute record-set root and evidence; compute Evicted head; perform the authoritative sample eviction; then write the downstream receipt. Exact replay returns the original receipt with zero mutation. Same key with different bindings is contradictory replay and blocks integrity.
+8. One serializable transaction must insert evidence, delete all target raw annotation records, replace Retained head with Evicted head, perform authoritative sample eviction, and insert the receipt. Append and retirement serialize on the expected retained-head binding. Conflict, cancellation, over-bound input, or provider failure commits none. A possible commit is resolved only by bounded point reads of receipt/evidence/head/sample state; no blind re-retirement, scan, or repair is legal.
+9. D3 Accepted and stale-terminal operations stay terminal. Validators use the retained manifest/record fingerprints plus retirement evidence and the linked prior retained-head fingerprint to attest the historical append after raw record deletion. Retirement never creates, reopens, replaces, or decrements a D3 operation.
+10. Manifests, append receipts, head/control evidence, D3 operations/attempts, retirement evidence, and retirement receipts remain immutable. Whether content/draft/record commitments may remain unkeyed is a signed Security decision; planning does not call them non-reconstructable.
 
-## Open authority and feasibility gates
+## Controlled authority inputs
 
-1. **Fingerprint privacy:** existing manifests and acceptance evidence retain content/draft/record fingerprints. A short human annotation may be guessable through offline candidate hashing even when plaintext is deleted. Product/Data Governance/Security must explicitly decide whether those unkeyed fingerprints are acceptable after retirement. If not, D4R must revise the long-term evidence model; it cannot claim effective retirement merely by deleting the record document.
-2. **Provider transaction bound:** one target may contain `1,024` annotation records. Architecture must prove that one serializable retirement transaction can validate and delete the maximum chain while inserting retirement evidence/receipt and replacing the head/event across LiteDB and live MongoDB within explicit operation, document-byte, decoded-byte, working-memory, and timeout bounds. If not, the mechanism or generation bound must change before contract acceptance; staged deletion that exposes a partial state is prohibited.
-3. **Backup anti-resurrection:** the named authorities must select an enforceable checkpoint/restore rule as described below. A runbook statement without observable restore eligibility evidence is insufficient.
-4. **Audit requirement:** the authority must confirm whether post-retirement audit needs only proof of authorized retirement or any recoverable content. Any requirement to reproduce content conflicts with posture B and returns to Product Owner decision.
+The signed posture-B artifact must name the accountable Product, Data Governance, Security, backup/restore, and cleanup authorities and supply:
 
-## Backup and restore gate
+- retirement trigger and eligibility source;
+- controlled reason and policy revision;
+- trusted UTC source;
+- proof-only post-retirement audit requirement;
+- selected guarantee from the [retention-surface matrix](retention-surface-matrix.md);
+- accepted attacker model and residual unkeyed-fingerprint risk, or a replacement keyed-commitment/key-custody design;
+- rollback-resistant retirement-checkpoint identity, binding, monotonic authority, replication, disaster-recovery behavior, and restore eligibility rule;
+- backup/snapshot/replica/media quarantine or destruction rule;
+- behavior when any authority, checkpoint, policy, or time source is missing, stale, unavailable, or contradictory.
 
-Old backups may contain raw annotation text and can resurrect it after live-store retirement. Before Development-ready status, the named backup/restore and Product/Data Governance/Security authorities must publish one controlled rule that prevents resurrection. The accepted rule must cover backup retention/destruction, the latest authoritative retirement checkpoint or equivalent rollback guard, restore-source eligibility, re-attestation before readiness, and treatment of an otherwise consistent pre-retirement backup. Planning must not infer that ordinary complete restore is sufficient.
+No engineering default is permitted. A recoverable-content audit requirement contradicts posture B and returns to Product.
 
-A restore that cannot prove it includes every retirement required by the authoritative checkpoint remains unavailable and support-required. It must not expose content, silently rerun retirement, or declare the missing retirement evidence to be an ordinary transient condition.
+## Provider feasibility gate
 
-## Closed outcome direction
+Before D4R design GO, Architecture must publish evidence that maximum retirement fits one serializable LiteDB transaction and one live-Mongo transaction. D4A then freezes exact N/N+1 values for target point/query reads, document writes/deletes, stored and decoded bytes, transaction bytes, working memory, and deadline. The proof covers `0/1/2`, `1,023/1,024`, and N+1 records. If `1,024` cannot fit, redesign content storage behind bounded indirection or lower the generation bound and renew review; partial staged deletion is prohibited.
 
-| Evidence | Outcome | Mutation |
+## Rollback-resistant restore gate
+
+The authoritative retirement checkpoint must be monotonic and outside the provider backup rollback unit. A checkpoint restored from the same stale provider backup proves nothing. Readiness verifies provider state against the independently controlled checkpoint before exposing content or accepting writes. A restore that cannot prove it includes every required retirement remains unavailable and support-required, projects no content, and never silently reruns retirement. If D3 is selected as the anchor, a separate reviewed D3 contract change is required.
+
+## Audit and disclosure boundary
+
+- D1 omits an Evicted target.
+- A separately authorized historical-audit boundary returns only typed `ContentRetired`; it returns no raw content or retirement evidence fields.
+- Authorization is at least as strict as retained historical-content audit, is rechecked for every request, is access-audited, and fails closed after revocation.
+- Ordinary operator/support behavior is non-enumerating and timing-equivalent for unknown/inaccessible targets. It exposes only neutral retired/blocked guidance and an opaque correlation; it never exposes identifiers, counts, times, fingerprints, roots, policy revisions, provider details, paths, versions, topology, or exception text.
+- Successful retirement is not corruption. Integrity, unsupported, contradictory replay/checkpoint, and unproven restore states are non-retryable readiness blocks with no polling, automatic repair, content recovery, or destructive affordance. 0C2 owns final support guidance/accessibility; the audit application adapter owns authorized `ContentRetired` projection.
+
+## Closed semantic outcomes
+
+| Evidence | Semantic outcome | Mutation |
 |---|---|---|
-| Retained target and complete legal chain at eviction | Content retirement succeeds; target becomes Evicted | One atomic retirement evidence/raw-record deletion/head/event transition |
-| Exact committed retirement replay | Original retirement receipt/evidence | Zero additional mutation |
-| Retained target with missing/changed raw annotation record | Integrity blocked | Zero mutation |
-| Evicted target with valid retirement evidence and no raw content | Healthy retired state | Zero mutation |
-| Evicted target with any recoverable raw annotation record | Retention violation; readiness blocked | Zero repair mutation |
-| Missing/torn/contradictory retirement evidence | Integrity blocked | Zero mutation |
+| Eligible retained target and complete legal chain | Retirement accepted | One atomic evidence/delete/head/sample/receipt transaction |
+| Active reservation, Bound slot, Pending, or acceptance-unconfirmed operation | Retirement busy | Zero mutation; retry only after authoritative progress |
+| Exact committed operation replay | Original receipt/evidence | Zero additional mutation |
+| Same operation key with changed binding/policy | Contradictory replay; integrity blocked | Zero mutation |
+| Append wins expected-head race | Retirement conflict | Zero mutation; cleanup re-evaluates a fresh operation |
+| Possible commit with no conclusive bounded evidence | Acceptance unconfirmed; provider-owned reconciliation | No caller replay or repair |
+| Provider/transaction/N+1 bound failure before commit | Resource/storage unavailable | Zero mutation |
+| Retained target with missing/changed raw record | Integrity blocked | Zero mutation |
+| Evicted target with valid evidence/receipt and no live raw content | Healthy retired state | Zero mutation |
+| Evicted target with live raw content | Retention violation; readiness blocked | Zero repair mutation |
+| Missing/torn/contradictory evidence, receipt, or checkpoint | Integrity/support blocked | Zero mutation |
 | Valid future retirement version | Unsupported | Zero mutation |
-| Restore cannot prove latest required retirement checkpoint | Support-required unavailable | Zero mutation and no content projection |
+| Restore cannot prove latest monotonic checkpoint | Support-required unavailable | Zero mutation and no content projection |
 
-Exact enum values, reason codes, receipt shape, retry dispositions, and canonical bytes remain triad work; no implementation may invent them.
+Exact numeric enums, reason strings, retry dispositions, codecs, and bytes are D4A publication work; D4R freezes their semantic distinctions and no implementation may collapse them.
 
 ## Validation
 
-- `0/1/2`, `1,023/1,024`, first-append, and multi-correction retirement vectors with exact ordered roots.
-- Retained-to-Evicted atomicity under append, cleanup, cancellation, conflict, process loss, and ambiguous acknowledgement.
-- LiteDB/live-Mongo parity for raw-record deletion plus immutable proof retention.
-- Retained missing-content, retired content-present, missing marker, wrong policy revision, wrong root, wrong target, future version, and one-bit tamper failures with zero repair mutation.
-- D1 omission, authorized-audit `ContentRetired`, D3 Accepted/stale replay, transition/quiescence, and disclosure redaction after retirement.
-- Backup created before/after retirement, prohibited stale restore, allowed latest restore, torn restore, checkpoint mismatch, and re-attestation before readiness.
-- Proof that manifests, receipts, fingerprints, and retirement evidence do not contain recoverable raw annotation content.
-- Offline-guessing analysis for short/common annotations and every retained content/draft/record fingerprint; Security explicitly accepts or changes the commitment model.
-- Maximum `1,024`-record transaction feasibility and N/N+1 failure before mutation for both providers.
+- Exact replay, contradictory replay, append-versus-retire, active D3/D4 work, cancellation, process loss, ambiguous acknowledgement, and bounded reconciliation.
+- Retained-to-Evicted atomicity and D3 Accepted/stale replay/quiescence after raw deletion.
+- Full per-provider retention-surface validation selected by authority, including journals/WAL/oplog/free pages, temp/cache/dumps, replicas, snapshots/backups, and retired media.
+- Non-enumerating audit/support projections, revocation, access audit, redaction, neutral text, focus/announcement, and no destructive affordance.
+- Offsite/replica/snapshot/complete-replacement restore against the external monotonic checkpoint.
+- Offline-guessing corpus and exposure analysis for every retained commitment.
+- Maximum-chain transaction feasibility and exact N/N+1 failure before mutation for both providers.
 
 ## Non-goals
 
-- General FDRS erasure API, operator-initiated deletion, legal-hold policy, cryptographic key destruction, historical pre-D4 migration, UI behavior, Common.DataService API changes, or automatic repair.
+- General FDRS erasure API, operator-initiated deletion, legal-hold policy, historical pre-D4 migration, UI implementation, Common.DataService changes, or automatic repair. Cryptographic erasure is outside the logical-deletion path only if the signed guarantee does not require physical non-recoverability.
 
-**Priority:** P0. **Size:** 8 points for contract, canonical vectors, audit/restore semantics, and conformance design; split again if the accepted backup rule requires a new durable checkpoint service or cryptographic erasure. **Hardware:** none.
+**Priority:** P0. **Size:** 8 points for authority/semantic/logical DTO design and feasibility evidence. D4C is a separate 8-point provider slice; split again if the signed guarantee requires a new checkpoint service, keyed commitments, cryptographic erasure, or more than one immutable provider review target. **Hardware:** none.

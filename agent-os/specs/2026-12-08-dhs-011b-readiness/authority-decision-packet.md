@@ -15,7 +15,7 @@ Choose exactly one posture and identify the accountable Product/Data Governance/
 | Posture | Decision | Delivery effect |
 |---|---|---|
 | A | Raw annotation content may remain indefinitely with immutable D4 evidence. | The accepted D4A canonical model can proceed after the controls below are signed. |
-| B | Raw annotation content must not outlive the retained sample. | D4A must add a canonical retirement/tombstone model and receive renewed Domain, UX/Security, and Architecture review before vector publication. |
+| B | Raw annotation content leaves the authoritative live store with the retained sample, under one signed residual-copy guarantee. | D4R must define the semantic/authority contract; D4A adds exact canonical bytes; D4C implements provider retirement after renewed review. |
 
 ### Product direction
 
@@ -44,14 +44,16 @@ The project owner selected **posture B** provisionally on 2026-12-08. Current Tr
 
 - exact retirement trigger and authority;
 - whether retirement is synchronous with sample eviction;
-- legal tombstone/content-fingerprint evidence;
+- selection of B-L logical deletion or B-P physical non-recoverability in the D4R retention-surface matrix;
+- journal/WAL/oplog/free-page, temp/cache/dump, replica, snapshot/backup, support-artifact, and retired-media controls;
+- legal retirement evidence/receipt and content-fingerprint commitments;
 - D1 projection and D3 continuity after retirement;
-- backup/restore and disclosure behavior;
+- external monotonic checkpoint, backup/restore eligibility, and anti-resurrection behavior;
 - tamper versus authorized-retirement distinction.
 - whether retained unkeyed content/draft/record fingerprints are acceptable despite offline guessing risk;
-- whether post-retirement audit needs only proof of retirement or recoverable content.
+- proof-only post-retirement audit and its non-enumerating authorization/disclosure boundary.
 
-No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes, and D4A's canonical manifest is revised because content retirement changes the canonical bytes and required vector matrix.
+No D4A binary fixtures should be generated until posture B is ratified, SHR-011D4R publishes with maximum-chain feasibility evidence, and D4A's canonical manifest is revised because content retirement changes the canonical bytes and required vector matrix.
 
 ## Other owner decisions
 
@@ -67,9 +69,9 @@ No D4A binary fixtures should be generated until posture B is ratified, SHR-011D
 
 ## Approval order
 
-1. Obtain controlled Product/Data Governance/Security ratification of posture B and the backup anti-resurrection rule.
-2. Complete, review, and publish SHR-011D4R.
-3. Revise and complete D4A canonical binaries and immutable review; then publish D4A and implement/review D4B.
+1. Obtain controlled Product/Data Governance/Security ratification of posture B, one completed retention-surface matrix, and the rollback-resistant checkpoint rule.
+2. Complete maximum-chain LiteDB/live-Mongo feasibility evidence; review and publish SHR-011D4R.
+3. Revise and complete D4A canonical binaries and immutable review; publish D4A, implement/review D4B, then implement/review D4C.
 4. In parallel, obtain the User Management and alarm-mapping authorities so 0A and 0B can start after their contract gates.
 5. Name controlled configuration, release/rollback, backup/restore/capacity, protected-draft, and exact Architecture ownership before 0C1/0C2/0D.
 6. Repin downstream stories only to exact published predecessor commits.

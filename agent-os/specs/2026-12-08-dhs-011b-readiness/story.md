@@ -27,15 +27,16 @@ Any advancement of these bases returns the pins and affected contracts to Archit
 | 0 | [DHS-011B0B0](../2026-12-08-dhs-011b0b0-alarm-mapping-authority/story.md) | P0 | Approval gate | Bruker alarm owner publishes the signed non-display source-key mapping artifact and vectors. |
 | 1A | [DHS-011B0A](../2026-12-08-dhs-011b0a-session-identity-bridge/story.md) | P0 | 3 if adapter-only | Adapt the published User Management lifecycle to DHS reporting; no service/schema ownership. |
 | 1B | [DHS-011B0B](../2026-12-08-dhs-011b0b-alarm-mapping/story.md) | P0 | 3 | Implement the approved mapper without classifier or display-text inference. |
-| 1R | [SHR-011D4R](../2026-12-08-shr-011d4r-annotation-content-retirement/story.md) | P0 | 8 | Publish posture-B raw-content retirement, audit, backup/restore anti-resurrection, and tamper semantics. |
+| 1R | [SHR-011D4R](../2026-12-08-shr-011d4r-annotation-content-retirement/story.md) | P0 | 8 | Publish posture-B authority/semantic DTOs, retention-surface decision, audit/restore semantics, and maximum-chain feasibility. |
 | 1S | [SHR-011D4A](../2026-12-08-shr-011d4a-annotation-compare-append-contract/story.md) | P0 | 5 after D4R | Publish exact compare-and-append contracts, bounds, canonical evidence including retirement binding, state machine, and virgin/migration posture. |
-| 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 | Implement D4R/D4A with bounded attestation, durable evidence, D3 reconciliation, content retirement, and provider parity. |
-| 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4B. |
+| 2S | [SHR-011D4B](../2026-12-08-shr-011d4b-annotation-compare-append-provider/story.md) | P0 | 8 | Implement compare-and-append, durable acceptance evidence, D3 reconciliation, and provider parity. |
+| 2T | [SHR-011D4C](../2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md) | P0 | 8 | Implement bounded retirement, signed retention-surface controls, and rollback-resistant restore parity. |
+| 2 | [DHS-011B0C1](../2026-12-08-dhs-011b0c1-reporting-profile-context/story.md) | P0 | 5 | Freeze controlled context, operation codes, IDs, receipts, retry, and version binding against published SHR-011D4C. |
 | 3 | [DHS-011B0C2](../2026-12-08-dhs-011b0c2-readiness-release-recovery/story.md) | P0 | 5, re-estimate after ownership | Implement and publish the stable readiness interface, cutover gating, backup/restore, release, and rollback policy. |
 | 4 | [DHS-011B0D](../2026-12-08-dhs-011b0d-annotation-conflict-workflow/story.md) | P0 | 5, re-estimate after ownership | Consume published 0C2 readiness and own protected, authorized, accessible stale-annotation review/reapply workflow. |
 | 5 | [DHS-011B](../2026-11-23-dhs-011b-report-source-integration/story.md) | P0 | 5 | Compose the published prerequisites and shared report-source stack in DHS. |
 
-0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4R/A/B are a sequential independent shared-boundary lane. D4R begins only after controlled ratification of posture B; D4A follows published D4R; D4B follows published D4A. 0C1 follows the exact 0A/0B contracts and reviewed D4B publication. 0C2 follows 0C1 and publishes the stable readiness interface; 0D follows published 0C2 and owns only the editor conflict workflow. DHS-011B follows publication of all predecessors.
+0A0 and 0B0 are external contract/approval gates. After they publish, adapter-only 0A and mapper-only 0B may run in parallel because their project/file claims do not overlap. SHR-011D4R/A/B/C are a sequential independent shared-boundary lane. D4R begins only after controlled ratification of posture B and maximum-chain feasibility evidence; D4A follows published D4R; D4B follows D4A; D4C follows D4B. 0C1 follows the exact 0A/0B contracts and reviewed D4C publication. 0C2 follows 0C1 and publishes the stable readiness interface; 0D follows published 0C2 and owns only the editor conflict workflow. DHS-011B follows publication of all predecessors.
 
 ## External decisions required before renewed triad GO
 
@@ -47,7 +48,7 @@ Use the [authority decision packet](authority-decision-packet.md) to record the 
 4. **DHS release owner:** name the accountable person and role, controlled approval/runbook artifact ID, exact compatible rollback package/artifact, and its profile/schema/history compatibility attestation. Until all are recorded, 0C2 is blocked.
 5. **Architecture:** accept D4A's bounded canonical design/state machine/virgin posture; approve exact product hook/composition/editor files, one owner for shared integration/solution files, live-service/provider fixtures, and backup/restore authority.
 6. **Annotation workflow owner and UX/Security:** approve 0D's protected-draft lifetime/disposition, authorization recheck, review/reapply interaction, exact editor ownership, accessibility behavior, and validation fixtures.
-7. **Annotation content-retention authority:** the project owner selected posture B provisionally on 2026-12-08. Name the accountable Product/Data Governance/Security approver and controlled artifact ratifying that raw content cannot outlive the sample, including backup anti-resurrection requirements. D4R and renewed review remain mandatory; the provisional direction is not a signed governance/security approval.
+7. **Annotation content-retention authority:** the project owner selected posture B provisionally on 2026-12-08. Name the accountable Product/Data Governance/Security approvers and controlled artifact selecting B-L logical deletion or B-P physical non-recoverability, completing every retention surface, accepting or replacing unkeyed commitments, and defining the external monotonic restore guard. D4R and renewed review remain mandatory; the provisional direction is not a signed governance/security approval.
 8. **Storage-capacity authority:** name the accountable release/operations/storage role and signed 0C2 runbook defining the controlled monitor, owner-set early warning/hard stop, backup headroom, RPO/RTO, write gating, expansion or complete replacement/restore, safe guidance/correlation, and re-attestation. This is a 0C2 Development-ready and DHS D4-activation gate, not a D4A/D4B publication dependency. Without an actionable runbook, DHS does not call D4, storage exhaustion is not exposed as `RetryWhenReady`, and 0C2 remains blocked.
 
 These are authority gaps; planning must not fill them with guessed names, values, or paths.
@@ -97,11 +98,11 @@ No ownership row becomes authoritative until Coordinator Architecture names exac
 - Historical import or dual read; DHS-011A selected `ForwardOnlyAtCutover` and DHS-011C is `NotRequired`.
 - Report calculation/export/printing/destination/authorization-policy changes.
 - Classifier, threshold, alarm-display, hardware, instrument, simulator, acquisition, or algorithm changes.
-- Common.Reports changes outside reviewed SHR-011D4R/A/B, or any Common.DataService domain/API change.
+- Common.Reports changes outside reviewed SHR-011D4R/A/B/C, or any Common.DataService domain/API change.
 
 ## Capacity and release
 
 - Current batch is contract closure only; Feature Engineering capacity is zero until the external decisions above close.
-- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4R/A/B are a separate sequential shared-boundary lane. 0C1 waits for D4B; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
+- After closure, at most two product engineers run 0A and 0B in parallel with one review lane. SHR-011D4R/A/B/C are a separate sequential shared-boundary lane. 0C1 waits for D4C; 0C2 publishes the readiness interface before 0D begins; DHS-011B follows both.
 - 0A stays 3 only when 0A0 owns every service/store/schema change. 0C2 stays 5 only when configuration provisioning and workflow gating remain inside the approved narrow projects; otherwise split/re-estimate before development-ready.
 - 0D stays 5 only when an accepted annotation application adapter already provides authorized load/compare-and-append outcomes. If the existing UI-to-core gRPC boundary must be extended, split the shared contract/service/client/authorization adapter from the protected Uno workflow and re-estimate both before Development-ready status.
