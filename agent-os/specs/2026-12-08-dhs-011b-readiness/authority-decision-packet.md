@@ -55,6 +55,8 @@ The project owner selected **posture B** provisionally on 2026-12-08. Current Tr
 
 No D4A binary fixtures should be generated until posture B is ratified, Product/Domain/UX/Security/Architecture select the storage lane from reviewed current-design failure evidence, SHR-011D4R publishes semantic/selected-lane authority, and the applicable successor publishes exact full-shape proof—SHR-011D4P before revised D4A for indirection, or revised D4A itself for a lower maximum. D4A's canonical manifest must then be replaced because content retirement and the selected storage lane change the canonical bytes and required vector matrix.
 
+The Product Owner's current proposal is the [lower-maximum lane with candidate `512` sent to proof](../2026-12-08-shr-011d4r-annotation-content-retirement/lane-selection-decision.md). It remains a proposal until Domain, UX/Security, and Architecture accept it; it does not publish a bound or authorize implementation.
+
 ## Other owner decisions
 
 | Gate | Accountable authority must supply | Unblocks |
