@@ -16,6 +16,7 @@ const int CandidateLimit = 512;
 const int PageSize = 500;
 const int D3FinalRows = 34;
 const int D3SeedAppendRows = 34;
+const long D3VersionBase = long.MaxValue - 64;
 const long LocalMemoryLimitBytes = 80_530_636;
 const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
@@ -966,25 +967,30 @@ async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore stor
             new StorageTransactionRequest<bool>(partition, "d3-finalize-accepted", async (inner, token) =>
         {
             IStorageTransaction tx = new CountingStorageTransaction(inner, phaseCounters);
-            StorageDocument header = await tx.GetAsync(D3Evidence, "d3-00", token) ?? throw new InvalidOperationException("pending D3 header missing");
-            StorageDocument quiescence = await tx.GetAsync(D3Evidence, "d3-33", token) ?? throw new InvalidOperationException("pending D3 quiescence missing");
-            StorageDocument lastHistoricalAttempt = await tx.GetAsync(D3Evidence, "d3-31", token) ?? throw new InvalidOperationException("historical D3 attempt missing");
-            StorageDocument currentAttempt = await tx.GetAsync(D3Evidence, "d3-32", token) ?? throw new InvalidOperationException("pending D3 attempt 32 missing");
-            Require(header.Payload.Span.SequenceEqual(D3Payload(0, "pending")), "D3 header must be pending");
-            Require(quiescence.Payload.Span.SequenceEqual(D3Payload(33, "pending")), "D3 quiescence must be pending");
-            Require(lastHistoricalAttempt.Payload.Span.SequenceEqual(D3Payload(31, "pending")), "historical D3 attempt immutable");
-            Require(currentAttempt.Payload.Span.SequenceEqual(D3Payload(32, "pending")), "current D3 attempt must be pending");
+            var pending = new StorageDocument[D3FinalRows];
+            for (int ordinal = 0; ordinal < D3FinalRows; ordinal++)
+            {
+                pending[ordinal] = await tx.GetAsync(D3Evidence, $"d3-{ordinal:D2}", token)
+                    ?? throw new InvalidOperationException($"pending D3 row {ordinal} missing");
+                Require(pending[ordinal].Payload.Span.SequenceEqual(D3Payload(ordinal, "pending")),
+                    $"pending D3 row {ordinal} must match the complete legal graph");
+            }
+            StorageDocument header = pending[0];
+            StorageDocument currentAttempt = pending[32];
+            StorageDocument quiescence = pending[33];
+            StorageDocument ledger = await tx.GetAsync(D3Ledger, "current", token) ?? throw new InvalidOperationException("D3 ledger missing");
+            StorageDocument pointer = await tx.GetAsync(D3Pointer, "state", token) ?? throw new InvalidOperationException("D3 pointer missing");
+            Require(ledger.Payload.Span.SequenceEqual(D3LedgerPayload("pending")), "D3 pending ledger must attest the complete graph");
+            Require(pointer.Payload.Span.SequenceEqual(D3PointerPayload("pending")), "D3 pending pointer must attest the complete graph");
             Require(await tx.ReplaceAsync(D3Evidence, currentAttempt with { Payload = D3Payload(32, "accepted") }, currentAttempt.Version, token), "D3 attempt 32 accepted");
             Require(await tx.ReplaceAsync(D3Evidence, header with { Payload = D3Payload(0, "accepted") }, header.Version, token), "D3 header accepted");
             Require(await tx.ReplaceAsync(D3Evidence, quiescence with { Payload = D3Payload(33, "accepted") }, quiescence.Version, token), "D3 quiescence accepted");
-            StorageDocument ledger = await tx.GetAsync(D3Ledger, "current", token) ?? throw new InvalidOperationException("D3 ledger missing");
-            StorageDocument pointer = await tx.GetAsync(D3Pointer, "state", token) ?? throw new InvalidOperationException("D3 pointer missing");
             Require(await tx.ReplaceAsync(D3Ledger, ledger with { Payload = D3LedgerPayload("accepted") }, ledger.Version, token), "D3 ledger accepted");
             Require(await tx.ReplaceAsync(D3Pointer, pointer with { Payload = D3PointerPayload("accepted") }, pointer.Version, token), "D3 pointer accepted");
             return true;
         }));
         Require(result.IsSuccess && result.Value!.Value, $"D3 finalize result {result.Category}/{result.DiagnosticCode}");
-        Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 6 && phaseCounters.Writes == 5 && phaseCounters.Deletes == 0, "D3 terminalization operation ceilings");
+        Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 36 && phaseCounters.Writes == 5 && phaseCounters.Deletes == 0, "D3 terminalization operation ceilings");
         Require(phaseCounters.LogicalBytes <= 1024 * 1024, "D3 terminalization transaction-byte ceiling");
         return true;
     }, "D3 terminalization", LocalDeadlineMilliseconds, LocalMemoryLimitBytes);
@@ -1036,23 +1042,34 @@ byte[] AppendReceiptPayload(int generation, byte[] raw, byte[] manifest)
 byte[] D3Payload(int ordinal, string state = "accepted") => ordinal switch
 {
     0 => Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, 32,
-        D3RequestFingerprint(), state == "pending" ? null : D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue),
+        D3RequestFingerprint(), state == "pending" ? null : D3AcceptanceFingerprint(), D3AttemptStartedUtc(1), D3PartitionVersion(ordinal, state)),
     < 32 => Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "proven-not-accepted",
         Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
-        D3RequestIdentity(), null, "retry-same-identity", "not-accepted-v1",
-        FixedUtc().AddTicks(ordinal), FixedUtc().AddTicks(ordinal + 100), long.MaxValue - ordinal),
+        D3RequestIdentity(), null, "retry-same-identity", "retry-exhausted-v1",
+        D3AttemptStartedUtc(ordinal), D3AttemptResolvedUtc(ordinal), D3PartitionVersion(ordinal, state)),
     32 => state == "pending"
         ? Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "pending",
             Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
-            D3RequestIdentity(), null, null, null, FixedUtc().AddTicks(ordinal), null, long.MaxValue - ordinal)
+            D3RequestIdentity(), null, null, null, D3AttemptStartedUtc(ordinal), null, D3PartitionVersion(ordinal, state))
         : Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "accepted",
             Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
             D3RequestIdentity(), D3AcceptanceFingerprint(), null, null,
-            FixedUtc().AddTicks(ordinal), FixedUtc().AddTicks(ordinal + 100), long.MaxValue - ordinal),
+            D3AttemptStartedUtc(ordinal), D3AttemptResolvedUtc(ordinal), D3PartitionVersion(ordinal, state)),
     _ => Candidate("report-source-operation-quiescence-v1", 1, D3OperationIdentity(),
         state == "pending" ? "pending" : "resolved", state == "pending" ? 1 : 0,
-        D3MutationRoot(state), Hash32(Encoding.ASCII.GetBytes("epoch-d4a-proof")), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
+        D3MutationRoot(state), Hash32(Encoding.ASCII.GetBytes("epoch-d4a-proof")), D3StateUtc(state), D3PartitionVersion(ordinal, state)),
 };
+long D3PartitionVersion(int ordinal, string state) => ordinal switch
+{
+    0 or 32 or 33 => state == "pending" ? D3VersionBase + 63 : D3VersionBase + 64,
+    >= 1 and < 32 => D3VersionBase + (ordinal * 2),
+    _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
+};
+long D3CurrentPartitionVersion(string state) => state == "virgin" ? long.MaxValue - 500 : D3PartitionVersion(0, state);
+DateTimeOffset D3AttemptStartedUtc(int ordinal) => FixedUtc().AddTicks((ordinal * 2) - 1);
+DateTimeOffset D3AttemptResolvedUtc(int ordinal) => FixedUtc().AddTicks(ordinal * 2);
+DateTimeOffset D3StateUtc(string state) => state == "virgin" ? FixedUtc() :
+    state == "pending" ? D3AttemptStartedUtc(32) : D3AttemptResolvedUtc(32);
 bool IsRetirementCase() => caseName == "retire";
 string SeedD3State() => count == 0 ? "virgin" : caseName == "append" ? "pending" : "accepted";
 IEnumerable<int> D3Ordinals(string state) => state switch
@@ -1062,16 +1079,17 @@ IEnumerable<int> D3Ordinals(string state) => state switch
     _ => Enumerable.Range(0, D3FinalRows)
 };
 IEnumerable<int> SeedD3Ordinals() => D3Ordinals(SeedD3State());
-byte[] D3PointerPayload(string? state = null) => Candidate("report-source-control-pointer-v1", 1, Machine, long.MaxValue - 500,
+byte[] D3PointerPayload(string? state = null) => Candidate("report-source-control-pointer-v1", 1, Machine,
+    D3CurrentPartitionVersion(state ?? SeedD3State()),
     Hash32(D3LedgerPayload(state)), Hash32(Encoding.ASCII.GetBytes("checkpoint-d4a-proof")),
-    D3MutationRoot(state ?? SeedD3State()), FixedUtc());
+    D3MutationRoot(state ?? SeedD3State()), D3StateUtc(state ?? SeedD3State()));
 byte[] D3LedgerPayload(string? state = null)
 {
     string effectiveState = state ?? SeedD3State();
     HashValue root = D3MutationRoot(effectiveState);
-    return Candidate("report-source-control-ledger-v1", 1, Machine, long.MaxValue - 500,
+    return Candidate("report-source-control-ledger-v1", 1, Machine, D3CurrentPartitionVersion(effectiveState),
         effectiveState == "virgin" ? 0 : effectiveState == "pending" ? D3SeedAppendRows : D3FinalRows,
-        root, ZeroChainSentinel(), Hash32(Candidate("report-source-ledger-self-v1", 1, root)), FixedUtc());
+        root, ZeroChainSentinel(), Hash32(Candidate("report-source-ledger-self-v1", 1, root)), D3StateUtc(effectiveState));
 }
 byte[] RetainedHeadPayload(int generation)
 {

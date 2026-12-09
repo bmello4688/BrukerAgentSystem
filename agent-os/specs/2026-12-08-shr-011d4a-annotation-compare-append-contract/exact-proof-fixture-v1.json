@@ -56,7 +56,7 @@
       "pending_header_bytes": 285,
       "accepted_header_bytes": 318,
       "historical_attempt_count": 31,
-      "proven_not_accepted_attempt_1_bytes": 508,
+      "proven_not_accepted_attempt_1_bytes": 511,
       "current_attempt_count": 1,
       "pending_attempt_32_bytes": 434,
       "accepted_attempt_32_bytes": 495,
@@ -129,31 +129,31 @@
       "case_name": "append",
       "count": 511,
       "documents": 1578,
-      "payload_bytes": 4653743,
+      "payload_bytes": 4653836,
       "d3_seed_state": "pending",
       "d3_seed_rows": 34,
       "external_required_frames": 0,
-      "logical_state_sha256": "4ec4119e09d0da7d2a349f6cb0267fa73d8db74ef429b76e752fcc6510df8978"
+      "logical_state_sha256": "033dc357d037f9d7c1279955df7b97a2a212d4600d6db9bbf0c89b3e4fa7c8fb"
     },
     {
       "case_name": "limit",
       "count": 512,
       "documents": 1581,
-      "payload_bytes": 4662247,
+      "payload_bytes": 4662340,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 0,
-      "logical_state_sha256": "c82e8d7446ce9c868a2cf16a791dc3df608fe9a07661b8e178d4620714563e51"
+      "logical_state_sha256": "8d47d96e809e1d9884c34b33e3cdbce7a8fe0a37f1ff8723d7e9d7a050068725"
     },
     {
       "case_name": "corrupt",
       "count": 513,
       "documents": 1584,
-      "payload_bytes": 4671314,
+      "payload_bytes": 4671407,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 0,
-      "logical_state_sha256": "6ceb269d05200457e68b3c86fa8c23a015c96c618986c6909c0a332c7e96d4c2"
+      "logical_state_sha256": "660dd1fc7e115f58c1b64152c4560b021fd41ff11588369805168d4107c7f44e"
     },
     {
       "case_name": "retire",
@@ -169,41 +169,41 @@
       "case_name": "retire",
       "count": 1,
       "documents": 50,
-      "payload_bytes": 30719,
+      "payload_bytes": 30812,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 2,
-      "logical_state_sha256": "aafbbacc340cd28ab9dfb7b465e5cf7f4691db4ade2f597b254cd9394bbec041"
+      "logical_state_sha256": "d241131a198bbc1bb7f20c0920fa8f5620c7bd6438449540dd9ca2a9d7f5aa6f"
     },
     {
       "case_name": "retire",
       "count": 2,
       "documents": 53,
-      "payload_bytes": 39786,
+      "payload_bytes": 39879,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 2,
-      "logical_state_sha256": "63476044c86219b5e7d8517c42605f5d6477ecb85c76f78f2c67a4463fab4807"
+      "logical_state_sha256": "45468e2152f450a2ef7f98ab10e4fe7fd047bfa1311a0ec328c911f195dc8de6"
     },
     {
       "case_name": "retire",
       "count": 511,
       "documents": 1580,
-      "payload_bytes": 4654889,
+      "payload_bytes": 4654982,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 2,
-      "logical_state_sha256": "297243139d2a702f64a8adec2dd8a0bfb7ba36a19757be81718e4b4898cde7de"
+      "logical_state_sha256": "7655fbcc1e1193e5b9eb667a5a2f0c5dae8c9c55a968b5a8bcb83c99d0202c29"
     },
     {
       "case_name": "retire",
       "count": 512,
       "documents": 1583,
-      "payload_bytes": 4663956,
+      "payload_bytes": 4664049,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 2,
-      "logical_state_sha256": "e8e14f65a866d2059874cf148a811f0209312c36f21fa96563c190dc6c9e3d6a"
+      "logical_state_sha256": "8f737afed8c751a00c4e6b6ff94df403ea087ba63691fe752817e62a8f3e3afb"
     }
   ]
 }
