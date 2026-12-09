@@ -52,7 +52,7 @@ The synthetic spike is decision evidence only. It used maximum-size surrogate ro
 
 1. Publish D4R semantic/selected-lane authority naming the lower-maximum lane and candidate `512`; mark D4P inactive for this lane.
 2. Revise every active `1,024/1,025` annotation-chain, manifest, query, row, byte, memory, vector, provider, retirement, and operator boundary consistently to `512/513` or a recalculated aggregate derived from it.
-   - The ordinary chain-limit interaction is a completed product-limit outcome, not corruption or availability loss: neutral guidance, no retry, no support escalation, no new identity, and no claim that the cap can be raised.
+   - The ordinary chain-limit interaction is a completed product-limit outcome, not corruption or availability loss: neutral guidance, no retry, no new identity, and no claim that the cap can be raised. The accepted controlled diagnostic boundary may expose only neutral `ContactSupport` plus an opaque correlation; it must not imply that support can raise or bypass the cap.
 3. Revised D4A runs exact canonical full-shape `511/512/513` provider proof. No binary vectors or provider handoff occur until it passes.
 4. If proof passes, publish immutable D4A binaries/vectors and independently review them before D4B begins.
 5. D4B and D4C implement only against the exact published D4A/D4V authorities; downstream product stories repin only after D4C publication.
