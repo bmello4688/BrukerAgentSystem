@@ -5,7 +5,9 @@
   "cold_snapshot_id": "UNASSIGNED",
   "cold_snapshot_sha256": "UNASSIGNED",
   "cold_boot_counter_min": "UNASSIGNED",
-  "cold_attachment_rule": "SHA-256 of the closed LiteDB file or the reviewed Mongo seeded-volume manifest before guest attachment",
-  "cold_first_open_rule": "CreateNew durable marker before the immutable measured worker is launched; any existing marker is a failure",
+  "cold_attachment_rule": "Snapshot authority hashes the closed LiteDB file or reviewed Mongo seeded-volume manifest outside the cold guest; the runner receives only the reviewed SHA-256 and byte length and never reads the attachment before handoff",
+  "cold_database_binding_rule": "LiteDB AttachmentPath must equal measured DbPath exactly; Mongo proof binds the reviewed seeded-volume attachment to the exact database identity hash",
+  "cold_first_open_rule": "Runner creates and durably flushes a CreateNew first-open marker, writes the bound proof, then directly launches and waits for the immutable measured worker without exiting; any existing marker or handoff mismatch fails",
+  "retirement_d4v_rule": "Cache proof binds the exact externally durable predecessor-plus-Required log hash used by the measured retirement worker",
   "state": "Normative execution blocked until the controlled cold-VM fields are assigned and independently reviewed"
 }

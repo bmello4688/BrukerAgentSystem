@@ -8,10 +8,13 @@ param(
     [Parameter(Mandatory)] [string] $AttachmentPath,
     [Parameter(Mandatory)] [string] $ConfigPath,
     [Parameter(Mandatory)] [string] $OutputProof,
+    [Parameter(Mandatory)] [string] $HarnessDll,
     [string] $LogicalStateSha256,
-    [string] $HarnessDll,
     [string] $DbPath,
     [string] $Database,
+    [string] $D4vLog,
+    [string] $ReviewedAttachmentSha256,
+    [long] $ReviewedAttachmentLength,
     [ValidateRange(1,65535)] [int] $MongoLocalPort = 27017,
     [string] $SnapshotId = 'warm-not-applicable',
     [string] $SnapshotSha256 = ('0' * 64),
@@ -36,8 +39,22 @@ function Get-BytesSha256([byte[]] $Bytes) {
 
 Assert-Sha256 'SnapshotSha256' $SnapshotSha256
 $attachmentFullPath = [System.IO.Path]::GetFullPath($AttachmentPath)
-if (-not [System.IO.File]::Exists($attachmentFullPath)) { throw 'AttachmentPath must be a reviewed closed file or seeded-volume manifest.' }
-$AttachmentSha256 = (Get-FileHash -LiteralPath $attachmentFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$harnessFullPath = [System.IO.Path]::GetFullPath($HarnessDll)
+if (-not [System.IO.File]::Exists($harnessFullPath)) { throw 'HarnessDll must identify the reviewed harness assembly.' }
+$AttachmentSha256 = $null
+$AttachmentLength = 0L
+if ($CachePosture -eq 'warm') {
+    if (-not [System.IO.File]::Exists($attachmentFullPath)) { throw 'AttachmentPath must identify the closed warm attachment.' }
+    $attachmentInfo = Get-Item -LiteralPath $attachmentFullPath
+    $AttachmentLength = [long]$attachmentInfo.Length
+    $AttachmentSha256 = (Get-FileHash -LiteralPath $attachmentFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+else {
+    Assert-Sha256 'ReviewedAttachmentSha256' $ReviewedAttachmentSha256
+    if ($ReviewedAttachmentLength -le 0) { throw 'Cold posture requires a positive externally reviewed attachment length.' }
+    $AttachmentSha256 = $ReviewedAttachmentSha256.ToLowerInvariant()
+    $AttachmentLength = $ReviewedAttachmentLength
+}
 $configFullPath = [System.IO.Path]::GetFullPath($ConfigPath)
 if (-not [System.IO.File]::Exists($configFullPath)) { throw 'ConfigPath must identify the reviewed cache configuration.' }
 $configSha256 = (Get-FileHash -LiteralPath $configFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -46,8 +63,7 @@ $config = Get-Content -LiteralPath $configFullPath -Raw | ConvertFrom-Json
 if ($config.contract -ne 'd4a-cache-config-v1') { throw 'Cache configuration contract mismatch.' }
 
 if ($CachePosture -eq 'warm') {
-    if ([string]::IsNullOrWhiteSpace($HarnessDll) -or -not [System.IO.File]::Exists([System.IO.Path]::GetFullPath($HarnessDll))) { throw 'Warm posture requires HarnessDll.' }
-    $prepareArguments = @([System.IO.Path]::GetFullPath($HarnessDll), '--mode=prepare', "--case=$CaseName", "--count=$Count", "--repetition=$Repetition")
+    $prepareArguments = @($harnessFullPath, '--mode=prepare', "--case=$CaseName", "--count=$Count", "--repetition=$Repetition")
     if ($Provider -eq 'litedb') {
         if ([string]::IsNullOrWhiteSpace($DbPath)) { throw 'Warm LiteDB posture requires DbPath.' }
         $prepareArguments += "--db-path=$([System.IO.Path]::GetFullPath($DbPath))"
@@ -65,6 +81,22 @@ if ($CachePosture -eq 'warm') {
 }
 if ([string]::IsNullOrWhiteSpace($LogicalStateSha256)) { throw 'Cold posture requires the reviewed setup logical-state SHA-256.' }
 Assert-Sha256 'LogicalStateSha256' $LogicalStateSha256
+
+if ($Provider -eq 'litedb') {
+    if ([string]::IsNullOrWhiteSpace($DbPath)) { throw 'LiteDB posture requires DbPath.' }
+    $databaseIdentity = "litedb:$([System.IO.Path]::GetFullPath($DbPath))"
+    if ($CachePosture -eq 'cold-controlled-vm-snapshot' -and [System.IO.Path]::GetFullPath($DbPath) -ne $attachmentFullPath) { throw 'Cold LiteDB attachment and measured DbPath must be identical.' }
+}
+else {
+    if ([string]::IsNullOrWhiteSpace($Database)) { throw 'Mongo posture requires Database.' }
+    $databaseIdentity = "mongodb:$Database"
+}
+$DatabaseIdentitySha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes($databaseIdentity))
+$D4vLogSha256 = ('0' * 64)
+if ($CaseName -eq 'retire') {
+    if ([string]::IsNullOrWhiteSpace($D4vLog) -or -not [System.IO.File]::Exists([System.IO.Path]::GetFullPath($D4vLog))) { throw 'Retirement posture requires the durable Required log.' }
+    $D4vLogSha256 = (Get-FileHash -LiteralPath ([System.IO.Path]::GetFullPath($D4vLog)) -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 
 if ($CachePosture -eq 'cold-controlled-vm-snapshot') {
     if ([string]::IsNullOrWhiteSpace($FirstOpenMarker)) { throw 'Cold posture requires FirstOpenMarker.' }
@@ -101,6 +133,9 @@ $proof = [ordered]@{
     repetition = $Repetition
     logical_state_sha256 = $LogicalStateSha256.ToLowerInvariant()
     attachment_sha256 = $AttachmentSha256.ToLowerInvariant()
+    attachment_length = $AttachmentLength
+    database_identity_sha256 = $DatabaseIdentitySha256
+    d4v_log_sha256 = $D4vLogSha256
     snapshot_id = $SnapshotId
     snapshot_sha256 = $SnapshotSha256.ToLowerInvariant()
     boot_counter = $BootCounter
@@ -113,4 +148,15 @@ $outputFullPath = [System.IO.Path]::GetFullPath($OutputProof)
 [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($outputFullPath)) | Out-Null
 [System.IO.File]::WriteAllText($outputFullPath, $json, [System.Text.UTF8Encoding]::new($false))
 $proofSha256 = (Get-FileHash -LiteralPath $outputFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
-[pscustomobject]@{ proof_sha256 = $proofSha256; cache_posture = $CachePosture; provider = $Provider; case_name = $CaseName; count = $Count; repetition = $Repetition } | ConvertTo-Json -Compress
+
+# The reviewed runner owns the prepare/proof/measure handoff and does not exit between them.
+$measureArguments = @($harnessFullPath, '--mode=measure', "--case=$CaseName", "--count=$Count", "--repetition=$Repetition", "--cache-posture=$CachePosture", "--cache-proof-sha256=$proofSha256", "--cache-proof-file=$outputFullPath")
+if ($Provider -eq 'litedb') { $measureArguments += "--db-path=$([System.IO.Path]::GetFullPath($DbPath))" }
+else {
+    $measureArguments += "--database=$Database"
+    $measureArguments += "--mongo=mongodb://127.0.0.1:$MongoLocalPort/?replicaSet=rs0&directConnection=true"
+}
+if ($CaseName -eq 'retire') { $measureArguments += "--d4v-log=$([System.IO.Path]::GetFullPath($D4vLog))" }
+$measurementOutput = & dotnet @measureArguments
+if ($LASTEXITCODE -ne 0) { throw "Measured worker failed with exit code $LASTEXITCODE." }
+$measurementOutput
