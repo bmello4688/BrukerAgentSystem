@@ -15,6 +15,13 @@ using Reports.Fdrs.Contracts;
 const int CandidateLimit = 512;
 const int PageSize = 500;
 const int D3Rows = 34;
+const long LocalMemoryLimitBytes = 80_530_636;
+const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
+const double LocalDeadlineMilliseconds = 24_000;
+const long PhaseMemoryLimitBytes = 8L * 1024 * 1024;
+const double PhaseDeadlineMilliseconds = 4_000;
+const string CacheRunnerSha256 = "1e5708deb9c1320d9f43624250b7bc253580c7575c18e3b23ea46d7180950c28";
+const string CacheConfigSha256 = "88ddc775bff4b2ee31cc3b2215af895d3482a79ade5cb4e72bcac0480e2e9cd3";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -40,11 +47,15 @@ string caseName = Value("--case=") ?? "retire";
 string mode = Value("--mode=") ?? "combined";
 string cachePosture = Value("--cache-posture=") ?? "exploratory";
 string? cacheProof = Value("--cache-proof-sha256=");
+string? cacheProofFile = Value("--cache-proof-file=");
+string? d4vLog = Value("--d4v-log=");
 int count = int.Parse(Value("--count=") ?? "512", System.Globalization.CultureInfo.InvariantCulture);
 int repetition = int.Parse(Value("--repetition=") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
 int sampleMilliseconds = int.Parse(Value("--sample-ms=") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
 string provider = mongoConnection is null ? "litedb" : "mongodb";
 var partition = new StoragePartitionKey("provider-scope-d4a-exact-proof");
+var generationCache = new Dictionary<int, GenerationFixture>();
+var allRows = new StorageQuery([], [new("$id")], CandidateLimit + 2);
 
 StorageCollectionDefinition[] schema =
 [
@@ -83,8 +94,11 @@ string? suppliedPath = Value("--db-path=");
 string? suppliedDatabase = Value("--database=");
 string path = suppliedPath ?? Path.Combine(Path.GetTempPath(), $"d4a-exact-{count}-{repetition}-{Guid.NewGuid():N}.db");
 string database = suppliedDatabase ?? $"d4a_exact_{count}_{repetition}_{Guid.NewGuid():N}";
+string d4vPath = d4vLog ?? Path.Combine(Path.GetTempPath(), $"d4a-exact-d4v-{count}-{repetition}-{Guid.NewGuid():N}.log");
 MongoCommandCounters mongoCommands = new();
 MongoClient? client = mongoConnection is null ? null : new MongoClient(MongoSettings(mongoConnection, mongoCommands));
+string? expectedInitialStateSha256 = null;
+string immutableSeedRootSha256 = ExpectedSeedLogicalSha256(count);
 
 try
 {
@@ -94,20 +108,35 @@ try
     if (mode is "setup" or "combined")
     {
         FixtureTotals setupTotals = await SeedAsync(store, count);
+        StateEvidence setupEvidence = await InspectSeedStateAsync(store, count);
+        expectedInitialStateSha256 = setupEvidence.LogicalStateSha256;
+        InitializeD4vLog(d4vPath, setupEvidence.RequiredPayload, setupEvidence.MirrorPayload);
         if (mode == "setup")
         {
-            Console.WriteLine(JsonSerializer.Serialize(new { provider, case_name = caseName, count, repetition, mode, seeded_documents = setupTotals.Documents, seeded_payload_bytes = setupTotals.PayloadBytes }));
+            Console.WriteLine(JsonSerializer.Serialize(new { provider, case_name = caseName, count, repetition, mode, seeded_documents = setupTotals.Documents, seeded_payload_bytes = setupTotals.PayloadBytes, logical_state_sha256 = setupEvidence.LogicalStateSha256, expected_logical_state_sha256 = immutableSeedRootSha256, d4v_predecessor_sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(d4vPath))).ToLowerInvariant() }));
             return;
         }
+    }
+    else if (mode == "prepare")
+    {
+        StateEvidence prepared = await InspectSeedStateAsync(store, count);
+        Console.WriteLine(JsonSerializer.Serialize(new { provider, case_name = caseName, count, repetition, mode, logical_state_sha256 = prepared.LogicalStateSha256 }));
+        return;
     }
     else if (mode != "measure") throw new InvalidOperationException($"unknown mode {mode}");
     if (mode == "measure")
     {
         Require(cachePosture is "warm" or "cold-controlled-vm-snapshot", $"cache posture {cachePosture}");
         Require(cacheProof is { Length: 64 } && cacheProof.All(Uri.IsHexDigit), "cache proof SHA-256");
+        Require(cacheProofFile is not null && File.Exists(cacheProofFile), "cache proof file");
+        byte[] proofBytes = File.ReadAllBytes(cacheProofFile!);
+        Require(Convert.ToHexString(SHA256.HashData(proofBytes)).Equals(cacheProof, StringComparison.OrdinalIgnoreCase), "cache proof file hash");
+        expectedInitialStateSha256 = ValidateCacheProof(proofBytes, cachePosture, provider, caseName, count, repetition).LogicalStateSha256;
+        Require(d4vLog is not null && File.Exists(d4vPath), "D4V predecessor log");
     }
 
     FixtureTotals totals = ExpectedFixtureTotals(count);
+    FileEvidence? liteBefore = client is null ? ReadFileEvidence(path) : null;
 
     ForceCompactGc();
     Process process = Process.GetCurrentProcess();
@@ -116,11 +145,21 @@ try
     long baselinePrivate = process.PrivateMemorySize64;
     long baselineWorking = process.WorkingSet64;
     long allocatedBefore = GC.GetTotalAllocatedBytes(false);
+    var nativeLedger = new NativeOwnershipLedger();
     long peakManaged = baselineManaged;
     long peakPrivate = baselinePrivate;
     long peakWorking = baselineWorking;
     using var sampleCts = new CancellationTokenSource();
-    Task sampler = Task.Run(async () =>
+    Task managedSampler = Task.Run(() =>
+    {
+        Thread.CurrentThread.Priority = ThreadPriority.Highest;
+        while (!sampleCts.IsCancellationRequested)
+        {
+            UpdatePeak(ref peakManaged, GC.GetTotalMemory(false));
+            Thread.SpinWait(32);
+        }
+    });
+    Task osSampler = Task.Run(async () =>
     {
         try
         {
@@ -128,9 +167,8 @@ try
             {
                 sampleCts.Token.ThrowIfCancellationRequested();
                 process.Refresh();
-                peakManaged = Math.Max(peakManaged, GC.GetTotalMemory(false));
-                peakPrivate = Math.Max(peakPrivate, process.PrivateMemorySize64);
-                peakWorking = Math.Max(peakWorking, process.WorkingSet64);
+                UpdatePeak(ref peakPrivate, process.PrivateMemorySize64);
+                UpdatePeak(ref peakWorking, process.WorkingSet64);
                 await Task.Delay(sampleMilliseconds, sampleCts.Token);
             }
         }
@@ -139,6 +177,10 @@ try
 
     Counters counters = new();
     ProviderCounters providerCounters = new();
+    byte[]? committedRequired = null;
+    byte[]? committedEvidence = null;
+    byte[]? committedReceipt = null;
+    byte[]? committedMirror = null;
     mongoCommands.ResetAndEnable();
     var timer = Stopwatch.StartNew();
     StorageResult<StorageCommit<int>> result = await store.ExecuteAsync(
@@ -150,10 +192,20 @@ try
             StorageDocument fence = await Get(tx, TargetFence, Target, counters, token);
             StorageDocument sample = await Get(tx, Samples, Target, counters, token);
             StorageDocument head = await Get(tx, Heads, Target, counters, token);
-            StorageDocument required = await Get(tx, RequiredIntents, Target, counters, token);
-            StorageDocument mirror = await Get(tx, Mirrors, "provider", counters, token);
+            StorageDocument? required = caseName == "append" ? null : await Get(tx, RequiredIntents, Target, counters, token);
+            StorageDocument? mirror = caseName == "append" ? null : await Get(tx, Mirrors, "provider", counters, token);
+            Require(boundary.Payload.Span.SequenceEqual(BoundaryPayload()), "canonical boundary");
+            Require(state.Payload.Span.SequenceEqual(ProviderStatePayload()), "canonical provider state");
+            Require(fence.Payload.Span.SequenceEqual(AvailableFencePayload(count)), "canonical available fence");
+            Require(sample.Payload.Span.SequenceEqual(RetainedSamplePayload()), "canonical retained sample");
+            Require(head.Payload.Span.SequenceEqual(RetainedHeadPayload(count)), "canonical retained head");
+            if (required is not null) Require(required.Payload.Span.SequenceEqual(RequiredIntentPayload(count)), "canonical Required intent");
+            if (mirror is not null) Require(mirror.Payload.Span.SequenceEqual(MirrorPredecessorPayload()), "canonical predecessor mirror");
             for (int ordinal = 0; ordinal < 4; ordinal++)
-                _ = await Get(tx, ProviderSlots, $"slot/{ordinal}", counters, token);
+            {
+                StorageDocument slot = await Get(tx, ProviderSlots, $"slot/{ordinal}", counters, token);
+                Require(slot.Payload.Span.SequenceEqual(ProviderSlotPayload(ordinal, ordinal == 3 && HasBoundSlot(), count)), $"canonical slot {ordinal}");
+            }
 
             if (caseName == "limit")
             {
@@ -173,9 +225,22 @@ try
             List<StorageDocument> raw = await QueryGeneration(tx, RawRecords, CandidateLimit, counters, token);
             List<StorageDocument> receipts = await QueryGeneration(tx, AppendReceipts, CandidateLimit, counters, token);
             List<StorageDocument> d3 = await QueryOrdinal(tx, D3Evidence, D3Rows, counters, token);
-            _ = await Get(tx, D3Pointer, "state", counters, token);
-            _ = await Get(tx, D3Ledger, "current", counters, token);
+            StorageDocument pointer = await Get(tx, D3Pointer, "state", counters, token);
+            StorageDocument ledger = await Get(tx, D3Ledger, "current", counters, token);
             Require(raw.Count == count && receipts.Count == count && manifests.Count == count && d3.Count == D3Rows, "fixture cardinality");
+            Require(pointer.Payload.Span.SequenceEqual(D3PointerPayload()), "canonical D3 pointer");
+            Require(ledger.Payload.Span.SequenceEqual(D3LedgerPayload()), "canonical D3 ledger");
+            for (int ordinal = 0; ordinal < d3.Count; ordinal++)
+            {
+                string expectedState = SeedD3State();
+                Require(d3[ordinal].Payload.Span.SequenceEqual(D3Payload(ordinal, expectedState)), $"canonical D3 row {ordinal}");
+            }
+            for (int generation = 1; generation <= count; generation++)
+            {
+                Require(manifests[generation - 1].Payload.Span.SequenceEqual(ManifestPayload(generation)), $"canonical manifest {generation}");
+                Require(raw[generation - 1].Payload.Span.SequenceEqual(RawRecordPayload(generation)), $"canonical raw {generation}");
+                Require(receipts[generation - 1].Payload.Span.SequenceEqual(Generation(generation).Receipt), $"canonical receipt {generation}");
+            }
 
             if (caseName == "append")
             {
@@ -192,9 +257,14 @@ try
 
             using IncrementalHash root = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             Hash(root, boundary.Payload.Span); Hash(root, state.Payload.Span); Hash(root, fence.Payload.Span);
-            Hash(root, sample.Payload.Span); Hash(root, head.Payload.Span); Hash(root, required.Payload.Span); Hash(root, mirror.Payload.Span);
+            Require(required is not null && mirror is not null, "retirement Required/mirror");
+            Hash(root, sample.Payload.Span); Hash(root, head.Payload.Span); Hash(root, required!.Payload.Span); Hash(root, mirror!.Payload.Span);
             for (int i = 0; i < count; i++)
             {
+                int generation = i + 1;
+                Require(manifests[i].Payload.Span.SequenceEqual(ManifestPayload(generation)), $"canonical manifest {generation}");
+                Require(raw[i].Payload.Span.SequenceEqual(RawRecordPayload(generation)), $"canonical raw {generation}");
+                Require(receipts[i].Payload.Span.SequenceEqual(AppendReceiptPayload(generation, RawRecordPayload(generation), ManifestPayload(generation))), $"canonical receipt {generation}");
                 Hash(root, manifests[i].Payload.Span);
                 FdrsReadResult decoded = FdrsJsonCodec.Deserialize(raw[i].Payload.Span);
                 Require(decoded.Record?.Payload is EventAnnotationAddedPayload, "raw record decode");
@@ -210,13 +280,13 @@ try
                 counters.Deletes++;
             }
 
-            byte[] evidencePayload = RetirementEvidencePayload(count, recordSetRoot);
+            byte[] evidencePayload = RetirementEvidencePayload(count, recordSetRoot, head.Payload.Span);
             byte[] evictedHead = EvictedHeadPayload(count, head.Payload.Span);
             byte[] samplePayload = Candidate("fdrs-sample-evicted-v1", 1, Target, Machine, count, FixedUtc(), Hash32(sample.Payload.Span), Hash32(evidencePayload));
             byte[] sampleReceipt = Candidate("fdrs-sample-eviction-receipt-v1", 1, Target, Hash32(samplePayload), FixedUtc());
             byte[] retirementReceipt = RetirementReceiptPayload(count, Hash32(evidencePayload), Hash32(evictedHead), Hash32(sampleReceipt));
-            byte[] statePayload = Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_854_000_000L, FixedUtc(), Hash32(state.Payload.Span));
-            byte[] fencePayload = Candidate("fdrs-annotation-target-fence-v1", 1, Target, "retired", Hash32(retirementReceipt), FixedUtc());
+            byte[] statePayload = Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_854_000_000L, FixedUtc(), Hash32(state.Payload.Span), Hash32(retirementReceipt));
+            byte[] fencePayload = Candidate("fdrs-annotation-target-fence-v1", 1, Target, "retired", RetirementIntentId(count), Hash32(required.Payload.Span), Hash32(retirementReceipt), FixedUtc());
 
             await tx.InsertAsync(RetirementEvidence, StorageDocument.Create(Target, evidencePayload), token); counters.Writes++;
             Require(await tx.ReplaceAsync(Heads, head with { Payload = evictedHead }, head.Version, token), "replace head"); counters.Writes++;
@@ -225,12 +295,20 @@ try
             await tx.InsertAsync(RetirementReceipts, StorageDocument.Create(Target, retirementReceipt), token); counters.Writes++;
             Require(await tx.ReplaceAsync(ProviderState, state with { Payload = statePayload }, state.Version, token), "replace state"); counters.Writes++;
             Require(await tx.ReplaceAsync(TargetFence, fence with { Payload = fencePayload }, fence.Version, token), "replace fence"); counters.Writes++;
+            committedRequired = required.Payload.ToArray();
+            committedEvidence = evidencePayload;
+            committedReceipt = retirementReceipt;
+            committedMirror = mirror.Payload.ToArray();
             return count;
         }));
     timer.Stop();
     mongoCommands.Disable();
     sampleCts.Cancel();
-    await sampler;
+    await Task.WhenAll(managedSampler, osSampler);
+
+    if (caseName is "append" or "retire") Require(result.IsSuccess, $"local result {result.Category}/{result.DiagnosticCode}");
+    if (caseName == "limit") Require(!result.IsSuccess && result.Category == StorageResultCategory.Unavailable && result.DiagnosticCode == "annotation-chain-limit-v1", $"limit result {result.Category}/{result.DiagnosticCode}");
+    if (caseName == "corrupt") Require(!result.IsSuccess && result.Category == StorageResultCategory.Corruption && result.DiagnosticCode == "annotation-chain-integrity-v1", $"integrity result {result.Category}/{result.DiagnosticCode}");
 
     long allocated = GC.GetTotalAllocatedBytes(false) - allocatedBefore;
     long managedDelta = Math.Max(0, peakManaged - baselineManaged);
@@ -240,50 +318,78 @@ try
     long jobCommitDelta = Math.Max(0, peakJobCommit - baselinePrivate);
     process.Refresh();
     long peakWorkingHighWaterDelta = Math.Max(0, process.PeakWorkingSet64 - baselineWorking);
-    long authoritative = Math.Max(Math.Max(jobCommitDelta, peakWorkingHighWaterDelta), managedDelta);
+    long authoritative = Math.Max(Math.Max(Math.Max(jobCommitDelta, peakWorkingHighWaterDelta), managedDelta), nativeLedger.PeakBytes);
     PhaseResult coveredPhase = new(0, 0, true);
     PhaseResult mirrorPhase = new(0, 0, true);
     PhaseResult d3Phase = new(0, 0, true);
     if (caseName == "retire" && result.IsSuccess)
     {
-        CoveredResult covered = await FinalizeCoveredAsync(count);
+        Require(committedRequired is not null && committedEvidence is not null && committedReceipt is not null && committedMirror is not null, "retirement commit artifacts");
+        CoveredResult covered = await FinalizeCoveredAsync(count, d4vPath, committedRequired!, committedEvidence!, committedReceipt!, committedMirror!);
         coveredPhase = covered.Phase;
-        mirrorPhase = await FinalizeMirrorAsync(store, count, covered.Payload);
+        mirrorPhase = await FinalizeMirrorAsync(store, count, d4vPath, covered.Payload);
     }
     else if (caseName == "append" && result.IsSuccess)
         d3Phase = await FinalizeD3AcceptedAsync(store);
     FinalState finalState = await InspectAsync(store, count);
+    FileEvidence? liteAfter = client is null ? ReadFileEvidence(path) : null;
     if (caseName == "retire")
     {
         Require(result.IsSuccess && result.Value!.Value == count, $"commit result {result.Category}/{result.DiagnosticCode}");
-        Require(finalState == new FinalState(0, true, true, true, true), "committed final state");
+        Require(finalState.RawRows == 0 && finalState.Evidence && finalState.RetirementReceipt && finalState.SampleReceipt && finalState.MirrorTransition, "committed final state");
     }
     else if (caseName == "append")
     {
         Require(result.IsSuccess && result.Value!.Value == CandidateLimit, $"append result {result.Category}/{result.DiagnosticCode}");
-        Require(finalState == new FinalState(CandidateLimit, false, false, false, false), "append final state");
+        Require(finalState.RawRows == CandidateLimit && !finalState.Evidence && !finalState.RetirementReceipt && !finalState.SampleReceipt && !finalState.MirrorTransition, "append final state");
     }
     else if (caseName == "limit")
     {
         Require(!result.IsSuccess && result.DiagnosticCode == "annotation-chain-limit-v1", $"limit result {result.Category}/{result.DiagnosticCode}");
-        Require(finalState == new FinalState(CandidateLimit, false, false, false, false), "limit final state");
+        Require(finalState.RawRows == CandidateLimit && !finalState.Evidence, "limit final state");
         Require(counters.Writes == 0 && counters.Deletes == 0, "limit mutation counters");
     }
     else if (caseName == "corrupt")
     {
         Require(!result.IsSuccess && result.Category == StorageResultCategory.Corruption, $"integrity result {result.Category}/{result.DiagnosticCode}");
-        Require(finalState == new FinalState(CandidateLimit + 1, false, false, false, false), "corrupt final state");
+        Require(finalState.RawRows == CandidateLimit + 1 && !finalState.Evidence, "corrupt final state");
         Require(counters.Writes == 0 && counters.Deletes == 0, "limit mutation counters");
     }
     else throw new InvalidOperationException($"unknown case {caseName}");
     Require(counters.Queries == providerCounters.Queries && counters.PointReads == providerCounters.PointReads &&
         counters.Writes == providerCounters.Writes && counters.Deletes == providerCounters.Deletes,
         "provider wrapper/manual counter disagreement");
+    Require(authoritative <= LocalMemoryLimitBytes, $"local authoritative memory {authoritative}");
+    Require(timer.Elapsed.TotalMilliseconds <= LocalDeadlineMilliseconds, $"local deadline {timer.Elapsed.TotalMilliseconds:F3}ms");
+    Require(allocated <= LocalAllocationLimitBytes, $"local cumulative allocation {allocated}");
+    (int maxQueries, int maxReads, int expectedWrites, int expectedDeletes, long maxTransactionBytes) = caseName switch
+    {
+        "append" => (7, 11, 4, 0, 16L * 1024 * 1024),
+        "limit" => (0, 11, 0, 0, 1L * 1024 * 1024),
+        "corrupt" => (2, 11, 0, 0, 8L * 1024 * 1024),
+        "retire" => (7, 13, 7, count, 16L * 1024 * 1024),
+        _ => throw new InvalidOperationException($"unknown case {caseName}"),
+    };
+    Require(counters.Queries <= maxQueries && counters.PointReads <= maxReads, "query/read ceilings");
+    Require(counters.Writes == expectedWrites && counters.Deletes == expectedDeletes, "write/delete ceilings");
+    Require(providerCounters.LogicalBytes <= maxTransactionBytes, "provider transaction-byte ceiling");
+    Require(nativeLedger.CurrentBytes == 0, "native ownership ledger leak");
+    if (provider == "mongodb") mongoCommands.ValidateNoHiddenRetry();
+
+    string productCategory = caseName switch
+    {
+        "limit" => "LimitExceeded",
+        "corrupt" => "DataIntegrityBlocked",
+        _ => "Success",
+    };
+    string retryDisposition = caseName is "limit" or "corrupt" ? "DoNotRetry" : "None";
 
     var output = new
     {
-        provider, case_name = caseName, count, repetition, cache_posture = cachePosture,
+        provider, case_name = caseName, count, repetition, mode, normative = mode == "measure", cache_posture = cachePosture,
+        harness_assembly_sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(System.Reflection.Assembly.GetExecutingAssembly().Location))).ToLowerInvariant(),
         category = result.Category.ToString(), diagnostic = result.DiagnosticCode,
+        product_category = productCategory, retry_disposition = retryDisposition,
         elapsed_ms = Math.Round(timer.Elapsed.TotalMilliseconds, 3),
         authoritative_memory_bytes = authoritative,
         peak_managed_delta_bytes = managedDelta,
@@ -293,10 +399,13 @@ try
         job_commit_delta_bytes = jobCommitDelta,
         peak_working_highwater_delta_bytes = peakWorkingHighWaterDelta,
         allocated_bytes = allocated,
+        native_owned_peak_bytes = nativeLedger.PeakBytes,
+        native_owned_final_bytes = nativeLedger.CurrentBytes,
         counters.Queries, counters.PointReads, counters.Writes, counters.Deletes,
         provider_transaction_bytes = providerCounters.LogicalBytes,
         mongo_command_count = mongoCommands.Count,
         mongo_command_bytes = mongoCommands.Bytes,
+        mongo_command_classes = mongoCommands.Classification,
         seeded_payload_bytes = totals.PayloadBytes,
         seeded_documents = totals.Documents,
         final_raw_rows = finalState.RawRows,
@@ -304,6 +413,11 @@ try
         final_retirement_receipt = finalState.RetirementReceipt,
         final_sample_receipt = finalState.SampleReceipt,
         final_mirror_transition = finalState.MirrorTransition,
+        final_logical_state_sha256 = finalState.LogicalStateSha256,
+        lite_file_before_length = liteBefore?.Length,
+        lite_file_before_sha256 = liteBefore?.Sha256,
+        lite_file_after_length = liteAfter?.Length,
+        lite_file_after_sha256 = liteAfter?.Sha256,
         covered_elapsed_ms = coveredPhase.ElapsedMilliseconds,
         covered_memory_bytes = coveredPhase.MemoryBytes,
         covered_verified = coveredPhase.Verified,
@@ -313,7 +427,7 @@ try
         d3_elapsed_ms = d3Phase.ElapsedMilliseconds,
         d3_memory_bytes = d3Phase.MemoryBytes,
         d3_verified = d3Phase.Verified,
-        protocol_candidate = "unpublished-successor",
+        protocol_candidate = mode == "measure" ? "unpublished-successor" : "exploratory-non-normative",
     };
     Console.WriteLine(JsonSerializer.Serialize(output));
 }
@@ -321,9 +435,36 @@ finally
 {
     if (mode == "combined" && suppliedDatabase is null && client is not null) await client.DropDatabaseAsync(database);
     if (mode == "combined" && suppliedPath is null && File.Exists(path)) File.Delete(path);
+    if (mode == "combined" && d4vLog is null && File.Exists(d4vPath)) File.Delete(d4vPath);
 }
 
 string? Value(string prefix) => args.SingleOrDefault(x => x.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..];
+
+CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvider, string expectedCase, int expectedCount, int expectedRepetition)
+{
+    using JsonDocument document = JsonDocument.Parse(bytes);
+    JsonElement root = document.RootElement;
+    string Read(string name) => root.GetProperty(name).GetString() ?? throw new InvalidOperationException($"cache proof {name}");
+    int ReadInt(string name) => root.GetProperty(name).GetInt32();
+    Require(Read("contract") == "d4a-cache-proof-v1", "cache proof contract");
+    Require(Read("cache_posture") == posture && Read("provider") == expectedProvider && Read("case_name") == expectedCase, "cache proof identity");
+    Require(ReadInt("count") == expectedCount && ReadInt("repetition") == expectedRepetition, "cache proof run coordinates");
+    string logical = Read("logical_state_sha256"); Require(IsSha256(logical), "cache proof logical state");
+    string attachment = Read("attachment_sha256"); Require(IsSha256(attachment), "cache proof attachment");
+    string firstOpen = Read("first_open_proof_sha256"); Require(IsSha256(firstOpen), "cache proof first-open");
+    Require(IsSha256(Read("config_sha256")), "cache proof config hash");
+    Require(Read("config_sha256").Equals(CacheConfigSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed config hash");
+    Require(Read("runner_sha256").Equals(CacheRunnerSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed runner hash");
+    if (posture == "cold-controlled-vm-snapshot")
+    {
+        Require(Read("snapshot_id").Length is > 0 and <= 128, "cache proof snapshot ID");
+        Require(IsSha256(Read("snapshot_sha256")), "cache proof snapshot hash");
+        Require(ReadInt("boot_counter") > 0, "cache proof boot counter");
+    }
+    else Require(Read("snapshot_id") == "warm-not-applicable" && Read("snapshot_sha256") == new string('0', 64), "warm snapshot sentinels");
+    return new CacheProof(logical.ToLowerInvariant());
+}
+bool IsSha256(string value) => value.Length == 64 && value.All(Uri.IsHexDigit);
 
 ITransactionalDocumentStore CreateStore(string litePath, string mongoDatabase) => client is null
     ? new LiteDbTransactionalDocumentStore($"Filename={litePath};Connection=shared")
@@ -332,7 +473,12 @@ ITransactionalDocumentStore CreateStore(string litePath, string mongoDatabase) =
 MongoClientSettings MongoSettings(string connectionString, MongoCommandCounters counters)
 {
     MongoClientSettings settings = MongoClientSettings.FromConnectionString(connectionString);
-    settings.ClusterConfigurator = builder => builder.Subscribe<CommandStartedEvent>(counters.Observe);
+    settings.ClusterConfigurator = builder =>
+    {
+        builder.Subscribe<CommandStartedEvent>(counters.Observe);
+        builder.Subscribe<CommandSucceededEvent>(counters.Observe);
+        builder.Subscribe<CommandFailedEvent>(counters.Observe);
+    };
     return settings;
 }
 
@@ -346,14 +492,14 @@ async Task<FixtureTotals> SeedAsync(ITransactionalDocumentStore store, int rows)
         {
             await tx.InsertAsync(collection, document, token); bytes += document.Payload.Length; documents++;
         }
-        await Insert(Boundary, StorageDocument.Create("active", Candidate("fdrs-annotation-boundary-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("activation")), Hash32(Encoding.ASCII.GetBytes("boundary")))));
-        await Insert(ProviderState, StorageDocument.Create("state", Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_853_000_000L, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("state")))));
-        for (int i = 0; i < 4; i++) await Insert(ProviderSlots, StorageDocument.Create($"slot/{i}", ProviderSlotPayload(i, i == 3)));
-        await Insert(TargetFence, StorageDocument.Create(Target, Candidate("fdrs-annotation-target-fence-v1", 1, Target, "available", DeterministicGuid(rows), Hash32(Encoding.ASCII.GetBytes("required")), FixedUtc())));
-        await Insert(Samples, StorageDocument.Create(Target, Candidate("fdrs-sample-retained-v1", 1, Machine, long.MaxValue - 1000, Target, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("sample")))));
+        await Insert(Boundary, StorageDocument.Create("active", BoundaryPayload()));
+        await Insert(ProviderState, StorageDocument.Create("state", ProviderStatePayload()));
+        for (int i = 0; i < 4; i++) await Insert(ProviderSlots, StorageDocument.Create($"slot/{i}", ProviderSlotPayload(i, i == 3 && HasBoundSlot(), rows)));
+        await Insert(TargetFence, StorageDocument.Create(Target, AvailableFencePayload(rows)));
+        await Insert(Samples, StorageDocument.Create(Target, RetainedSamplePayload()));
         await Insert(Heads, StorageDocument.Create(Target, RetainedHeadPayload(rows)));
-        await Insert(RequiredIntents, StorageDocument.Create(Target, Candidate("fdrs-retirement-intent-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), Hash32(Encoding.ASCII.GetBytes("provider-scope")), new string('e', 128), long.MaxValue - 1000, DeterministicGuid(rows + 1000), Hash32(Encoding.ASCII.GetBytes("head")), new string('p', 128), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), Hash32(Encoding.ASCII.GetBytes("auth")))));
-        await Insert(Mirrors, StorageDocument.Create("provider", Candidate("fdrs-checkpoint-mirror-seed-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("mirror")))));
+        await Insert(RequiredIntents, StorageDocument.Create(Target, RequiredIntentPayload(rows)));
+        await Insert(Mirrors, StorageDocument.Create("provider", MirrorPredecessorPayload()));
 
         for (int generation = 1; generation <= rows; generation++)
         {
@@ -366,7 +512,7 @@ async Task<FixtureTotals> SeedAsync(ITransactionalDocumentStore store, int rows)
         }
         for (int ordinal = 0; ordinal < D3Rows; ordinal++)
         {
-            string d3State = caseName == "append" && ordinal == 0 ? "pending" : "accepted";
+            string d3State = SeedD3State();
             await Insert(D3Evidence, StorageDocument.Create($"d3-{ordinal:D2}", D3Payload(ordinal, d3State), [new("target", StorageScalar.From(Target)), new("ordinal", StorageScalar.From((long)ordinal))]));
         }
         await Insert(D3Pointer, StorageDocument.Create("state", D3PointerPayload()));
@@ -409,35 +555,186 @@ async Task<List<StorageDocument>> QueryOrdinal(IStorageTransaction tx, string co
     return page.ToList();
 }
 
-async Task<FinalState> InspectAsync(ITransactionalDocumentStore store, int rows)
+async Task<StateEvidence> InspectSeedStateAsync(ITransactionalDocumentStore store, int rows)
 {
-    StorageResult<StorageCommit<FinalState>> inspect = await store.ExecuteAsync(new StorageTransactionRequest<FinalState>(partition, $"inspect-{rows}", async (tx, token) =>
+    StorageResult<StorageCommit<StateEvidence>> inspect = await store.ExecuteAsync(new StorageTransactionRequest<StateEvidence>(partition, $"inspect-seed-{rows}", async (tx, token) =>
     {
-        List<StorageDocument> raw = await QueryGeneration(tx, RawRecords, CandidateLimit + 2, new Counters(), token);
-        StorageDocument? evidence = await tx.GetAsync(RetirementEvidence, Target, token);
-        StorageDocument? receipt = await tx.GetAsync(RetirementReceipts, Target, token);
-        StorageDocument? sampleReceipt = await tx.GetAsync(SampleEvictionReceipts, Target, token);
-        StorageDocument mirror = await tx.GetAsync(Mirrors, "provider", token) ?? throw new InvalidOperationException("mirror missing");
-        bool transitioned = mirror.Payload.Span.StartsWith(Encoding.ASCII.GetBytes("fdrs-retirement-checkpoint-mirror-v1\0"));
-        return new FinalState(raw.Count, evidence is not null, receipt is not null, sampleReceipt is not null, transitioned);
+        await VerifySingleton(tx, Boundary, "active", BoundaryPayload(), token);
+        await VerifySingleton(tx, ProviderState, "state", ProviderStatePayload(), token);
+        for (int ordinal = 0; ordinal < 4; ordinal++) await VerifySingleton(tx, ProviderSlots, $"slot/{ordinal}", ProviderSlotPayload(ordinal, ordinal == 3 && HasBoundSlot(), rows), token);
+        await VerifySingleton(tx, TargetFence, Target, AvailableFencePayload(rows), token);
+        await VerifySingleton(tx, Samples, Target, RetainedSamplePayload(), token);
+        await VerifySingleton(tx, Heads, Target, RetainedHeadPayload(rows), token);
+        StorageDocument required = await VerifySingleton(tx, RequiredIntents, Target, RequiredIntentPayload(rows), token);
+        StorageDocument mirror = await VerifySingleton(tx, Mirrors, "provider", MirrorPredecessorPayload(), token);
+        await VerifyGenerationFamily(tx, RawRecords, rows, generation => RawRecordPayload(generation), token);
+        await VerifyGenerationFamily(tx, Manifests, rows, generation => ManifestPayload(generation), token);
+        await VerifyGenerationFamily(tx, AppendReceipts, rows, generation => Generation(generation).Receipt, token);
+        await VerifyD3Family(tx, SeedD3State(), token);
+        await VerifyEmpty(tx, RetirementEvidence, token); await VerifyEmpty(tx, RetirementReceipts, token); await VerifyEmpty(tx, SampleEvictionReceipts, token);
+        string logical = await LogicalStateSha256Async(tx, token);
+        VerifyCondition(logical == immutableSeedRootSha256, "verify-logical-fixture-root");
+        return new StateEvidence(logical, required.Payload.ToArray(), mirror.Payload.ToArray());
     }));
     Require(inspect.IsSuccess, $"inspect {inspect.Category}/{inspect.DiagnosticCode}");
     return inspect.Value!.Value;
+}
+
+async Task<FinalState> InspectAsync(ITransactionalDocumentStore store, int rows)
+{
+    if (caseName is "limit" or "corrupt")
+    {
+        StateEvidence unchanged = await InspectSeedStateAsync(store, rows);
+        Require(expectedInitialStateSha256 is not null && unchanged.LogicalStateSha256 == expectedInitialStateSha256, "byte-identical logical state");
+        return new FinalState(rows, false, false, false, false, unchanged.LogicalStateSha256);
+    }
+    StorageResult<StorageCommit<FinalState>> inspect = await store.ExecuteAsync(new StorageTransactionRequest<FinalState>(partition, $"inspect-final-{rows}", async (tx, token) =>
+    {
+        await VerifySingleton(tx, Boundary, "active", BoundaryPayload(), token);
+        for (int ordinal = 0; ordinal < 3; ordinal++) await VerifySingleton(tx, ProviderSlots, $"slot/{ordinal}", ProviderSlotPayload(ordinal, false, rows), token);
+        if (caseName == "append")
+        {
+            await VerifySingleton(tx, ProviderState, "state", ProviderStatePayload(), token);
+            await VerifySingleton(tx, ProviderSlots, "slot/3", ProviderSlotPayload(3, true, rows), token);
+            await VerifySingleton(tx, TargetFence, Target, AvailableFencePayload(rows), token);
+            await VerifySingleton(tx, Samples, Target, RetainedSamplePayload(), token);
+            await VerifySingleton(tx, Heads, Target, RetainedHeadPayload(CandidateLimit), token);
+            await VerifySingleton(tx, RequiredIntents, Target, RequiredIntentPayload(rows), token);
+            await VerifySingleton(tx, Mirrors, "provider", MirrorPredecessorPayload(), token);
+            await VerifyGenerationFamily(tx, RawRecords, CandidateLimit, generation => RawRecordPayload(generation), token);
+            await VerifyGenerationFamily(tx, Manifests, CandidateLimit, generation => ManifestPayload(generation), token);
+            await VerifyGenerationFamily(tx, AppendReceipts, CandidateLimit, generation => Generation(generation).Receipt, token);
+            await VerifyD3Family(tx, "accepted", token);
+            await VerifyEmpty(tx, RetirementEvidence, token); await VerifyEmpty(tx, RetirementReceipts, token); await VerifyEmpty(tx, SampleEvictionReceipts, token);
+            return new FinalState(CandidateLimit, false, false, false, false, await LogicalStateSha256Async(tx, token));
+        }
+        byte[] recordRoot = ExpectedRecordSetRoot(rows);
+        byte[] retainedHead = RetainedHeadPayload(rows);
+        byte[] evidence = RetirementEvidencePayload(rows, recordRoot, retainedHead);
+        byte[] evictedHead = EvictedHeadPayload(rows, retainedHead);
+        byte[] originalSample = RetainedSamplePayload();
+        byte[] sample = Candidate("fdrs-sample-evicted-v1", 1, Target, Machine, rows, FixedUtc(), Hash32(originalSample), Hash32(evidence));
+        byte[] sampleReceipt = Candidate("fdrs-sample-eviction-receipt-v1", 1, Target, Hash32(sample), FixedUtc());
+        byte[] receipt = RetirementReceiptPayload(rows, Hash32(evidence), Hash32(evictedHead), Hash32(sampleReceipt));
+        byte[] retiredState = Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_854_000_000L, FixedUtc(), Hash32(ProviderStatePayload()), Hash32(receipt));
+        byte[] retiredFence = Candidate("fdrs-annotation-target-fence-v1", 1, Target, "retired", RetirementIntentId(rows), Hash32(RequiredIntentPayload(rows)), Hash32(receipt), FixedUtc());
+        byte[] covered = CoveredPayload(rows, RequiredIntentPayload(rows), evidence, receipt, MirrorPredecessorPayload());
+        byte[] nextMirror = CoveredMirrorPayload(covered, RequiredIntentPayload(rows), evidence, receipt, MirrorPredecessorPayload());
+        await VerifySingleton(tx, ProviderState, "state", retiredState, token);
+        await VerifySingleton(tx, ProviderSlots, "slot/3", ProviderSlotPayload(3, true, rows), token);
+        await VerifySingleton(tx, TargetFence, Target, retiredFence, token);
+        await VerifySingleton(tx, Samples, Target, sample, token);
+        await VerifySingleton(tx, Heads, Target, evictedHead, token);
+        await VerifySingleton(tx, RequiredIntents, Target, RequiredIntentPayload(rows), token);
+        await VerifySingleton(tx, Mirrors, "provider", nextMirror, token);
+        await VerifyGenerationFamily(tx, RawRecords, 0, generation => RawRecordPayload(generation), token);
+        await VerifyGenerationFamily(tx, Manifests, rows, generation => ManifestPayload(generation), token);
+        await VerifyGenerationFamily(tx, AppendReceipts, rows, generation => Generation(generation).Receipt, token);
+        await VerifyD3Family(tx, "accepted", token);
+        await VerifySingleton(tx, RetirementEvidence, Target, evidence, token);
+        await VerifySingleton(tx, RetirementReceipts, Target, receipt, token);
+        await VerifySingleton(tx, SampleEvictionReceipts, Target, sampleReceipt, token);
+        return new FinalState(0, true, true, true, true, await LogicalStateSha256Async(tx, token));
+    }));
+    Require(inspect.IsSuccess, $"inspect {inspect.Category}/{inspect.DiagnosticCode}");
+    return inspect.Value!.Value;
+}
+
+async Task<StorageDocument> VerifySingleton(IStorageTransaction tx, string collection, string id, byte[] expected, CancellationToken token)
+{
+    StorageDocument document = await tx.GetAsync(collection, id, token) ?? throw new StorageOperationException(StorageResultCategory.Corruption, $"verify-missing-{collection}-{id}");
+    VerifyCondition(document.Payload.Span.SequenceEqual(expected), $"verify-payload-{collection}-{id}-v{document.Version}-{document.Payload.Length}-{Convert.ToHexString(SHA256.HashData(document.Payload.Span))[..8]}-{expected.Length}-{Convert.ToHexString(SHA256.HashData(expected))[..8]}");
+    return document;
+}
+async Task VerifyGenerationFamily(IStorageTransaction tx, string collection, int expectedCount, Func<int, byte[]> payload, CancellationToken token)
+{
+    IReadOnlyList<StorageDocument> documents = await tx.QueryAsync(collection, allRows, token);
+    VerifyCondition(documents.Count == expectedCount, $"verify-count-{collection}-{documents.Count}-{expectedCount}");
+    for (int generation = 1; generation <= expectedCount; generation++)
+    {
+        StorageDocument document = documents[generation - 1];
+        VerifyCondition(document.Id.EndsWith(generation.ToString("D4", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal), $"verify-order-{collection}-{generation}");
+        VerifyCondition(document.Payload.Span.SequenceEqual(payload(generation)), $"verify-payload-{collection}-{generation}");
+    }
+}
+async Task VerifyD3Family(IStorageTransaction tx, string state, CancellationToken token)
+{
+    IReadOnlyList<StorageDocument> documents = await tx.QueryAsync(D3Evidence, allRows, token);
+    VerifyCondition(documents.Count == D3Rows, "verify-count-d3");
+    for (int ordinal = 0; ordinal < D3Rows; ordinal++) VerifyCondition(documents[ordinal].Payload.Span.SequenceEqual(D3Payload(ordinal, state)), $"verify-payload-d3-{ordinal}");
+    await VerifySingleton(tx, D3Ledger, "current", D3LedgerPayload(state), token);
+    await VerifySingleton(tx, D3Pointer, "state", D3PointerPayload(state), token);
+}
+async Task VerifyEmpty(IStorageTransaction tx, string collection, CancellationToken token) =>
+    VerifyCondition((await tx.QueryAsync(collection, allRows, token)).Count == 0, $"verify-empty-{collection}");
+void VerifyCondition(bool condition, string code) { if (!condition) throw new StorageOperationException(StorageResultCategory.Corruption, code); }
+
+async Task<string> LogicalStateSha256Async(IStorageTransaction tx, CancellationToken token)
+{
+    using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    foreach (StorageCollectionDefinition definition in schema.OrderBy(value => value.Name, StringComparer.Ordinal))
+    {
+        Hash(hash, Encoding.UTF8.GetBytes(definition.Name));
+        IReadOnlyList<StorageDocument> documents = await tx.QueryAsync(definition.Name, allRows, token);
+        foreach (StorageDocument document in documents.OrderBy(value => value.Id, StringComparer.Ordinal))
+            AppendLogicalDocument(hash, document);
+    }
+    return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+}
+string ExpectedSeedLogicalSha256(int rows)
+{
+    Dictionary<string, List<StorageDocument>> expected = schema.ToDictionary(value => value.Name, _ => new List<StorageDocument>(), StringComparer.Ordinal);
+    expected[Boundary].Add(StorageDocument.Create("active", BoundaryPayload()));
+    expected[ProviderState].Add(StorageDocument.Create("state", ProviderStatePayload()));
+    for (int ordinal = 0; ordinal < 4; ordinal++) expected[ProviderSlots].Add(StorageDocument.Create($"slot/{ordinal}", ProviderSlotPayload(ordinal, ordinal == 3 && HasBoundSlot(), rows)));
+    expected[TargetFence].Add(StorageDocument.Create(Target, AvailableFencePayload(rows)));
+    expected[Samples].Add(StorageDocument.Create(Target, RetainedSamplePayload()));
+    expected[Heads].Add(StorageDocument.Create(Target, RetainedHeadPayload(rows)));
+    expected[RequiredIntents].Add(StorageDocument.Create(Target, RequiredIntentPayload(rows)));
+    expected[Mirrors].Add(StorageDocument.Create("provider", MirrorPredecessorPayload()));
+    for (int generation = 1; generation <= rows; generation++)
+    {
+        expected[RawRecords].Add(Doc($"raw-{generation:D4}", RawRecordPayload(generation), generation));
+        expected[Manifests].Add(Doc($"manifest-{generation:D4}", ManifestPayload(generation), generation));
+        expected[AppendReceipts].Add(Doc($"receipt-{generation:D4}", Generation(generation).Receipt, generation));
+    }
+    for (int ordinal = 0; ordinal < D3Rows; ordinal++)
+        expected[D3Evidence].Add(StorageDocument.Create($"d3-{ordinal:D2}", D3Payload(ordinal, SeedD3State()), [new("target", StorageScalar.From(Target)), new("ordinal", StorageScalar.From((long)ordinal))]));
+    expected[D3Pointer].Add(StorageDocument.Create("state", D3PointerPayload()));
+    expected[D3Ledger].Add(StorageDocument.Create("current", D3LedgerPayload()));
+    using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    foreach ((string collection, List<StorageDocument> documents) in expected.OrderBy(value => value.Key, StringComparer.Ordinal))
+    {
+        Hash(hash, Encoding.UTF8.GetBytes(collection));
+        foreach (StorageDocument document in documents.OrderBy(value => value.Id, StringComparer.Ordinal)) AppendLogicalDocument(hash, document);
+    }
+    return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+}
+void AppendLogicalDocument(IncrementalHash hash, StorageDocument document)
+{
+    Hash(hash, Encoding.UTF8.GetBytes(document.Id)); Hash(hash, document.Payload.Span);
+    foreach ((string name, StorageScalar scalar) in document.IndexedFields.OrderBy(value => value.Key, StringComparer.Ordinal))
+    {
+        Hash(hash, Encoding.UTF8.GetBytes(name)); Hash(hash, ScalarCanonicalBytes(scalar));
+    }
+}
+byte[] ScalarCanonicalBytes(StorageScalar scalar) => Encoding.UTF8.GetBytes($"{scalar.Kind}:{scalar.Value}");
+FileEvidence ReadFileEvidence(string filePath)
+{
+    using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    return new FileEvidence(stream.Length, Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant());
 }
 
 FixtureTotals ExpectedFixtureTotals(int rows)
 {
     int documents = 13 + D3Rows + (3 * rows);
     long bytes =
-        Candidate("fdrs-annotation-boundary-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("activation")), Hash32(Encoding.ASCII.GetBytes("boundary"))).Length +
-        Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_853_000_000L, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("state"))).Length +
-        Enumerable.Range(0, 4).Sum(i => ProviderSlotPayload(i, i == 3).Length) +
-        Candidate("fdrs-annotation-target-fence-v1", 1, Target, "available", DeterministicGuid(rows), Hash32(Encoding.ASCII.GetBytes("required")), FixedUtc()).Length +
-        Candidate("fdrs-sample-retained-v1", 1, Machine, long.MaxValue - 1000, Target, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("sample"))).Length +
+        BoundaryPayload().Length + ProviderStatePayload().Length +
+        Enumerable.Range(0, 4).Sum(i => ProviderSlotPayload(i, i == 3 && HasBoundSlot(), rows).Length) +
+        AvailableFencePayload(rows).Length + RetainedSamplePayload().Length +
         RetainedHeadPayload(rows).Length +
-        Candidate("fdrs-retirement-intent-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), Hash32(Encoding.ASCII.GetBytes("provider-scope")), new string('e', 128), long.MaxValue - 1000, DeterministicGuid(rows + 1000), Hash32(Encoding.ASCII.GetBytes("head")), new string('p', 128), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), Hash32(Encoding.ASCII.GetBytes("auth"))).Length +
-        Candidate("fdrs-checkpoint-mirror-seed-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("mirror"))).Length +
-        Enumerable.Range(0, D3Rows).Sum(i => D3Payload(i, caseName == "append" && i == 0 ? "pending" : "accepted").Length) +
+        RequiredIntentPayload(rows).Length + MirrorPredecessorPayload().Length +
+        Enumerable.Range(0, D3Rows).Sum(i => D3Payload(i, SeedD3State()).Length) +
         D3PointerPayload().Length + D3LedgerPayload().Length;
     for (int generation = 1; generation <= rows; generation++)
     {
@@ -448,32 +745,119 @@ FixtureTotals ExpectedFixtureTotals(int rows)
     return new FixtureTotals(documents, bytes);
 }
 
-async Task<CoveredResult> FinalizeCoveredAsync(int rows)
+void InitializeD4vLog(string logPath, byte[] required, byte[] predecessor)
 {
-    var timer = Stopwatch.StartNew();
-    Process process = Process.GetCurrentProcess();
-    process.Refresh();
-    long baseline = process.PrivateMemorySize64;
-
-    byte[] covered = CoveredPayload(rows);
-    Require(covered.Length <= 4096, "covered envelope bound");
-
-    await Task.Yield();
-    timer.Stop();
-    process.Refresh();
-    return new CoveredResult(covered,
-        new PhaseResult(Math.Round(timer.Elapsed.TotalMilliseconds, 3), Math.Max(0, process.PrivateMemorySize64 - baseline), true));
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(logPath))!);
+    byte[] frame = Candidate("fdrs-retirement-checkpoint-predecessor-v1", 1, Hash32(required), Hash32(predecessor), PredecessorCheckpoint(), PredecessorRoot());
+    using var stream = new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
+    WriteFrame(stream, frame);
+    stream.Flush(flushToDisk: true);
+    Require(ReadD4vFrames(logPath) is { Count: 1 } frames && frames[0].AsSpan().SequenceEqual(frame), "D4V predecessor durability");
 }
 
-async Task<PhaseResult> FinalizeMirrorAsync(ITransactionalDocumentStore store, int rows, byte[] covered)
+async Task<PhaseResult> MeasurePhaseAsync(Func<Task<bool>> action, string name, double deadlineMilliseconds = PhaseDeadlineMilliseconds, long memoryLimitBytes = PhaseMemoryLimitBytes)
 {
-    var timer = Stopwatch.StartNew();
-    Process process = Process.GetCurrentProcess();
-    process.Refresh();
-    long baseline = process.PrivateMemorySize64;
-    StorageResult<StorageCommit<bool>> result = await store.ExecuteAsync(
-        new StorageTransactionRequest<bool>(partition, $"mirror-covered-{rows}", async (tx, token) =>
+    ForceCompactGc();
+    var nativeLedger = new NativeOwnershipLedger();
+    Process process = Process.GetCurrentProcess(); process.Refresh();
+    long baselineManaged = GC.GetTotalMemory(false), baselinePrivate = process.PrivateMemorySize64, baselineWorking = process.WorkingSet64;
+    long peakManaged = baselineManaged, peakPrivate = baselinePrivate, peakWorking = baselineWorking;
+    using var cts = new CancellationTokenSource();
+    Task managedSampler = Task.Run(() =>
+    {
+        Thread.CurrentThread.Priority = ThreadPriority.Highest;
+        while (!cts.IsCancellationRequested)
         {
+            UpdatePeak(ref peakManaged, GC.GetTotalMemory(false));
+            Thread.SpinWait(32);
+        }
+    });
+    Task osSampler = Task.Run(async () =>
+    {
+        try
+        {
+            while (true)
+            {
+                cts.Token.ThrowIfCancellationRequested(); process.Refresh();
+                UpdatePeak(ref peakPrivate, process.PrivateMemorySize64);
+                UpdatePeak(ref peakWorking, process.WorkingSet64);
+                await Task.Delay(1, cts.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+    });
+    var timer = Stopwatch.StartNew();
+    bool verified = await action();
+    timer.Stop(); cts.Cancel(); await Task.WhenAll(managedSampler, osSampler); process.Refresh();
+    long memory = Math.Max(Math.Max(Math.Max(peakManaged - baselineManaged, peakPrivate - baselinePrivate), peakWorking - baselineWorking), nativeLedger.PeakBytes);
+    Require(verified, $"{name} verification");
+    Require(timer.Elapsed.TotalMilliseconds <= deadlineMilliseconds, $"{name} deadline {timer.Elapsed.TotalMilliseconds:F3}ms");
+    Require(memory <= memoryLimitBytes, $"{name} memory {memory}");
+    Require(nativeLedger.CurrentBytes == 0, $"{name} native ownership ledger leak");
+    return new PhaseResult(Math.Round(timer.Elapsed.TotalMilliseconds, 3), Math.Max(0, memory), true);
+}
+
+void WriteFrame(Stream stream, byte[] payload)
+{
+    Span<byte> length = stackalloc byte[4]; BinaryPrimitives.WriteInt32BigEndian(length, payload.Length);
+    stream.Write(length); stream.Write(payload); stream.Write(SHA256.HashData(payload));
+}
+async Task WriteFrameAsync(Stream stream, byte[] payload)
+{
+    byte[] length = new byte[4]; BinaryPrimitives.WriteInt32BigEndian(length, payload.Length);
+    await stream.WriteAsync(length); await stream.WriteAsync(payload); await stream.WriteAsync(SHA256.HashData(payload));
+}
+IReadOnlyList<byte[]> ReadD4vFrames(string logPath)
+{
+    var frames = new List<byte[]>();
+    using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+    Span<byte> lengthBytes = stackalloc byte[4];
+    while (stream.Position < stream.Length)
+    {
+        Require(stream.Read(lengthBytes) == 4, "D4V frame length");
+        int length = BinaryPrimitives.ReadInt32BigEndian(lengthBytes);
+        Require(length is > 0 and <= 4096, "D4V frame bound");
+        byte[] payload = new byte[length]; stream.ReadExactly(payload);
+        byte[] expected = new byte[32]; stream.ReadExactly(expected);
+        Require(SHA256.HashData(payload).AsSpan().SequenceEqual(expected), "D4V frame hash");
+        frames.Add(payload);
+    }
+    return frames;
+}
+
+async Task<CoveredResult> FinalizeCoveredAsync(int rows, string logPath, byte[] required, byte[] evidence, byte[] receipt, byte[] predecessor)
+{
+    byte[] covered = CoveredPayload(rows, required, evidence, receipt, predecessor);
+    Require(covered.Length <= 4096, "covered envelope bound");
+    PhaseResult phase = await MeasurePhaseAsync(async () =>
+    {
+        IReadOnlyList<byte[]> before = ReadD4vFrames(logPath);
+        Require(before.Count == 1, "D4V predecessor frame count");
+        await using (var stream = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.Read,
+            4096, FileOptions.WriteThrough | FileOptions.Asynchronous))
+        {
+            await WriteFrameAsync(stream, covered);
+            await stream.FlushAsync();
+            stream.Flush(flushToDisk: true);
+        }
+        IReadOnlyList<byte[]> after = ReadD4vFrames(logPath);
+        Require(after.Count == 2 && after[0].AsSpan().SequenceEqual(before[0]) && after[1].AsSpan().SequenceEqual(covered), "durable Covered append");
+        return true;
+    }, "Covered append");
+    return new CoveredResult(covered, phase);
+}
+
+async Task<PhaseResult> FinalizeMirrorAsync(ITransactionalDocumentStore store, int rows, string logPath, byte[] covered)
+{
+    return await MeasurePhaseAsync(async () =>
+    {
+        IReadOnlyList<byte[]> frames = ReadD4vFrames(logPath);
+        Require(frames.Count == 2 && frames[1].AsSpan().SequenceEqual(covered), "verified external Covered frame");
+        ProviderCounters phaseCounters = new();
+        StorageResult<StorageCommit<bool>> result = await store.ExecuteAsync(
+            new StorageTransactionRequest<bool>(partition, $"mirror-covered-{rows}", async (inner, token) =>
+        {
+            IStorageTransaction tx = new CountingStorageTransaction(inner, phaseCounters);
             StorageDocument required = await tx.GetAsync(RequiredIntents, Target, token)
                 ?? throw new InvalidOperationException("required intent missing");
             StorageDocument evidence = await tx.GetAsync(RetirementEvidence, Target, token)
@@ -487,32 +871,41 @@ async Task<PhaseResult> FinalizeMirrorAsync(ITransactionalDocumentStore store, i
             Require(nextMirror.Length <= 4096, "mirror envelope bound");
             return await tx.ReplaceAsync(Mirrors, mirror with { Payload = nextMirror }, mirror.Version, token);
         }));
-
-    timer.Stop();
-    process.Refresh();
-    Require(result.IsSuccess && result.Value!.Value, $"covered mirror result {result.Category}/{result.DiagnosticCode}");
-    return new PhaseResult(Math.Round(timer.Elapsed.TotalMilliseconds, 3), Math.Max(0, process.PrivateMemorySize64 - baseline), true);
+        Require(result.IsSuccess && result.Value!.Value, $"covered mirror result {result.Category}/{result.DiagnosticCode}");
+        Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 4 && phaseCounters.Writes == 1 && phaseCounters.Deletes == 0, "mirror operation ceilings");
+        Require(phaseCounters.LogicalBytes <= 16 * 1024, "mirror transaction-byte ceiling");
+        return true;
+    }, "mirror update");
 }
 
 async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore store)
 {
-    var timer = Stopwatch.StartNew();
-    Process process = Process.GetCurrentProcess();
-    process.Refresh();
-    long baseline = process.PrivateMemorySize64;
-    StorageResult<StorageCommit<bool>> result = await store.ExecuteAsync(
-        new StorageTransactionRequest<bool>(partition, "d3-finalize-accepted", async (tx, token) =>
+    return await MeasurePhaseAsync(async () =>
+    {
+        ProviderCounters phaseCounters = new();
+        StorageResult<StorageCommit<bool>> result = await store.ExecuteAsync(
+            new StorageTransactionRequest<bool>(partition, "d3-finalize-accepted", async (inner, token) =>
         {
-            string id = "d3-00";
-            StorageDocument pending = await tx.GetAsync(D3Evidence, id, token)
-                ?? throw new InvalidOperationException("pending D3 evidence missing");
-            Require(pending.Payload.Span.IndexOf(Encoding.UTF8.GetBytes("pending")) >= 0, "D3 evidence must be pending");
-            return await tx.ReplaceAsync(D3Evidence, pending with { Payload = D3Payload(0, "accepted") }, pending.Version, token);
+            IStorageTransaction tx = new CountingStorageTransaction(inner, phaseCounters);
+            for (int ordinal = 0; ordinal < D3Rows; ordinal++)
+            {
+                string id = $"d3-{ordinal:D2}";
+                StorageDocument pending = await tx.GetAsync(D3Evidence, id, token)
+                    ?? throw new InvalidOperationException($"pending D3 evidence missing {ordinal}");
+                Require(pending.Payload.Span.SequenceEqual(D3Payload(ordinal, "pending")), $"D3 row {ordinal} must be pending");
+                Require(await tx.ReplaceAsync(D3Evidence, pending with { Payload = D3Payload(ordinal, "accepted") }, pending.Version, token), $"D3 row {ordinal} accepted");
+            }
+            StorageDocument ledger = await tx.GetAsync(D3Ledger, "current", token) ?? throw new InvalidOperationException("D3 ledger missing");
+            StorageDocument pointer = await tx.GetAsync(D3Pointer, "state", token) ?? throw new InvalidOperationException("D3 pointer missing");
+            Require(await tx.ReplaceAsync(D3Ledger, ledger with { Payload = D3LedgerPayload("accepted") }, ledger.Version, token), "D3 ledger accepted");
+            Require(await tx.ReplaceAsync(D3Pointer, pointer with { Payload = D3PointerPayload("accepted") }, pointer.Version, token), "D3 pointer accepted");
+            return true;
         }));
-    timer.Stop();
-    process.Refresh();
-    Require(result.IsSuccess && result.Value!.Value, $"D3 finalize result {result.Category}/{result.DiagnosticCode}");
-    return new PhaseResult(Math.Round(timer.Elapsed.TotalMilliseconds, 3), Math.Max(0, process.PrivateMemorySize64 - baseline), true);
+        Require(result.IsSuccess && result.Value!.Value, $"D3 finalize result {result.Category}/{result.DiagnosticCode}");
+        Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 36 && phaseCounters.Writes == 36 && phaseCounters.Deletes == 0, "D3 terminalization operation ceilings");
+        Require(phaseCounters.LogicalBytes <= 1024 * 1024, "D3 terminalization transaction-byte ceiling");
+        return true;
+    }, "D3 terminalization", LocalDeadlineMilliseconds, LocalMemoryLimitBytes);
 }
 
 StorageDocument Doc(string id, byte[] payload, int generation) => StorageDocument.Create(id, payload,
@@ -527,42 +920,172 @@ byte[] RawRecordPayload(int generation)
     return FdrsJsonCodec.Serialize(FdrsPersistenceBoundary.CommitDraft(draft, recordId, annotation.CreatedUtc.AddTicks(1)));
 }
 
-byte[] ManifestPayload(int generation) => Candidate("fdrs-annotation-manifest-v1", 1, Hash32(Encoding.ASCII.GetBytes("head-key")), generation, DeterministicGuid(generation), generation == 1 ? null : DeterministicGuid(generation - 1), new string('r', 128), new string('q', 128), Hash32(Encoding.ASCII.GetBytes($"draft-{generation}")), Hash32(Encoding.ASCII.GetBytes($"record-{generation}")), FixedUtc().AddTicks(generation), Hash32(Encoding.ASCII.GetBytes($"previous-{generation}")), Hash32(Encoding.ASCII.GetBytes($"result-{generation}")));
-byte[] AppendReceiptPayload(int generation, byte[] raw, byte[] manifest) => Candidate("fdrs-annotation-append-receipt-v1", 1, new string('q', 128), Machine, "event-annotation-added", Hash32(raw), DeterministicVersion7Guid(generation), new string('o', 128), Hash32(manifest), Hash32(raw), FixedUtc().AddTicks(generation));
+GenerationFixture Generation(int generation)
+{
+    if (generation <= 0) throw new ArgumentOutOfRangeException(nameof(generation));
+    if (generationCache.TryGetValue(generation, out GenerationFixture? cached)) return cached;
+    byte[] raw = RawRecordPayload(generation);
+    HashValue previousChain = generation == 1 ? ZeroHash() : Generation(generation - 1).ChainHash;
+    HashValue rawHash = Hash32(raw);
+    byte[] core = Candidate("fdrs-annotation-manifest-core-v1", 1, HeadKeyHash(), Target, generation,
+        DeterministicGuid(generation), generation == 1 ? null : DeterministicGuid(generation - 1),
+        DeterministicVersion7Guid(generation), OperationIdentity(generation), rawHash,
+        FixedUtc().AddTicks(generation), previousChain);
+    HashValue chain = Hash32(Candidate("fdrs-annotation-chain-step-v1", 1, previousChain, Hash32(core), rawHash));
+    byte[] manifest = Candidate("fdrs-annotation-manifest-v1", 1, HeadKeyHash(), Target, generation,
+        DeterministicGuid(generation), generation == 1 ? null : DeterministicGuid(generation - 1),
+        DeterministicVersion7Guid(generation), OperationIdentity(generation), Hash32(core), rawHash,
+        FixedUtc().AddTicks(generation), previousChain, chain);
+    byte[] receipt = Candidate("fdrs-annotation-append-receipt-v1", 1, OperationIdentity(generation),
+        Machine, Target, "event-annotation-added", rawHash, DeterministicVersion7Guid(generation),
+        Hash32(manifest), rawHash, chain, FixedUtc().AddTicks(generation));
+    var result = new GenerationFixture(generation, raw, manifest, receipt, chain);
+    generationCache.Add(generation, result);
+    return result;
+}
+
+byte[] ManifestPayload(int generation) => Generation(generation).Manifest;
+byte[] AppendReceiptPayload(int generation, byte[] raw, byte[] manifest)
+{
+    GenerationFixture fixture = Generation(generation);
+    Require(raw.AsSpan().SequenceEqual(fixture.Raw) && manifest.AsSpan().SequenceEqual(fixture.Manifest), $"generation {generation} receipt inputs");
+    return fixture.Receipt;
+}
 byte[] D3Payload(int ordinal, string state = "accepted") => ordinal switch
 {
-    0 => Candidate("report-source-operation-header-v1", 1, new string('o', 128), state, 32, Hash32(Encoding.ASCII.GetBytes("draft")), Hash32(Encoding.ASCII.GetBytes("header")), FixedUtc(), long.MaxValue),
-    <= 32 => Candidate("report-source-operation-attempt-v1", 1, new string('o', 128), ordinal, state, Hash32(Encoding.ASCII.GetBytes($"attempt-{ordinal}")), new string('r', 128), Hash32(Encoding.ASCII.GetBytes($"acceptance-{ordinal}")), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
-    _ => Candidate("report-source-operation-quiescence-v1", 1, new string('o', 128), "resolved", 0, Hash32(Encoding.ASCII.GetBytes("ledger")), Hash32(Encoding.ASCII.GetBytes("epoch")), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
+    0 => Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, 32,
+        D3RequestFingerprint(), D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue),
+    <= 32 => Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, state,
+        Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
+        D3RequestIdentity(), D3AcceptanceFingerprint(), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
+    _ => Candidate("report-source-operation-quiescence-v1", 1, D3OperationIdentity(), "resolved", 0,
+        D3MutationRoot(state), Hash32(Encoding.ASCII.GetBytes("epoch-d4a-proof")), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
 };
-byte[] D3PointerPayload() => Candidate("report-source-control-pointer-v1", 1, Machine, long.MaxValue - 500,
-    Hash32(Encoding.ASCII.GetBytes("ledger")), Hash32(Encoding.ASCII.GetBytes("checkpoint")),
-    Hash32(Encoding.ASCII.GetBytes("history")), FixedUtc());
-byte[] D3LedgerPayload() => Candidate("report-source-control-ledger-v1", 1, Machine, long.MaxValue - 500,
-    34, Hash32(Encoding.ASCII.GetBytes("mutation-set")), Hash32(Encoding.ASCII.GetBytes("previous-ledger")),
-    Hash32(Encoding.ASCII.GetBytes("ledger-self")), FixedUtc());
-byte[] RetainedHeadPayload(int generation) => Candidate("fdrs-annotation-head-v1", 1, Machine, long.MaxValue - 1000, generation, generation, DeterministicGuid(generation), new string('r', 128), new string('q', 128), Hash32(Encoding.ASCII.GetBytes("final-chain")), "retained", null, null, null, Hash32(Encoding.ASCII.GetBytes("head-self")));
-byte[] EvictedHeadPayload(int generation, ReadOnlySpan<byte> retainedHead) => Candidate("fdrs-annotation-head-v1", 1, Machine, long.MaxValue - 1000, generation, generation, DeterministicGuid(generation), new string('r', 128), new string('q', 128), Hash32(Encoding.ASCII.GetBytes("final-chain")), "evicted", FixedUtc(), Hash32(Encoding.ASCII.GetBytes("target-record")), Hash32(retainedHead), Hash32(Encoding.ASCII.GetBytes("evicted-self")));
-byte[] RetirementEvidencePayload(int generation, byte[] root) => Candidate("fdrs-annotation-content-retirement-v1", 1, Hash32(Encoding.ASCII.GetBytes("head-key")), Machine, long.MaxValue - 1000, generation, generation, Hash32(Encoding.ASCII.GetBytes("retained-head")), Hash32(Encoding.ASCII.GetBytes("final-chain")), new HashValue(root), new string('x', 128), new string('p', 128), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("retirement-evidence")));
-byte[] RetirementReceiptPayload(int generation, HashValue evidence, HashValue evictedHead, HashValue sampleReceipt) => Candidate("fdrs-annotation-content-retirement-receipt-v1", 1, DeterministicGuid(generation + 2000), Hash32(Encoding.ASCII.GetBytes("retained-head")), new string('p', 128), Hash32(Encoding.ASCII.GetBytes("evidence-key")), evidence, evictedHead, new string('z', 128), sampleReceipt, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("retirement-receipt")));
-byte[] ProviderSlotPayload(int ordinal, bool bound) => bound
+string SeedD3State() => caseName == "append" ? "pending" : "accepted";
+byte[] D3PointerPayload(string? state = null) => Candidate("report-source-control-pointer-v1", 1, Machine, long.MaxValue - 500,
+    Hash32(D3LedgerPayload(state)), Hash32(Encoding.ASCII.GetBytes("checkpoint-d4a-proof")),
+    D3MutationRoot(state ?? SeedD3State()), FixedUtc());
+byte[] D3LedgerPayload(string? state = null)
+{
+    HashValue root = D3MutationRoot(state ?? SeedD3State());
+    return Candidate("report-source-control-ledger-v1", 1, Machine, long.MaxValue - 500,
+        D3Rows, root, ZeroHash(), Hash32(Candidate("report-source-ledger-self-v1", 1, root)), FixedUtc());
+}
+byte[] RetainedHeadPayload(int generation)
+{
+    GenerationFixture? current = generation == 0 ? null : Generation(generation);
+    return Candidate("fdrs-annotation-head-v1", 1, HeadKeyHash(), Machine, Target, long.MaxValue - 1000,
+        generation, current is null ? null : DeterministicGuid(generation),
+        current is null ? null : DeterministicVersion7Guid(generation),
+        current is null ? null : OperationIdentity(generation),
+        current is null ? ZeroHash() : Hash32(current.Receipt), current?.ChainHash ?? ZeroHash(),
+        "retained", null, null, null,
+        Hash32(Candidate("fdrs-annotation-head-self-v1", 1, generation, current?.ChainHash ?? ZeroHash())));
+}
+byte[] EvictedHeadPayload(int generation, ReadOnlySpan<byte> retainedHead) => Candidate("fdrs-annotation-head-v1", 1,
+    HeadKeyHash(), Machine, Target, long.MaxValue - 1000, generation,
+    generation == 0 ? null : DeterministicGuid(generation), generation == 0 ? null : DeterministicVersion7Guid(generation),
+    generation == 0 ? null : OperationIdentity(generation), generation == 0 ? ZeroHash() : Hash32(Generation(generation).Receipt),
+    generation == 0 ? ZeroHash() : Generation(generation).ChainHash, "evicted", FixedUtc(),
+    Hash32(Candidate("fdrs-target-record-v1", 1, Target, Machine)), Hash32(retainedHead),
+    Hash32(Candidate("fdrs-annotation-evicted-head-self-v1", 1, Hash32(retainedHead), generation)));
+byte[] RetirementEvidencePayload(int generation, byte[] root, ReadOnlySpan<byte> retainedHead) => Candidate(
+    "fdrs-annotation-content-retirement-v1", 1, HeadKeyHash(), Machine, Target, long.MaxValue - 1000,
+    generation, Hash32(retainedHead), generation == 0 ? ZeroHash() : Generation(generation).ChainHash,
+    new HashValue(root), ActiveRequestIdentity(), ActiveOperationIdentity(), FixedUtc(),
+    Hash32(Candidate("fdrs-retirement-evidence-self-v1", 1, Hash32(retainedHead), new HashValue(root))));
+byte[] RetirementReceiptPayload(int generation, HashValue evidence, HashValue evictedHead, HashValue sampleReceipt) => Candidate(
+    "fdrs-annotation-content-retirement-receipt-v1", 1, RetirementIntentId(generation),
+    Hash32(RetainedHeadPayload(generation)), ActiveOperationIdentity(), Target, evidence, evictedHead,
+    Hash32(Candidate("fdrs-retirement-evidence-key-v1", 1, Target)), sampleReceipt, FixedUtc(),
+    Hash32(Candidate("fdrs-retirement-receipt-self-v1", 1, evidence, evictedHead, sampleReceipt)));
+byte[] ProviderSlotPayload(int ordinal, bool bound, int rows) => bound
     ? Candidate("fdrs-annotation-provider-slot-v1", 1, (byte)ordinal, "bound", 9_223_372_036_853_000_000L,
-        new string('r', 128), new string('m', 128), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("request")),
-        FixedUtc(), FixedUtc().AddMinutes(5), new string('o', 128), FixedUtc(), FixedUtc().AddMinutes(30), (byte)6,
-        Hash32(Encoding.ASCII.GetBytes($"slot-{ordinal}")))
+        ActiveRequestIdentity(), Machine, Target, ActiveRequestFingerprint(), FixedUtc(), FixedUtc().AddMinutes(5),
+        ActiveOperationIdentity(), FixedUtc(), FixedUtc().AddMinutes(30), (byte)6,
+        Hash32(Candidate("fdrs-provider-slot-self-v1", 1, ordinal, rows, ActiveRequestFingerprint())))
     : Candidate("fdrs-annotation-provider-slot-v1", 1, (byte)ordinal, "empty", 9_223_372_036_853_000_000L,
         null, null, null, null, null, null, null, null, null, (byte)0, Hash32(Encoding.ASCII.GetBytes($"slot-{ordinal}")));
-byte[] CoveredPayload(int rows) => Candidate(
+byte[] CoveredPayload(int rows, ReadOnlySpan<byte> required, ReadOnlySpan<byte> evidence, ReadOnlySpan<byte> receipt, ReadOnlySpan<byte> predecessor) => Candidate(
     "fdrs-retirement-checkpoint-covered-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")),
-    Hash32(Encoding.ASCII.GetBytes("provider-scope")), long.MaxValue - 999, DeterministicGuid(rows + 1000),
-    Hash32(Encoding.ASCII.GetBytes("required")), Hash32(Encoding.ASCII.GetBytes("retirement-evidence")),
-    Hash32(Encoding.ASCII.GetBytes("retirement-receipt")), Hash32(Encoding.ASCII.GetBytes("checkpoint")),
-    Hash32(Encoding.ASCII.GetBytes("root")), long.MaxValue - 999, Hash32(Encoding.ASCII.GetBytes("auth")));
+    Hash32(Encoding.ASCII.GetBytes("provider-scope")), long.MaxValue - 999, RetirementIntentId(rows),
+    Hash32(required), Hash32(evidence), Hash32(receipt), Hash32(predecessor),
+    Hash32(Candidate("fdrs-covered-cumulative-root-v1", 1, Hash32(predecessor), Hash32(receipt))),
+    long.MaxValue - 999, Hash32(Candidate("fdrs-covered-auth-v1", 1, Hash32(required), Hash32(receipt))));
 byte[] CoveredMirrorPayload(byte[] covered, ReadOnlySpan<byte> required, ReadOnlySpan<byte> evidence,
     ReadOnlySpan<byte> receipt, ReadOnlySpan<byte> predecessor) => Candidate(
     "fdrs-retirement-checkpoint-mirror-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")),
     long.MaxValue - 999, Hash32(covered), Hash32(required), Hash32(evidence), Hash32(receipt),
     long.MaxValue - 999, Hash32(predecessor));
+
+HashValue HeadKeyHash() => Hash32(Encoding.ASCII.GetBytes($"{Machine}/{Target}"));
+HashValue ZeroHash() => new(new byte[32]);
+byte[] BoundaryPayload() => Candidate("fdrs-annotation-boundary-v1", 1,
+    Hash32(Encoding.ASCII.GetBytes("provider-scope")), FixedUtc(),
+    Hash32(Candidate("fdrs-activation-v1", 1, Machine)),
+    Hash32(Candidate("fdrs-boundary-self-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), Machine)));
+byte[] ProviderStatePayload() => Candidate("fdrs-annotation-provider-state-v1", 1,
+    Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_853_000_000L, FixedUtc(),
+    Hash32(Candidate("fdrs-provider-state-self-v1", 1, Hash32(BoundaryPayload()))));
+byte[] AvailableFencePayload(int rows) => Candidate("fdrs-annotation-target-fence-v1", 1, Target, "available",
+    RetirementIntentId(rows), Hash32(RequiredIntentPayload(rows)), Hash32(RetainedHeadPayload(rows)), FixedUtc());
+byte[] RetainedSamplePayload() => Candidate("fdrs-sample-retained-v1", 1, Machine, long.MaxValue - 1000,
+    Target, FixedUtc(), Hash32(Candidate("fdrs-sample-self-v1", 1, Machine, Target)));
+byte[] RequiredIntentPayload(int rows) => Candidate("fdrs-retirement-intent-v1", 1,
+    Hash32(Encoding.ASCII.GetBytes("authority")), Hash32(Encoding.ASCII.GetBytes("provider-scope")),
+    ActiveRequestIdentity(), Target, long.MaxValue - 1000, RetirementIntentId(rows),
+    Hash32(RetainedHeadPayload(rows)), ActiveOperationIdentity(), ActiveRequestFingerprintWithoutHead(),
+    FixedUtc(), PredecessorCheckpoint(), PredecessorRoot(),
+    Hash32(Candidate("fdrs-required-auth-v1", 1, RetirementIntentId(rows), Hash32(RetainedHeadPayload(rows)))));
+byte[] MirrorPredecessorPayload() => Candidate("fdrs-checkpoint-mirror-seed-v1", 1,
+    Hash32(Encoding.ASCII.GetBytes("authority")), long.MaxValue - 1000, PredecessorCheckpoint(),
+    PredecessorRoot(), long.MaxValue - 1000,
+    Hash32(Candidate("fdrs-mirror-predecessor-self-v1", 1, PredecessorCheckpoint(), PredecessorRoot())));
+HashValue PredecessorCheckpoint() => Hash32(Encoding.ASCII.GetBytes("checkpoint-d4a-predecessor"));
+HashValue PredecessorRoot() => Hash32(Encoding.ASCII.GetBytes("root-d4a-predecessor"));
+string OperationIdentity(int generation) => FixedWidth($"operation-{generation:D4}-", 'o');
+string ActiveOperationIdentity() => caseName == "append" ? OperationIdentity(CandidateLimit) : FixedWidth($"{caseName}-operation-{count:D4}-", 'o');
+string ActiveRequestIdentity() => FixedWidth($"{caseName}-request-{count:D4}-", 'r');
+Guid RetirementIntentId(int rows) => DeterministicGuid(rows + 1000);
+HashValue ActiveRequestFingerprintWithoutHead() => Hash32(Candidate("fdrs-active-request-core-v1", 1, caseName,
+    Target, Machine, count, ActiveRequestIdentity(), ActiveOperationIdentity()));
+HashValue ActiveRequestFingerprint() => Hash32(Candidate("fdrs-active-request-v1", 1,
+    ActiveRequestFingerprintWithoutHead(), Hash32(RetainedHeadPayload(count))));
+bool HasBoundSlot() => caseName is "append" or "retire";
+int D3Generation() => caseName == "append" ? CandidateLimit : Math.Max(1, Math.Min(count, CandidateLimit));
+string D3OperationIdentity() => OperationIdentity(D3Generation());
+string D3RequestIdentity() => FixedWidth($"d3-request-{D3Generation():D4}-", 'd');
+HashValue D3RequestFingerprint() => Hash32(Candidate("report-source-d3-request-v1", 1, Target, Machine,
+    D3Generation(), D3RequestIdentity(), Hash32(RetainedHeadPayload(Math.Min(count, CandidateLimit)))));
+HashValue D3AcceptanceFingerprint() => caseName == "append"
+    ? Hash32(Generation(CandidateLimit).Receipt)
+    : Hash32(Candidate("report-source-historical-acceptance-v1", 1, D3RequestFingerprint(), D3OperationIdentity()));
+HashValue D3MutationRoot(string state)
+{
+    using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    for (int ordinal = 0; ordinal < D3Rows - 1; ordinal++) Hash(hash, D3PayloadWithoutQuiescence(ordinal, state));
+    return new HashValue(hash.GetHashAndReset());
+}
+byte[] D3PayloadWithoutQuiescence(int ordinal, string state) => ordinal == 0
+    ? Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, 32,
+        D3RequestFingerprint(), D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue)
+    : Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, state,
+        Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
+        D3RequestIdentity(), D3AcceptanceFingerprint(), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal);
+string FixedWidth(string prefix, char fill) => prefix.Length <= 128 ? prefix + new string(fill, 128 - prefix.Length) : throw new InvalidOperationException("fixed ID prefix");
+
+byte[] ExpectedRecordSetRoot(int rows)
+{
+    using IncrementalHash root = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    Hash(root, BoundaryPayload()); Hash(root, ProviderStatePayload()); Hash(root, AvailableFencePayload(rows));
+    Hash(root, RetainedSamplePayload()); Hash(root, RetainedHeadPayload(rows)); Hash(root, RequiredIntentPayload(rows)); Hash(root, MirrorPredecessorPayload());
+    for (int generation = 1; generation <= rows; generation++)
+    {
+        Hash(root, ManifestPayload(generation)); Hash(root, RawRecordPayload(generation)); Hash(root, Generation(generation).Receipt);
+    }
+    for (int ordinal = 0; ordinal < D3Rows; ordinal++) Hash(root, D3Payload(ordinal, "accepted"));
+    return root.GetHashAndReset();
+}
 
 byte[] Candidate(string discriminator, params object?[] fields)
 {
@@ -616,9 +1139,18 @@ void ForceCompactGc()
         GC.WaitForPendingFinalizers();
     }
 }
+void UpdatePeak(ref long peak, long value)
+{
+    long observed;
+    while (value > (observed = Volatile.Read(ref peak)) && Interlocked.CompareExchange(ref peak, value, observed) != observed) { }
+}
 
 void DescribeFixture()
 {
+    string requestedCase = caseName;
+    int requestedCount = count;
+    caseName = "retire";
+    count = CandidateLimit;
     Console.Out.NewLine = "\n";
     byte[] raw1 = RawRecordPayload(1);
     byte[] raw512 = RawRecordPayload(512);
@@ -627,35 +1159,49 @@ void DescribeFixture()
     byte[] receipt1 = AppendReceiptPayload(1, raw1, manifest1);
     byte[] receipt512 = AppendReceiptPayload(512, raw512, manifest512);
     byte[] retainedHead = RetainedHeadPayload(512);
-    byte[] recordRoot = SHA256.HashData(Encoding.ASCII.GetBytes("fixture-record-set-root"));
-    byte[] retirementEvidence = RetirementEvidencePayload(512, recordRoot);
+    byte[] recordRoot = ExpectedRecordSetRoot(512);
+    byte[] retirementEvidence = RetirementEvidencePayload(512, recordRoot, retainedHead);
     byte[] evictedHead = EvictedHeadPayload(512, retainedHead);
-    byte[] sampleReceipt = Candidate("fdrs-sample-eviction-receipt-v1", 1, Target, Hash32(Encoding.ASCII.GetBytes("sample")), FixedUtc());
+    byte[] sample = Candidate("fdrs-sample-evicted-v1", 1, Target, Machine, 512, FixedUtc(), Hash32(RetainedSamplePayload()), Hash32(retirementEvidence));
+    byte[] sampleReceipt = Candidate("fdrs-sample-eviction-receipt-v1", 1, Target, Hash32(sample), FixedUtc());
     byte[] retirementReceipt = RetirementReceiptPayload(512, Hash32(retirementEvidence), Hash32(evictedHead), Hash32(sampleReceipt));
+    byte[] required = RequiredIntentPayload(512);
+    byte[] predecessor = MirrorPredecessorPayload();
+    byte[] covered = CoveredPayload(512, required, retirementEvidence, retirementReceipt, predecessor);
     var families = new Dictionary<string, object>
     {
-        ["boundary"] = new { count = 1, bytes = Candidate("fdrs-annotation-boundary-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("activation")), Hash32(Encoding.ASCII.GetBytes("boundary"))).Length },
-        ["provider_state"] = new { count = 1, bytes = Candidate("fdrs-annotation-provider-state-v1", 1, Hash32(Encoding.ASCII.GetBytes("provider-scope")), 9_223_372_036_853_000_000L, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("state"))).Length },
-        ["provider_slots"] = new { count = 4, empty_count = 3, empty_bytes = ProviderSlotPayload(0, false).Length, bound_count = 1, bound_bytes = ProviderSlotPayload(3, true).Length },
-        ["target_fence"] = new { count = 1, bytes = Candidate("fdrs-annotation-target-fence-v1", 1, Target, "available", DeterministicGuid(512), Hash32(Encoding.ASCII.GetBytes("required")), FixedUtc()).Length },
-        ["sample"] = new { count = 1, bytes = Candidate("fdrs-sample-retained-v1", 1, Machine, long.MaxValue - 1000, Target, FixedUtc(), Hash32(Encoding.ASCII.GetBytes("sample"))).Length },
-        ["retained_head"] = new { count = 1, bytes = retainedHead.Length },
+        ["boundary"] = new { count = 1, bytes = BoundaryPayload().Length },
+        ["provider_state"] = new { count = 1, bytes = ProviderStatePayload().Length },
+        ["provider_slots"] = new { count = 4, empty_count = 3, empty_bytes = ProviderSlotPayload(0, false, 512).Length, empty_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, false, 512))).ToLowerInvariant(), bound_count = 1, bound_bytes = ProviderSlotPayload(3, true, 512).Length, bound_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, 512))).ToLowerInvariant(), bound_slot_3_at_511_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, 511))).ToLowerInvariant() },
+        ["target_fence"] = new { count = 1, bytes = AvailableFencePayload(512).Length },
+        ["sample"] = new { count = 1, bytes = RetainedSamplePayload().Length },
+        ["retained_head"] = new { count = 1, bytes = retainedHead.Length, generation_511_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(511))).ToLowerInvariant(), generation_512_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(512))).ToLowerInvariant() },
         ["manifest"] = new { count = 512, generation_1_bytes = manifest1.Length, generation_512_bytes = manifest512.Length },
         ["raw_record"] = new { count = 512, generation_1_bytes = raw1.Length, generation_512_bytes = raw512.Length },
         ["append_receipt"] = new { count = 512, generation_1_bytes = receipt1.Length, generation_512_bytes = receipt512.Length },
         ["d3_evidence"] = new { count = D3Rows, operation_header_count = 1, operation_header_bytes = D3Payload(0).Length, attempt_count = 32, attempt_1_bytes = D3Payload(1).Length, attempt_32_bytes = D3Payload(32).Length, quiescence_count = 1, quiescence_bytes = D3Payload(33).Length },
         ["d3_pointer"] = new { count = 1, bytes = D3PointerPayload().Length },
         ["d3_current_ledger"] = new { count = 1, bytes = D3LedgerPayload().Length },
-        ["required_intent"] = new { count = 1, bytes = Candidate("fdrs-retirement-intent-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), Hash32(Encoding.ASCII.GetBytes("provider-scope")), new string('e', 128), long.MaxValue - 1000, DeterministicGuid(1512), Hash32(Encoding.ASCII.GetBytes("head")), new string('p', 128), FixedUtc(), Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), Hash32(Encoding.ASCII.GetBytes("auth"))).Length },
-        ["checkpoint_mirror_predecessor"] = new { count = 1, bytes = Candidate("fdrs-checkpoint-mirror-seed-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("checkpoint")), Hash32(Encoding.ASCII.GetBytes("root")), long.MaxValue - 1000, Hash32(Encoding.ASCII.GetBytes("mirror"))).Length },
+        ["required_intent"] = new { count = 1, bytes = required.Length },
+        ["checkpoint_mirror_predecessor"] = new { count = 1, bytes = predecessor.Length },
         ["retirement_evidence"] = new { count = 1, bytes = retirementEvidence.Length },
         ["evicted_head"] = new { count = 1, bytes = evictedHead.Length },
         ["sample_eviction_receipt"] = new { count = 1, bytes = sampleReceipt.Length },
         ["retirement_receipt"] = new { count = 1, bytes = retirementReceipt.Length },
-        ["covered_attestation"] = new { count = 1, bytes = CoveredPayload(512).Length },
-        ["covered_mirror"] = new { count = 1, bytes = CoveredMirrorPayload(CoveredPayload(512), Encoding.ASCII.GetBytes("required"), retirementEvidence, retirementReceipt, Encoding.ASCII.GetBytes("predecessor")).Length },
+        ["covered_attestation"] = new { count = 1, bytes = covered.Length },
+        ["covered_mirror"] = new { count = 1, bytes = CoveredMirrorPayload(covered, required, retirementEvidence, retirementReceipt, predecessor).Length },
     };
-    string json = JsonSerializer.Serialize(new { contract = "d4a-exact-proof-fixture-v1", families }, new JsonSerializerOptions { WriteIndented = true });
+    var cases = new List<object>();
+    foreach ((string name, int rows) in new[] { ("append", 511), ("limit", 512), ("corrupt", 513), ("retire", 0), ("retire", 1), ("retire", 2), ("retire", 511), ("retire", 512) })
+    {
+        caseName = name;
+        count = rows;
+        FixtureTotals totals = ExpectedFixtureTotals(rows);
+        cases.Add(new { case_name = name, count = rows, documents = totals.Documents, payload_bytes = totals.PayloadBytes, logical_state_sha256 = ExpectedSeedLogicalSha256(rows) });
+    }
+    caseName = requestedCase;
+    count = requestedCount;
+    string json = JsonSerializer.Serialize(new { contract = "d4a-exact-proof-fixture-v1", families, cases }, new JsonSerializerOptions { WriteIndented = true });
     Console.Write(json.Replace("\r\n", "\n", StringComparison.Ordinal));
     Console.Write('\n');
 }
@@ -685,32 +1231,31 @@ async Task CalibrateManagedReuseAsync()
     GC.WaitForPendingFinalizers();
     long baseline = GC.GetTotalMemory(false);
     long peak = baseline;
+    int sampleCount = 0;
     using var cts = new CancellationTokenSource();
-    Task sampler = Task.Run(async () =>
+    Task sampler = Task.Run(() =>
     {
-        try
+        Thread.CurrentThread.Priority = ThreadPriority.Highest;
+        while (!cts.IsCancellationRequested)
         {
-            while (true)
-            {
-                cts.Token.ThrowIfCancellationRequested();
-                peak = Math.Max(peak, GC.GetTotalMemory(false));
-                await Task.Delay(1, cts.Token);
-            }
+            UpdatePeak(ref peak, GC.GetTotalMemory(false));
+            Interlocked.Increment(ref sampleCount);
+            Thread.SpinWait(32);
         }
-        catch (OperationCanceledException) { }
     });
+    Require(SpinWait.SpinUntil(() => Volatile.Read(ref sampleCount) > 0, TimeSpan.FromSeconds(2)), "managed sampler start");
     byte[] reused = GC.AllocateUninitializedArray<byte>(64 * 1024 * 1024, pinned: false);
     for (int index = 0; index < reused.Length; index += 4096) reused[index] = 0x5a;
-    await Task.Delay(25);
     GC.KeepAlive(reused);
+    reused = null!;
     cts.Cancel();
     await sampler;
     long delta = peak - baseline;
     Require(delta >= 60L * 1024 * 1024, $"managed reuse calibration delta={delta}");
-    Console.WriteLine(JsonSerializer.Serialize(new { calibration = "managed-precommitted-reuse-64mib", baseline_managed_bytes = baseline, peak_managed_bytes = peak, delta_bytes = delta }));
+    Console.WriteLine(JsonSerializer.Serialize(new { calibration = "managed-precommitted-reuse-immediate-release-64mib", baseline_managed_bytes = baseline, peak_managed_bytes = peak, delta_bytes = delta }));
 }
 
-void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+void Require(bool condition, string message) { if (!condition) throw new StorageOperationException(StorageResultCategory.Corruption, message); }
 
 void ValidateRuntimePins()
 {
@@ -726,18 +1271,36 @@ sealed class Counters { public int Queries; public int PointReads; public int Wr
 sealed class ProviderCounters { public int Queries; public int PointReads; public int Writes; public int Deletes; public long LogicalBytes; }
 sealed class MongoCommandCounters
 {
+    private static readonly HashSet<string> Allowed = new(StringComparer.Ordinal)
+        { "find", "aggregate", "getMore", "listIndexes", "insert", "update", "delete", "commitTransaction", "abortTransaction", "killCursors" };
     private int enabled;
     private long count;
     private long bytes;
+    private long failed;
+    private long unclassified;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> classes = new(StringComparer.Ordinal);
     public long Count => Interlocked.Read(ref count);
     public long Bytes => Interlocked.Read(ref bytes);
-    public void ResetAndEnable() { Interlocked.Exchange(ref count, 0); Interlocked.Exchange(ref bytes, 0); Volatile.Write(ref enabled, 1); }
+    public IReadOnlyDictionary<string, long> Classification => classes.OrderBy(value => value.Key, StringComparer.Ordinal).ToDictionary(value => value.Key, value => value.Value, StringComparer.Ordinal);
+    public void ResetAndEnable() { Interlocked.Exchange(ref count, 0); Interlocked.Exchange(ref bytes, 0); Interlocked.Exchange(ref failed, 0); Interlocked.Exchange(ref unclassified, 0); classes.Clear(); Volatile.Write(ref enabled, 1); }
     public void Disable() => Volatile.Write(ref enabled, 0);
     public void Observe(CommandStartedEvent value)
     {
         if (Volatile.Read(ref enabled) == 0) return;
         Interlocked.Increment(ref count);
         Interlocked.Add(ref bytes, value.Command.ToBson().Length);
+        string classification = Allowed.Contains(value.CommandName) ? value.CommandName : $"unclassified:{value.CommandName}";
+        classes.AddOrUpdate(classification, 1, (_, current) => current + 1);
+        if (!Allowed.Contains(value.CommandName)) Interlocked.Increment(ref unclassified);
+    }
+    public void Observe(CommandSucceededEvent value) { }
+    public void Observe(CommandFailedEvent value) { if (Volatile.Read(ref enabled) != 0) Interlocked.Increment(ref failed); }
+    public void ValidateNoHiddenRetry()
+    {
+        if (Interlocked.Read(ref failed) != 0) throw new InvalidOperationException("Mongo command failure/retry");
+        if (Interlocked.Read(ref unclassified) != 0) throw new InvalidOperationException($"Mongo unclassified commands: {string.Join(',', classes.Keys.Where(key => key.StartsWith("unclassified:", StringComparison.Ordinal)).OrderBy(key => key, StringComparer.Ordinal))}");
+        if (classes.TryGetValue("commitTransaction", out long commits) && commits > 1) throw new InvalidOperationException("Mongo commit retry");
+        if (classes.TryGetValue("abortTransaction", out long aborts) && aborts > 1) throw new InvalidOperationException("Mongo abort retry");
     }
 }
 sealed class CountingStorageTransaction(IStorageTransaction inner, ProviderCounters counters) : IStorageTransaction
@@ -788,10 +1351,35 @@ sealed class CountingStorageTransaction(IStorageTransaction inner, ProviderCount
     };
 }
 sealed record FixtureTotals(int Documents, long PayloadBytes);
-sealed record FinalState(int RawRows, bool Evidence, bool RetirementReceipt, bool SampleReceipt, bool MirrorTransition);
+sealed record GenerationFixture(int Generation, byte[] Raw, byte[] Manifest, byte[] Receipt, HashValue ChainHash);
+sealed record StateEvidence(string LogicalStateSha256, byte[] RequiredPayload, byte[] MirrorPayload);
+sealed record CacheProof(string LogicalStateSha256);
+sealed record FileEvidence(long Length, string Sha256);
+sealed record FinalState(int RawRows, bool Evidence, bool RetirementReceipt, bool SampleReceipt, bool MirrorTransition, string LogicalStateSha256);
 sealed record PhaseResult(double ElapsedMilliseconds, long MemoryBytes, bool Verified);
 sealed record CoveredResult(byte[] Payload, PhaseResult Phase);
 sealed record HashValue(byte[] Bytes);
+
+sealed class NativeOwnershipLedger
+{
+    private long current;
+    private long peak;
+    public long CurrentBytes => Interlocked.Read(ref current);
+    public long PeakBytes => Interlocked.Read(ref peak);
+    public IDisposable Claim(long bytes)
+    {
+        if (bytes < 0) throw new ArgumentOutOfRangeException(nameof(bytes));
+        long value = Interlocked.Add(ref current, bytes);
+        long observed;
+        while (value > (observed = Interlocked.Read(ref peak)) && Interlocked.CompareExchange(ref peak, value, observed) != observed) { }
+        return new Release(this, bytes);
+    }
+    private sealed class Release(NativeOwnershipLedger owner, long bytes) : IDisposable
+    {
+        private int disposed;
+        public void Dispose() { if (Interlocked.Exchange(ref disposed, 1) == 0) Interlocked.Add(ref owner.current, -bytes); }
+    }
+}
 
 sealed class NativeJob : IDisposable
 {

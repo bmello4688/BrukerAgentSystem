@@ -1,0 +1,11 @@
+{
+  "contract": "d4a-cache-config-v1",
+  "warm_preparer_mode": "prepare",
+  "warm_read_order": "exact-proof-harness-v1 InspectSeedStateAsync canonical family/key order",
+  "cold_snapshot_id": "UNASSIGNED",
+  "cold_snapshot_sha256": "UNASSIGNED",
+  "cold_boot_counter_min": "UNASSIGNED",
+  "cold_attachment_rule": "SHA-256 of the closed LiteDB file or the reviewed Mongo seeded-volume manifest before guest attachment",
+  "cold_first_open_rule": "CreateNew durable marker before the immutable measured worker is launched; any existing marker is a failure",
+  "state": "Normative execution blocked until the controlled cold-VM fields are assigned and independently reviewed"
+}

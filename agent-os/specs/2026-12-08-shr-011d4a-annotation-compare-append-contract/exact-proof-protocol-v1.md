@@ -2,7 +2,7 @@
 
 ## State
 
-**Second review successor; normative execution remains blocked.** Exact predecessor `ec266b56d40efcf5030a8bc06ab79c6690ca29e4` closed the prior operation/state-machine defects but received Domain, UX/Security, and Architecture NO-GO on runtime identity, independently generative fixtures, low-cardinality coverage, cache posture, provider evidence instrumentation, and precommitted-memory detection. This successor closes those protocol defects. Candidate `512` remains unapproved. Exploratory harness runs may find harness defects but cannot publish a bound, vectors, or provider handoff.
+**Third review successor; normative execution remains blocked.** Exact predecessor `8d964c0c11ec7a8418e9dc92dc1e5bc70b1c10ef` received Domain, UX/Security, and Architecture NO-GO because its fixture graph was size-shaped rather than semantically bound, Covered/mirror durability and phase budgets were incomplete, cache proof accepted an arbitrary hash, provider post-state evidence was incomplete, and managed/native peak detection was not closed. This successor replaces that evidence model with an independently generated complete graph, committed cache runner/configuration, durable framed D4V transitions, exact logical-state roots for all eight cases, classified provider evidence, and calibrated high-water guards. Candidate `512` remains unapproved. The controlled cold-VM fields are deliberately `UNASSIGNED`, so exploratory warm smokes can find harness defects but no normative matrix, bound, vectors, or provider handoff may be published.
 
 ## Feasibility question
 
@@ -23,19 +23,35 @@ Can exact pinned LiteDB and live MongoDB execute every lower-lane boundary opera
 
 Any pin mismatch invalidates the run. A later environment requires renewed Architecture acceptance; results do not silently transfer.
 
+## Reproducible executable
+
+Build only against the exact detached dependency pins:
+
+```powershell
+dotnet build .\\exact-proof-harness-v1.csproj -c Release `
+  -p:CommonDataServiceRoot=C:\\Git\\Common.DataService-shr011d3 `
+  -p:CommonReportsRoot=C:\\Git\\Common.Reports
+```
+
+The named worktrees must resolve to Common.DataService `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5` and Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`. A bare build is invalid because the project intentionally has no ambient dependency-root fallback.
+
+Execution is three-process and explicit: `--mode=setup` seeds, verifies the immutable logical root, durably writes the D4V predecessor frame, closes, and exits; the committed cache runner invokes `--mode=prepare` for warm runs or validates the controlled snapshot proof for cold runs; a fresh `--mode=measure` worker verifies the exact cache proof and performs one measured call. `--mode=combined` is exploratory and reports `protocol_candidate=exploratory-non-normative`; it can never contribute a normative record.
+
 ## Immutable fixture authority
 
-[`exact-proof-fixture-manifest-v1.txt`](exact-proof-fixture-manifest-v1.txt), SHA-256 `134f371bba478d2da953704c3f580b961da658f1b3ac7cef53f2918e37351102`, freezes deterministic field recipes, per-case `0/1/2/511/512/513` counts, Empty/Bound slot shapes, heterogeneous D3 evidence, exact candidate D4V shapes, and encoded-size maxima before a normative run. The reviewed [`exact-proof-harness-v1.cs`](exact-proof-harness-v1.cs), SHA-256 `8fa41d3281256c972082213a15db4487695bef016691eb4c8c58b6f6e6abb159`, and [`exact-proof-harness-v1.csproj`](exact-proof-harness-v1.csproj), SHA-256 `a7c40c461bce9b0af5c126bec46fec2cd4fb229e102028bc2b2b9d05c9a0bea2`, are immutable inputs. Their committed [`--describe` output](exact-proof-fixture-v1.json) has SHA-256 `173d41715daaaa2e1809cbff2f49726c75d32083a8a9710fac663c6f0404d732`. A hash or regenerated-output mismatch invalidates the run. The generator uses published production FDRS codecs where a DTO exists and the exact candidate D4A CBE-v1 field order/codecs where publication is the subject of proof. Provider BSON/LiteDB bytes never enter logical fingerprints.
+[`exact-proof-fixture-manifest-v1.txt`](exact-proof-fixture-manifest-v1.txt) (`177fb747bc7d09dba997850875b529a4844ac39ef6cf2543b615fb92671096eb`), its regenerated [`--describe` output](exact-proof-fixture-v1.json) (`8b94f6e3c5d57c169ee8fd21389e5a2a51a42cd364d114772af417756090ec66`), the reviewed [`exact-proof-harness-v1.cs`](exact-proof-harness-v1.cs) (`c5c02ffe56fb813aa0f664114857b777f4c7718d34de11cfd3f89bb340cd603d`), [`exact-proof-harness-v1.csproj`](exact-proof-harness-v1.csproj) (`a7c40c461bce9b0af5c126bec46fec2cd4fb229e102028bc2b2b9d05c9a0bea2`), committed [cache runner](exact-proof-cache-runner-v1.ps1) (`1e5708deb9c1320d9f43624250b7bc253580c7575c18e3b23ea46d7180950c28`), and blocked-by-default [cache configuration](exact-proof-cache-config-v1.json) (`88ddc775bff4b2ee31cc3b2215af895d3482a79ade5cb4e72bcac0480e2e9cd3`) are one immutable input set. The measured worker has the reviewed runner/configuration hashes compiled in and rejects any cache proof carrying different values. It also reports the built harness assembly SHA-256. A source/project/runner/configuration/describe-output/assembly mismatch invalidates the run.
+
+The manifest freezes deterministic field recipes, per-case `0/1/2/511/512/513` counts, exact logical-state roots, Empty/Bound slot shapes, heterogeneous D3 evidence, candidate D4V shapes, and encoded-size maxima before a normative run. `--describe` sets both case and count for every case and restores them afterward; each setup worker compares the independently generated pre-provider root with full post-seed enumeration. The generator uses published production FDRS codecs where a DTO exists and exact candidate D4A CBE-v1 field order/codecs where publication is the subject of proof. Provider BSON/LiteDB bytes never enter logical fingerprints.
 
 Maximum annotation content is exactly `512` occurrences of Unicode scalar `U+10FFFF`; the manifest records the resulting production-codec byte length. Maximum controlled IDs are exactly 128 legal ASCII characters with family-specific prefixes. UUIDs, UTC values, integer boundaries, hashes, and record ordering come only from the deterministic manifest seeds. Test-only row padding is prohibited.
 
 The full target fixture includes:
 
 1. one activation boundary, one provider-state row, four provider slots, one available target fence, one retained sample, and one retained head;
-2. exactly `N` manifest entries, complete raw `event-annotation-added` records, and append receipts;
-3. exactly `34` complete D3 rows: one operation header, `32` attempts, and one operation-epoch/quiescence row, plus point-read pointer/current-ledger roots used to attest that set;
-4. one authenticated D4V Required acknowledgement and one provider-local predecessor mirror;
-5. candidate retirement evidence, Evicted head, sample-eviction receipt, retirement receipt, final target fence/state, one Covered attestation, and the final verified mirror shape.
+2. exactly `N` manifest entries, complete raw `event-annotation-added` records, and append receipts, where every manifest binds its raw record, predecessor, operation identity, previous chain, and result chain and every receipt binds that exact manifest/raw/chain tuple;
+3. exactly `34` complete D3 rows: one operation header, `32` attempts, and one operation-epoch/quiescence row, plus pointer/current-ledger rows whose roots are recomputed from those exact rows;
+4. one authenticated D4V Required acknowledgement bound to the retained head and one provider-local predecessor mirror;
+5. candidate retirement evidence bound to the full record-set root, Evicted head, sample-eviction receipt, retirement receipt, final target fence/state, one Covered attestation bound to the exact Required/evidence/receipt tuple, and the separately advanced verified mirror.
 
 D4V authority/service selection remains a Development gate. For feasibility only, the manifest freezes a product-neutral candidate envelope of at most `4 KiB` each for Required, Covered, and mirror rows and at most `12 KiB` aggregate. If the later reviewed D4V contract exceeds or changes that envelope, this proof is invalid and must be rerun; it cannot constrain D4V by inference.
 
@@ -75,6 +91,10 @@ Measure the complete local retirement call described below at legal retained gen
 
 Measure the same complete local retirement call at legal retained generation `512`.
 
+## Typed result boundary
+
+The pinned generic storage SPI has only infrastructure categories, so its deliberate transaction-abort carrier remains `Unavailable / annotation-chain-limit-v1` for the ordinary pre-D3 limit and `Corruption / annotation-chain-integrity-v1` for persisted known-v1 over-cap evidence. The proof output must map those carriers at the product boundary to exactly `LimitExceeded / DoNotRetry` and `DataIntegrityBlocked / DoNotRetry`. Provider carrier values are reported separately and may never leak as the product/operator taxonomy. Limit must have zero writes/deletes, no D3 operation, and byte-identical logical and LiteDB physical evidence; integrity must have the same zero-mutation guarantees but remain support-required and distinct from an ordinary completed limit.
+
 ## Complete local retirement call
 
 The measured transaction starts with an available fence, not a pre-acquired Retiring fence. In one serializable call it:
@@ -98,6 +118,7 @@ The harness fails before execution if its generated manifest exceeds any ceiling
 | Limit `512 -> 513` | `0` | `<=11` | `0` | `0` | `<=8 MiB` | `<=1 MiB` | `<=1 MiB` |
 | Corrupt stored `513` | `<=2` | `<=11` | `0` | `0` | `<=8 MiB` | `<=8 MiB` | `<=8 MiB` |
 | Retirement `0/1/2/511/512` | `<=7` | `<=14` | `7` | exact `N` | `<=8 MiB` | `<=8 MiB` | `<=16 MiB` |
+| D3 Accepted terminalization | `0` | `36` | `36` | `0` | exact 34-row + ledger + pointer shape | `<=1 MiB` | `<=1 MiB` |
 | Covered append | `0` | `<=1` | `1` | `0` | exact manifest shape, `<=4 KiB` | `<=4 KiB` | `<=8 KiB` |
 | Verified mirror update | `0` | `<=5` | `1` | `0` | exact manifest shapes, aggregate `<=12 KiB` | `<=12 KiB` | `<=16 KiB` |
 
@@ -105,18 +126,20 @@ Document count and payload-byte totals by family are immutable manifest inputs, 
 
 ## Provider evidence instrumentation
 
-Logical query, point-read, insert, replace, and delete counts come from a reviewed counting wrapper around the exact `IStorageTransaction` instance supplied by each pinned provider. Logical transaction bytes are the sum of encoded `StorageDocument.Payload` bytes crossing that wrapper, with document IDs/index scalars counted by their canonical encoded byte length. Independent final-state enumeration recomputes family counts and bytes; disagreement fails the run.
+Logical query, point-read, insert, replace, and delete counts come from a reviewed counting wrapper around the exact `IStorageTransaction` instance supplied by each pinned provider. Logical transaction bytes are the sum of encoded `StorageDocument.Payload` bytes crossing that wrapper, with document IDs/index scalars counted by their canonical encoded byte length. Independent final-state enumeration rereads every defined collection in deterministic ID order, recomputes the complete logical root/counts/bytes, and verifies every payload and index scalar. Disagreement fails the run.
 
-For MongoDB, a pinned `CommandStartedEvent` subscriber additionally records redacted command type, command count, and `command.ToBson().Length`; no command payload is committed. For LiteDB, the wrapper counts calls at `LiteDbTransactionalDocumentStore.Transaction`, and before/after file length plus independent post-state enumeration are recorded. These provider-specific values are evidence, not alternate limits; a wrapper/provider discrepancy, hidden retry, or unclassified command fails the case. The evidence report hashes the exact wrapper/provider source files.
+For MongoDB, a pinned `CommandStartedEvent` subscriber records only command class, command count, and `command.ToBson().Length`; no command payload is committed. The reviewed classes are `find`, `aggregate`, `getMore`, `listIndexes`, `insert`, `update`, `delete`, `commitTransaction`, `abortTransaction`, and `killCursors`. Any other command is recorded as `unclassified:<name>` and fails after the provider call instead of being hidden behind a provider-level unavailable result. Any command failure or more than one commit/abort command fails as a hidden retry. For LiteDB, the wrapper counts calls at `LiteDbTransactionalDocumentStore.Transaction`; the closed database file length and SHA-256 are recorded before and after, and limit/integrity cases require byte-identical physical evidence. These provider-specific values are evidence, not alternate limits.
+
+The manifest hashes the exact LiteDB, MongoDB, and storage-contract source files. A source audit at those pinned files found zero `Marshal`, `NativeMemory`, `unsafe`, `DllImport`, or `LibraryImport` allocation paths. The explicit native-ownership ledger is therefore expected to remain zero; any later provider/native path requires a named acquire/release ledger entry and renewed review rather than an inferred zero.
 
 ## Database setup and cache state
 
-Seeding occurs in a separate setup process that exits after schema/fixture verification and durable flush. The measured worker never seeds or mutates warm-up data.
+Seeding occurs in a separate setup process that exits after schema/fixture verification and durable flush. The measured worker never seeds or mutates warm-up data. The committed cache runner creates a compact proof binding provider, case, count, repetition, exact logical-state root, attachment SHA-256, snapshot/boot/first-open evidence, reviewed configuration SHA-256, and its own reviewed runner SHA-256. The measured worker hashes the proof file and rejects any identity/root/runner/configuration mismatch.
 
-- **Warm posture:** after setup durability/closure, a separate preparer deterministically reads every measured family/key in final query order, exits, and the measured worker opens the same database. This is a reproducible fully warmed OS/server-cache posture.
+- **Warm posture:** after setup durability/closure, the committed runner launches a separate preparer that deterministically reads every measured family/key in final query order, verifies the exact logical root, exits, and produces the hashed proof. The measured worker then opens the same database. This is a reproducible fully warmed OS/server-cache posture.
 - **Cold posture:** a controlled disposable VM is restored to the same named clean snapshot, the already-built immutable fixture is attached without prior guest access, and the measured worker is the first process to open/read it. Mongo uses a freshly started pinned replica-set VM/container and attached seeded volume; LiteDB uses the attached closed seeded file. Snapshot ID/hash, attachment hash, boot counter, and first-open proof are evidence. A local host reboot or best-effort cache purge is not a substitute.
 
-Every case runs in both postures and the larger elapsed/memory observation controls. If the controlled cold VM/snapshot is unavailable, evidence is `PARTIAL` and cannot approve `512`; warm-only results do not prove the deadline.
+Every case runs in both postures and the larger elapsed/memory observation controls. The committed configuration intentionally contains `UNASSIGNED` cold snapshot/boot fields and both runner and measured worker fail closed until independently reviewed values replace them. Until then evidence is `PARTIAL` and cannot approve `512`; warm-only results do not prove the deadline.
 
 JIT/provider warm-up executes in a separate process that exits. The fresh measured worker performs no setup/warm-up mutation, opens only the seeded measured database, validates pins, performs two blocking compacting generation-2 collections with finalizer waits, and records baselines. Startup/JIT work that occurs inside the measured provider call remains counted.
 
@@ -126,14 +149,14 @@ The normative worker is assigned to a dedicated Windows Job Object. The authorit
 
 - job peak process commit minus post-warm-up `PrivateMemorySize64` baseline; and
 - process peak working set minus the pre-call `WorkingSet64` baseline;
-- a dedicated `1 ms` managed-live sampler's maximum `GC.GetTotalMemory(false)` minus its pre-call baseline; and
-- an explicit native-buffer ownership ledger. Source audit at the exact Common.DataService/Common.Reports pins must prove the measured provider path has no unledgered `Marshal`, `NativeMemory`, `unsafe`, or P/Invoke allocation. Mongo driver command buffers are managed; socket/runtime native growth remains covered by the OS high-water guards.
+- a dedicated highest-priority busy managed-live sampler's maximum `GC.GetTotalMemory(false)` minus its pre-call baseline; and
+- an explicit native-buffer ownership ledger. Exact pinned provider-source audit must prove the measured path has no unledgered `Marshal`, `NativeMemory`, `unsafe`, `DllImport`, or `LibraryImport` allocation. The current audit is zero-match and therefore the ledger must be exactly zero; Mongo driver command buffers are managed while socket/runtime native growth remains covered by the OS high-water guards.
 
 Negative deltas clamp to zero. Because OS counters are lifetime high-water values, pre-baseline peaks may overstate the operation. Cumulative managed allocation remains a separately frozen throughput guard of `24 GiB` per local call; exceeding it fails even when peak live memory passes, but it is not misreported as simultaneous working memory.
 
-Before any provider run, two separate calibration workers must pass. The first allocates, page-touches, and immediately releases a newly committed `64 MiB` buffer; Job Object high-water must report at least `60 MiB`. The second precommits/resides a `64 MiB` managed arena before baseline, releases it without compacting the segment, then allocates/page-touches/holds a second `64 MiB` buffer for `25 ms` during the measured interval; the managed-live guard must report at least `60 MiB` even if OS commit does not grow. Failure of either calibration or the dedicated Job Object invalidates the run.
+Before any provider run, two separate calibration workers must pass. The first allocates, page-touches, and immediately releases a newly committed `64 MiB` buffer; Job Object high-water must report at least `60 MiB`. The second precommits/resides a `64 MiB` managed arena before baseline, releases it without compacting the segment, and immediately allocates/page-touches/releases a second `64 MiB` buffer while the same highest-priority busy sampler runs; the managed-live guard must report at least `60 MiB` without relying on a 25 ms hold. Failure of either calibration or the dedicated Job Object invalidates the run. Exploratory successor calibration observed `67,260,416` job bytes and `67,141,784` managed-live bytes, but these observations are smoke evidence only and are rerun at normative execution.
 
-The local measured interval starts immediately before the complete provider API call and stops immediately after it returns. Every local call must use at most `80,530,636` bytes (`76.8 MiB`) authoritative memory and `24.000 s`, preserving `20%` reserve below the hard `96 MiB`/`30.000 s` limits. Covered finalization and mirror update each receive separately reported `4.000 s` and `8 MiB` acceptance ceilings.
+The local measured interval starts immediately before the complete provider API call and stops immediately after it returns. Every local call must use at most `80,530,636` bytes (`76.8 MiB`) authoritative memory and `24.000 s`, preserving `20%` reserve below the hard `96 MiB`/`30.000 s` limits. D3 Accepted terminalization is a separate complete phase with the same `76.8 MiB`/`24.000 s` acceptance limits. Covered durable append and verified mirror update each receive independent `4.000 s` and `8 MiB` ceilings; no phase may borrow or average another phase's reserve.
 
 ## Repetition and pass rule
 
@@ -156,10 +179,11 @@ Do not commit host/user names, absolute paths, endpoints, connection strings, cr
 ## Required publication evidence
 
 - exact immutable fixture manifest and hashes;
+- exact runner/configuration/proof/executable hashes and cache-posture identity for every run;
 - job-object calibration output;
 - all `96` local-call result records plus the separately gated Covered and mirror phase records for every retirement case;
 - exact post-state/byte-identity verification for every case;
-- source/runtime/container pins and mismatch checks;
+- source/runtime/container pins, native-allocation source audit, classified Mongo command evidence, LiteDB before/after file evidence, and mismatch checks;
 - disposable Mongo creation/restart/removal evidence;
 - `git diff --check`, clean-worktree, and no-product-source-change evidence;
 - final spike verdict: `VALIDATED`, `PARTIAL`, or `INVALIDATED`.
