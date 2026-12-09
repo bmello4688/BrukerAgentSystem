@@ -15,7 +15,7 @@ using Reports.Fdrs.Contracts;
 const int CandidateLimit = 512;
 const int PageSize = 500;
 const int D3FinalRows = 34;
-const int D3SeedAppendRows = 33;
+const int D3SeedAppendRows = 34;
 const long LocalMemoryLimitBytes = 80_530_636;
 const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
@@ -206,7 +206,7 @@ try
     if (IsRetirementCase())
     {
         IReadOnlyList<byte[]> frames = ReadD4vFrames(d4vPath);
-        byte[] predecessorFrame = Candidate("fdrs-retirement-checkpoint-predecessor-v1", 1, Hash32(MirrorPredecessorPayload()), PredecessorCheckpoint(), PredecessorRoot());
+        byte[] predecessorFrame = PredecessorFramePayload(MirrorPredecessorPayload());
         byte[] requiredFrame = RequiredFramePayload(RequiredIntentPayload(count), MirrorPredecessorPayload(), predecessorFrame);
         Require(frames.Count == 2 && frames[0].AsSpan().SequenceEqual(predecessorFrame) && frames[1].AsSpan().SequenceEqual(requiredFrame), "externally durable Required before local commit");
     }
@@ -803,7 +803,7 @@ FixtureTotals ExpectedFixtureTotals(int rows)
 void InitializeD4vLog(string logPath, byte[] required, byte[] predecessor)
 {
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(logPath))!);
-    byte[] predecessorFrame = Candidate("fdrs-retirement-checkpoint-predecessor-v1", 1, Hash32(predecessor), PredecessorCheckpoint(), PredecessorRoot());
+    byte[] predecessorFrame = PredecessorFramePayload(predecessor);
     byte[] requiredFrame = RequiredFramePayload(required, predecessor, predecessorFrame);
     using var stream = new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
     WriteFrame(stream, predecessorFrame);
@@ -814,11 +814,20 @@ void InitializeD4vLog(string logPath, byte[] required, byte[] predecessor)
         "D4V predecessor/Required durability");
 }
 
-byte[] RequiredFramePayload(ReadOnlySpan<byte> required, ReadOnlySpan<byte> predecessor, ReadOnlySpan<byte> predecessorFrame) => Candidate(
-    "fdrs-retirement-checkpoint-required-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")),
-    Hash32(Encoding.ASCII.GetBytes("provider-scope")), RetirementIntentId(count), Hash32(required), Hash32(predecessor),
-    PredecessorCheckpoint(), PredecessorRoot(), Hash32(predecessorFrame),
-    Hash32(Candidate("fdrs-required-frame-auth-v1", 1, Hash32(required), Hash32(predecessorFrame))));
+byte[] PredecessorFramePayload(ReadOnlySpan<byte> predecessor) => Candidate(
+    "fdrs-retirement-checkpoint-predecessor-v1", 1, D4vAuthority(), D4vProviderScope(), D4vInstance(), D4vContinuityEpoch(),
+    PredecessorCheckpointGeneration(), Hash32(predecessor), PredecessorCheckpoint(), PredecessorRoot(), PredecessorTransitionCount());
+
+byte[] RequiredFramePayload(ReadOnlySpan<byte> required, ReadOnlySpan<byte> predecessor, ReadOnlySpan<byte> predecessorFrame)
+{
+    HashValue cumulativeRoot = RequiredCumulativeRoot(required);
+    return Candidate("fdrs-retirement-checkpoint-required-v1", 1, D4vAuthority(), D4vProviderScope(), D4vInstance(),
+        D4vContinuityEpoch(), RetirementOrdinal(), RetirementIntentId(count), Hash32(required), Hash32(predecessor),
+        RequiredCheckpointGeneration(), Hash32(predecessorFrame), PredecessorRoot(), PredecessorTransitionCount(),
+        cumulativeRoot, RequiredTransitionCount(),
+        Hash32(Candidate("fdrs-required-frame-auth-v1", 1, RetirementOrdinal(), RequiredCheckpointGeneration(),
+            Hash32(required), Hash32(predecessorFrame), cumulativeRoot, RequiredTransitionCount())));
+}
 
 async Task<PhaseResult> MeasurePhaseAsync(Func<Task<bool>> action, string name, double deadlineMilliseconds = PhaseDeadlineMilliseconds, long memoryLimitBytes = PhaseMemoryLimitBytes)
 {
@@ -900,7 +909,7 @@ async Task<CoveredResult> FinalizeCoveredAsync(int rows, string logPath, byte[] 
     PhaseResult phase = await MeasurePhaseAsync(async () =>
     {
         IReadOnlyList<byte[]> before = ReadD4vFrames(logPath);
-        byte[] expectedPredecessor = Candidate("fdrs-retirement-checkpoint-predecessor-v1", 1, Hash32(predecessor), PredecessorCheckpoint(), PredecessorRoot());
+        byte[] expectedPredecessor = PredecessorFramePayload(predecessor);
         byte[] expectedRequired = RequiredFramePayload(required, predecessor, expectedPredecessor);
         Require(before.Count == 2 && before[0].AsSpan().SequenceEqual(expectedPredecessor) && before[1].AsSpan().SequenceEqual(expectedRequired), "D4V predecessor/Required frames");
         await using (var stream = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.Read,
@@ -960,11 +969,12 @@ async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore stor
             StorageDocument header = await tx.GetAsync(D3Evidence, "d3-00", token) ?? throw new InvalidOperationException("pending D3 header missing");
             StorageDocument quiescence = await tx.GetAsync(D3Evidence, "d3-33", token) ?? throw new InvalidOperationException("pending D3 quiescence missing");
             StorageDocument lastHistoricalAttempt = await tx.GetAsync(D3Evidence, "d3-31", token) ?? throw new InvalidOperationException("historical D3 attempt missing");
-            Require(await tx.GetAsync(D3Evidence, "d3-32", token) is null, "terminal D3 attempt must not preexist");
+            StorageDocument currentAttempt = await tx.GetAsync(D3Evidence, "d3-32", token) ?? throw new InvalidOperationException("pending D3 attempt 32 missing");
             Require(header.Payload.Span.SequenceEqual(D3Payload(0, "pending")), "D3 header must be pending");
             Require(quiescence.Payload.Span.SequenceEqual(D3Payload(33, "pending")), "D3 quiescence must be pending");
             Require(lastHistoricalAttempt.Payload.Span.SequenceEqual(D3Payload(31, "pending")), "historical D3 attempt immutable");
-            await tx.InsertAsync(D3Evidence, StorageDocument.Create("d3-32", D3Payload(32, "accepted"), [new("target", StorageScalar.From(Target)), new("ordinal", StorageScalar.From(32L))]), token);
+            Require(currentAttempt.Payload.Span.SequenceEqual(D3Payload(32, "pending")), "current D3 attempt must be pending");
+            Require(await tx.ReplaceAsync(D3Evidence, currentAttempt with { Payload = D3Payload(32, "accepted") }, currentAttempt.Version, token), "D3 attempt 32 accepted");
             Require(await tx.ReplaceAsync(D3Evidence, header with { Payload = D3Payload(0, "accepted") }, header.Version, token), "D3 header accepted");
             Require(await tx.ReplaceAsync(D3Evidence, quiescence with { Payload = D3Payload(33, "accepted") }, quiescence.Version, token), "D3 quiescence accepted");
             StorageDocument ledger = await tx.GetAsync(D3Ledger, "current", token) ?? throw new InvalidOperationException("D3 ledger missing");
@@ -1025,12 +1035,22 @@ byte[] AppendReceiptPayload(int generation, byte[] raw, byte[] manifest)
 }
 byte[] D3Payload(int ordinal, string state = "accepted") => ordinal switch
 {
-    0 => Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, state == "pending" ? 31 : 32,
-        D3RequestFingerprint(), D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue),
-    <= 32 => Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "accepted",
+    0 => Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, 32,
+        D3RequestFingerprint(), state == "pending" ? null : D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue),
+    < 32 => Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "proven-not-accepted",
         Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
-        D3RequestIdentity(), D3AcceptanceFingerprint(), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
-    _ => Candidate("report-source-operation-quiescence-v1", 1, D3OperationIdentity(), "resolved", 0,
+        D3RequestIdentity(), null, "retry-same-identity", "not-accepted-v1",
+        FixedUtc().AddTicks(ordinal), FixedUtc().AddTicks(ordinal + 100), long.MaxValue - ordinal),
+    32 => state == "pending"
+        ? Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "pending",
+            Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
+            D3RequestIdentity(), null, null, null, FixedUtc().AddTicks(ordinal), null, long.MaxValue - ordinal)
+        : Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "accepted",
+            Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
+            D3RequestIdentity(), D3AcceptanceFingerprint(), null, null,
+            FixedUtc().AddTicks(ordinal), FixedUtc().AddTicks(ordinal + 100), long.MaxValue - ordinal),
+    _ => Candidate("report-source-operation-quiescence-v1", 1, D3OperationIdentity(),
+        state == "pending" ? "pending" : "resolved", state == "pending" ? 1 : 0,
         D3MutationRoot(state), Hash32(Encoding.ASCII.GetBytes("epoch-d4a-proof")), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal),
 };
 bool IsRetirementCase() => caseName == "retire";
@@ -1038,7 +1058,7 @@ string SeedD3State() => count == 0 ? "virgin" : caseName == "append" ? "pending"
 IEnumerable<int> D3Ordinals(string state) => state switch
 {
     "virgin" => [],
-    "pending" => [0, .. Enumerable.Range(1, 31), 33],
+    "pending" => Enumerable.Range(0, D3FinalRows),
     _ => Enumerable.Range(0, D3FinalRows)
 };
 IEnumerable<int> SeedD3Ordinals() => D3Ordinals(SeedD3State());
@@ -1089,16 +1109,18 @@ byte[] ProviderSlotPayload(int ordinal, bool bound, int rows) => bound
     : Candidate("fdrs-annotation-provider-slot-v1", 1, (byte)ordinal, "empty", 9_223_372_036_853_000_000L,
         null, null, null, null, null, null, null, null, null, (byte)0, Hash32(Encoding.ASCII.GetBytes($"slot-{ordinal}")));
 byte[] CoveredPayload(int rows, ReadOnlySpan<byte> required, ReadOnlySpan<byte> evidence, ReadOnlySpan<byte> receipt, ReadOnlySpan<byte> predecessor) => Candidate(
-    "fdrs-retirement-checkpoint-covered-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")),
-    Hash32(Encoding.ASCII.GetBytes("provider-scope")), long.MaxValue - 999, RetirementIntentId(rows),
-    Hash32(required), Hash32(evidence), Hash32(receipt), Hash32(predecessor),
-    Hash32(Candidate("fdrs-covered-cumulative-root-v1", 1, Hash32(predecessor), Hash32(receipt))),
-    long.MaxValue - 999, Hash32(Candidate("fdrs-covered-auth-v1", 1, Hash32(required), Hash32(receipt))));
+    "fdrs-retirement-checkpoint-covered-v1", 1, D4vAuthority(), D4vProviderScope(), D4vInstance(), D4vContinuityEpoch(),
+    RetirementOrdinal(), RetirementIntentId(rows), Hash32(required), Hash32(evidence), Hash32(receipt),
+    CoveredCheckpointGeneration(), Hash32(RequiredFramePayload(required, predecessor, PredecessorFramePayload(predecessor))),
+    RequiredCumulativeRoot(required), RequiredTransitionCount(), CoveredCumulativeRoot(required, evidence, receipt),
+    CoveredTransitionCount(), Hash32(Candidate("fdrs-covered-auth-v1", 1, RetirementOrdinal(),
+        CoveredCheckpointGeneration(), Hash32(required), Hash32(evidence), Hash32(receipt),
+        CoveredCumulativeRoot(required, evidence, receipt), CoveredTransitionCount())));
 byte[] CoveredMirrorPayload(byte[] covered, ReadOnlySpan<byte> required, ReadOnlySpan<byte> evidence,
     ReadOnlySpan<byte> receipt, ReadOnlySpan<byte> predecessor) => Candidate(
-    "fdrs-retirement-checkpoint-mirror-v1", 1, Hash32(Encoding.ASCII.GetBytes("authority")),
-    long.MaxValue - 999, Hash32(covered), Hash32(required), Hash32(evidence), Hash32(receipt),
-    long.MaxValue - 999, Hash32(predecessor));
+    "fdrs-retirement-checkpoint-mirror-v1", 1, D4vAuthority(), D4vProviderScope(), D4vInstance(), D4vContinuityEpoch(),
+    CoveredCheckpointGeneration(), Hash32(covered), Hash32(required), Hash32(evidence), Hash32(receipt),
+    CoveredCumulativeRoot(required, evidence, receipt), CoveredTransitionCount(), Hash32(predecessor));
 
 HashValue HeadKeyHash() => Hash32(Encoding.ASCII.GetBytes($"{Machine}/{Target}"));
 HashValue ZeroBytesHash() => new(new byte[32]);
@@ -1119,15 +1141,34 @@ byte[] AvailableFencePayload(int rows) => IsRetirementCase()
 byte[] RetainedSamplePayload() => Candidate("fdrs-sample-retained-v1", 1, Machine, long.MaxValue - 1000,
     Target, FixedUtc(), Hash32(Candidate("fdrs-sample-self-v1", 1, Machine, Target)));
 byte[] RequiredIntentPayload(int rows) => Candidate("fdrs-retirement-intent-v1", 1,
-    Hash32(Encoding.ASCII.GetBytes("authority")), Hash32(Encoding.ASCII.GetBytes("provider-scope")),
+    D4vAuthority(), D4vProviderScope(), D4vInstance(), D4vContinuityEpoch(), RetirementOrdinal(),
     ActiveRequestIdentity(), Target, long.MaxValue - 1000, RetirementIntentId(rows),
     Hash32(RetainedHeadPayload(rows)), ActiveOperationIdentity(), ActiveRequestFingerprintWithoutHead(),
-    FixedUtc(), PredecessorCheckpoint(), PredecessorRoot(),
-    Hash32(Candidate("fdrs-required-auth-v1", 1, RetirementIntentId(rows), Hash32(RetainedHeadPayload(rows)))));
+    Hash32(Encoding.ASCII.GetBytes("posture-b-policy-v1")), FixedUtc(), PredecessorCheckpoint(), PredecessorRoot(),
+    Hash32(Candidate("fdrs-required-auth-v1", 1, RetirementOrdinal(), RetirementIntentId(rows),
+        Hash32(RetainedHeadPayload(rows)), PredecessorCheckpoint(), PredecessorRoot())));
 byte[] MirrorPredecessorPayload() => Candidate("fdrs-checkpoint-mirror-seed-v1", 1,
-    Hash32(Encoding.ASCII.GetBytes("authority")), long.MaxValue - 1000, PredecessorCheckpoint(),
-    PredecessorRoot(), long.MaxValue - 1000,
-    Hash32(Candidate("fdrs-mirror-predecessor-self-v1", 1, PredecessorCheckpoint(), PredecessorRoot())));
+    D4vAuthority(), D4vProviderScope(), D4vInstance(), D4vContinuityEpoch(), PredecessorCheckpointGeneration(),
+    PredecessorCheckpoint(), PredecessorRoot(), PredecessorTransitionCount(),
+    Hash32(Candidate("fdrs-mirror-predecessor-self-v1", 1, PredecessorCheckpointGeneration(),
+        PredecessorCheckpoint(), PredecessorRoot(), PredecessorTransitionCount())));
+HashValue D4vAuthority() => Hash32(Encoding.ASCII.GetBytes("authority"));
+HashValue D4vProviderScope() => Hash32(Encoding.ASCII.GetBytes("provider-scope"));
+HashValue D4vInstance() => Hash32(Encoding.ASCII.GetBytes("provider-instance-d4a-proof"));
+long D4vContinuityEpoch() => 1;
+long RetirementOrdinal() => 1;
+long PredecessorCheckpointGeneration() => 0;
+long RequiredCheckpointGeneration() => 1;
+long CoveredCheckpointGeneration() => 2;
+long PredecessorTransitionCount() => 0;
+long RequiredTransitionCount() => 1;
+long CoveredTransitionCount() => 2;
+HashValue RequiredCumulativeRoot(ReadOnlySpan<byte> required) => Hash32(Candidate(
+    "fdrs-retirement-intent-chain-entry-v1", 1, PredecessorRoot(), PredecessorTransitionCount(),
+    RetirementOrdinal(), "required", Hash32(required)));
+HashValue CoveredCumulativeRoot(ReadOnlySpan<byte> required, ReadOnlySpan<byte> evidence, ReadOnlySpan<byte> receipt) => Hash32(Candidate(
+    "fdrs-retirement-intent-chain-entry-v1", 1, RequiredCumulativeRoot(required), RequiredTransitionCount(),
+    RetirementOrdinal(), "covered", Hash32(required), Hash32(evidence), Hash32(receipt)));
 HashValue PredecessorCheckpoint() => Hash32(Encoding.ASCII.GetBytes("checkpoint-d4a-predecessor"));
 HashValue PredecessorRoot() => Hash32(Encoding.ASCII.GetBytes("root-d4a-predecessor"));
 string OperationIdentity(int generation) => FixedWidth($"operation-{generation:D4}-", 'o');
@@ -1152,21 +1193,19 @@ HashValue D3MutationRoot(string state)
     if (state == "virgin") return VirginHeadSentinel();
     using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     Hash(hash, D3PayloadWithoutQuiescence(0, state));
-    int attempts = state == "pending" ? 31 : 32;
+    int attempts = 32;
     for (int ordinal = 1; ordinal <= attempts; ordinal++) Hash(hash, D3PayloadWithoutQuiescence(ordinal, state));
     return new HashValue(hash.GetHashAndReset());
 }
 byte[] D3PayloadWithoutQuiescence(int ordinal, string state) => ordinal == 0
-    ? Candidate("report-source-operation-header-v1", 1, D3OperationIdentity(), state, 32,
-        D3RequestFingerprint(), D3AcceptanceFingerprint(), FixedUtc(), long.MaxValue)
-    : Candidate("report-source-operation-attempt-v1", 1, D3OperationIdentity(), ordinal, "accepted",
-        Hash32(Candidate("report-source-attempt-request-v1", 1, D3RequestFingerprint(), ordinal)),
-        D3RequestIdentity(), D3AcceptanceFingerprint(), FixedUtc().AddTicks(ordinal), long.MaxValue - ordinal);
+    ? D3Payload(0, state)
+    : D3Payload(ordinal, state);
 string FixedWidth(string prefix, char fill) => prefix.Length <= 128 ? prefix + new string(fill, 128 - prefix.Length) : throw new InvalidOperationException("fixed ID prefix");
 
 byte[] ExpectedRecordSetRoot(int rows)
 {
     using IncrementalHash root = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    Hash(root, Candidate("fdrs-retirement-record-set-head-key-v1", 1, HeadKeyHash()));
     for (int generation = 1; generation <= rows; generation++)
         Hash(root, Candidate("fdrs-retirement-record-set-entry-v1", 1, generation,
             DeterministicVersion7Guid(generation), Hash32(RawRecordPayload(generation))));
@@ -1252,7 +1291,7 @@ string DescribeFixture()
     byte[] retirementReceipt = RetirementReceiptPayload(512, Hash32(retirementEvidence), Hash32(evictedHead), Hash32(sampleReceipt));
     byte[] required = RequiredIntentPayload(512);
     byte[] predecessor = MirrorPredecessorPayload();
-    byte[] predecessorFrame = Candidate("fdrs-retirement-checkpoint-predecessor-v1", 1, Hash32(predecessor), PredecessorCheckpoint(), PredecessorRoot());
+    byte[] predecessorFrame = PredecessorFramePayload(predecessor);
     byte[] requiredFrame = RequiredFramePayload(required, predecessor, predecessorFrame);
     byte[] covered = CoveredPayload(512, required, retirementEvidence, retirementReceipt, predecessor);
     var families = new Dictionary<string, object>
@@ -1266,7 +1305,7 @@ string DescribeFixture()
         ["manifest"] = new { count = 512, generation_1_bytes = manifest1.Length, generation_512_bytes = manifest512.Length },
         ["raw_record"] = new { count = 512, generation_1_bytes = raw1.Length, generation_512_bytes = raw512.Length },
         ["append_receipt"] = new { count = 512, generation_1_bytes = receipt1.Length, generation_512_bytes = receipt512.Length },
-        ["d3_evidence"] = new { final_count = D3FinalRows, append_seed_count = D3SeedAppendRows, virgin_count = 0, operation_header_count = 1, pending_header_bytes = D3Payload(0, "pending").Length, accepted_header_bytes = D3Payload(0, "accepted").Length, historical_attempt_count = 31, attempt_1_bytes = D3Payload(1, "pending").Length, terminal_attempt_count = 1, terminal_attempt_bytes = D3Payload(32, "accepted").Length, quiescence_count = 1, pending_quiescence_bytes = D3Payload(33, "pending").Length, accepted_quiescence_bytes = D3Payload(33, "accepted").Length },
+        ["d3_evidence"] = new { final_count = D3FinalRows, append_seed_count = D3SeedAppendRows, virgin_count = 0, operation_header_count = 1, pending_header_bytes = D3Payload(0, "pending").Length, accepted_header_bytes = D3Payload(0, "accepted").Length, historical_attempt_count = 31, proven_not_accepted_attempt_1_bytes = D3Payload(1, "pending").Length, current_attempt_count = 1, pending_attempt_32_bytes = D3Payload(32, "pending").Length, accepted_attempt_32_bytes = D3Payload(32, "accepted").Length, quiescence_count = 1, pending_quiescence_bytes = D3Payload(33, "pending").Length, accepted_quiescence_bytes = D3Payload(33, "accepted").Length },
         ["d3_pointer"] = new { count = 1, virgin_bytes = D3PointerPayload("virgin").Length, pending_bytes = D3PointerPayload("pending").Length, accepted_bytes = D3PointerPayload("accepted").Length },
         ["d3_current_ledger"] = new { count = 1, virgin_bytes = D3LedgerPayload("virgin").Length, pending_bytes = D3LedgerPayload("pending").Length, accepted_bytes = D3LedgerPayload("accepted").Length },
         ["sentinels"] = new { zero_chain_sha256 = Convert.ToHexString(ZeroChainSentinel().Bytes).ToLowerInvariant(), virgin_head_sha256 = Convert.ToHexString(VirginHeadSentinel().Bytes).ToLowerInvariant(), empty_bytes_sha256 = Convert.ToHexString(ZeroBytesHash().Bytes).ToLowerInvariant() },
