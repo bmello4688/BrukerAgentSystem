@@ -1,0 +1,97 @@
+{
+  "contract": "d4a-exact-proof-fixture-v1",
+  "families": {
+    "boundary": {
+      "count": 1,
+      "bytes": 181
+    },
+    "provider_state": {
+      "count": 1,
+      "bytes": 163
+    },
+    "provider_slots": {
+      "count": 4,
+      "empty_count": 3,
+      "empty_bytes": 159,
+      "bound_count": 1,
+      "bound_bytes": 695
+    },
+    "target_fence": {
+      "count": 1,
+      "bytes": 281
+    },
+    "sample": {
+      "count": 1,
+      "bytes": 384
+    },
+    "retained_head": {
+      "count": 1,
+      "bytes": 586
+    },
+    "manifest": {
+      "count": 512,
+      "generation_1_bytes": 556,
+      "generation_512_bytes": 572
+    },
+    "raw_record": {
+      "count": 512,
+      "generation_1_bytes": 7735,
+      "generation_512_bytes": 7799
+    },
+    "append_receipt": {
+      "count": 512,
+      "generation_1_bytes": 634,
+      "generation_512_bytes": 634
+    },
+    "d3_evidence": {
+      "count": 34,
+      "operation_header_count": 1,
+      "operation_header_bytes": 318,
+      "attempt_count": 32,
+      "attempt_1_bytes": 452,
+      "attempt_32_bytes": 452,
+      "quiescence_count": 1,
+      "quiescence_bytes": 322
+    },
+    "d3_pointer": {
+      "count": 1,
+      "bytes": 332
+    },
+    "d3_current_ledger": {
+      "count": 1,
+      "bytes": 340
+    },
+    "required_intent": {
+      "count": 1,
+      "bytes": 590
+    },
+    "checkpoint_mirror_predecessor": {
+      "count": 1,
+      "bytes": 214
+    },
+    "retirement_evidence": {
+      "count": 1,
+      "bytes": 695
+    },
+    "evicted_head": {
+      "count": 1,
+      "bytes": 677
+    },
+    "sample_eviction_receipt": {
+      "count": 1,
+      "bytes": 246
+    },
+    "retirement_receipt": {
+      "count": 1,
+      "bytes": 597
+    },
+    "covered_attestation": {
+      "count": 1,
+      "bytes": 390
+    },
+    "covered_mirror": {
+      "count": 1,
+      "bytes": 294
+    }
+  }
+}
