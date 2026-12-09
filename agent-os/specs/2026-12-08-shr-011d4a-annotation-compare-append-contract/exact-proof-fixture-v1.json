@@ -64,6 +64,17 @@
       "pending_quiescence_bytes": 321,
       "accepted_quiescence_bytes": 322
     },
+    "d3_integrity_probe": {
+      "indexed_fields": [
+        "target",
+        "ordinal"
+      ],
+      "exact_index_count": 2,
+      "negative_case": "target-index-drift",
+      "expected_result": "blocked-before-write",
+      "expected_writes": 0,
+      "expected_state": "byte-identical"
+    },
     "d3_pointer": {
       "count": 1,
       "virgin_bytes": 332,
