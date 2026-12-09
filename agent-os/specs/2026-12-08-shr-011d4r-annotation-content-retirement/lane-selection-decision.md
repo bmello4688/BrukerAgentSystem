@@ -38,7 +38,7 @@ The synthetic spike is decision evidence only. It used maximum-size surrogate ro
 
 ### UX/Security
 
-- Accept the revised non-retry chain-limit interaction after replacing all `1,024` references with the selected maximum: preserve protected draft/latest only under the accepted guards and expiry, disable review/reapply, create no identity, announce a neutral history-limit state, expose no count or topology, and offer no retry or support action that implies the cap can be raised. An opaque correlation may remain available only through the accepted controlled diagnostic boundary.
+- Accept the revised non-retry chain-limit interaction after replacing all `1,024` references with the selected maximum: preserve protected draft/latest only under the accepted guards and expiry, disable review/reapply, create no D3 operation and no new or replacement identity after the limit result, announce a neutral history-limit state, expose no count or topology, and offer no retry or support action that implies the cap can be raised. An opaque correlation may remain available only through the accepted controlled diagnostic boundary; an unpublished identity prepared before preflight is not evidence of a D3 operation and cannot be submitted or replaced after the limit result.
 - Confirm localization, keyboard/focus, assistive announcement, non-enumeration, and safe opaque-correlation requirements.
 - Confirm that bounded indirection's additional storage, fingerprint, retention, and restore surfaces are avoided by this choice.
 
@@ -52,7 +52,7 @@ The synthetic spike is decision evidence only. It used maximum-size surrogate ro
 
 1. Publish D4R semantic/selected-lane authority naming the lower-maximum lane and candidate `512`; mark D4P inactive for this lane.
 2. Revise every active `1,024/1,025` annotation-chain, manifest, query, row, byte, memory, vector, provider, retirement, and operator boundary consistently to `512/513` or a recalculated aggregate derived from it.
-   - The ordinary chain-limit interaction is a completed product-limit outcome, not corruption or availability loss: neutral guidance, no retry, no new identity, and no claim that the cap can be raised. The accepted controlled diagnostic boundary may expose only neutral `ContactSupport` plus an opaque correlation; it must not imply that support can raise or bypass the cap.
+   - The ordinary chain-limit interaction is a completed product-limit outcome, not corruption or availability loss: neutral guidance, no retry, no D3 operation, no new or replacement identity after the limit result, and no claim that the cap can be raised. The accepted controlled diagnostic boundary may expose only neutral `ContactSupport` plus an opaque correlation; it must not imply that support can raise or bypass the cap. Any unpublished identity prepared before preflight remains non-operation state and cannot be submitted or replaced after the limit result.
 3. Revised D4A runs exact canonical full-shape `511/512/513` provider proof. No binary vectors or provider handoff occur until it passes.
 4. If proof passes, publish immutable D4A binaries/vectors and independently review them before D4B begins.
 5. D4B and D4C implement only against the exact published D4A/D4V authorities; downstream product stories repin only after D4C publication.
