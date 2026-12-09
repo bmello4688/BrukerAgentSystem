@@ -72,6 +72,8 @@
       "exact_index_count": 2,
       "negative_case": "target-index-drift",
       "expected_result": "blocked-before-write",
+      "expected_category": "Corruption",
+      "expected_diagnostic": "d3-index-identity-mismatch-v1",
       "expected_writes": 0,
       "expected_state": "byte-identical"
     },

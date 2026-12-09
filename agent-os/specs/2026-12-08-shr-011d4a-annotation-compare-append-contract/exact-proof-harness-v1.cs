@@ -16,6 +16,7 @@ const int CandidateLimit = 512;
 const int PageSize = 500;
 const int D3FinalRows = 34;
 const int D3SeedAppendRows = 34;
+const string D3IndexIdentityDiagnostic = "d3-index-identity-mismatch-v1";
 const long D3VersionBase = long.MaxValue - 64;
 const long LocalMemoryLimitBytes = 80_530_636;
 const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
@@ -149,7 +150,7 @@ try
         {
             Require(caseName == "append" && count == CandidateLimit - 1 && mode == "combined",
                 "D3 index-drift probe requires combined append-511 fixture");
-            string preservedRoot = await VerifyD3IndexDriftZeroWriteAsync(store);
+            D3IndexDriftProbeResult probe = await VerifyD3IndexDriftZeroWriteAsync(store);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 provider,
@@ -159,9 +160,11 @@ try
                 mode,
                 integrity_probe = "d3-index-drift-zero-write",
                 result = "blocked-before-write",
+                category = probe.Category.ToString(),
+                diagnostic = probe.DiagnosticCode,
                 terminalization_writes = 0,
                 terminalization_deletes = 0,
-                logical_state_sha256 = preservedRoot,
+                logical_state_sha256 = probe.LogicalStateSha256,
             }));
             return;
         }
@@ -1022,7 +1025,9 @@ async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore stor
         }));
         if (expectIndexDriftFailure)
         {
-            Require(!result.IsSuccess, "D3 index drift must fail terminalization");
+            Require(!result.IsSuccess && result.Category == StorageResultCategory.Corruption &&
+                result.DiagnosticCode == D3IndexIdentityDiagnostic,
+                $"D3 index drift must fail as {StorageResultCategory.Corruption}/{D3IndexIdentityDiagnostic}; observed {result.Category}/{result.DiagnosticCode}");
             Require(phaseCounters.Writes == 0 && phaseCounters.Deletes == 0, "D3 index drift must fail before writes");
             return true;
         }
@@ -1033,7 +1038,7 @@ async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore stor
     }, "D3 terminalization", LocalDeadlineMilliseconds, LocalMemoryLimitBytes);
 }
 
-async Task<string> VerifyD3IndexDriftZeroWriteAsync(ITransactionalDocumentStore store)
+async Task<D3IndexDriftProbeResult> VerifyD3IndexDriftZeroWriteAsync(ITransactionalDocumentStore store)
 {
     const int driftOrdinal = 17;
     StorageResult<StorageCommit<bool>> drift = await store.ExecuteAsync(
@@ -1074,7 +1079,7 @@ async Task<string> VerifyD3IndexDriftZeroWriteAsync(ITransactionalDocumentStore 
         return true;
     }));
     Require(inspect.IsSuccess && inspect.Value!.Value, "D3 index-drift final inspection");
-    return after;
+    return new D3IndexDriftProbeResult(StorageResultCategory.Corruption, D3IndexIdentityDiagnostic, after);
 }
 
 async Task<string> ReadLogicalStateSha256Async(ITransactionalDocumentStore store)
@@ -1090,11 +1095,14 @@ void RequireExactD3Document(StorageDocument document, int ordinal, string state,
 {
     Require(document.Id == $"d3-{ordinal:D2}", $"{phase} D3 row {ordinal} ID");
     Require(document.Payload.Span.SequenceEqual(D3Payload(ordinal, state)), $"{phase} D3 row {ordinal} payload");
-    Require(document.IndexedFields.Count == 2, $"{phase} D3 row {ordinal} exact index count");
-    Require(document.IndexedFields.TryGetValue("target", out StorageScalar target) && target.Equals(StorageScalar.From(Target)),
-        $"{phase} D3 row {ordinal} target index");
-    Require(document.IndexedFields.TryGetValue("ordinal", out StorageScalar indexedOrdinal) && indexedOrdinal.Equals(StorageScalar.From((long)ordinal)),
-        $"{phase} D3 row {ordinal} ordinal index");
+    RequireD3IndexIdentity(document.IndexedFields.Count == 2);
+    RequireD3IndexIdentity(document.IndexedFields.TryGetValue("target", out StorageScalar target) && target.Equals(StorageScalar.From(Target)));
+    RequireD3IndexIdentity(document.IndexedFields.TryGetValue("ordinal", out StorageScalar indexedOrdinal) && indexedOrdinal.Equals(StorageScalar.From((long)ordinal)));
+}
+
+void RequireD3IndexIdentity(bool condition)
+{
+    if (!condition) throw new StorageOperationException(StorageResultCategory.Corruption, D3IndexIdentityDiagnostic);
 }
 
 StorageDocument Doc(string id, byte[] payload, int generation) => StorageDocument.Create(id, payload,
@@ -1425,7 +1433,7 @@ string DescribeFixture()
         ["raw_record"] = new { count = 512, generation_1_bytes = raw1.Length, generation_512_bytes = raw512.Length },
         ["append_receipt"] = new { count = 512, generation_1_bytes = receipt1.Length, generation_512_bytes = receipt512.Length },
         ["d3_evidence"] = new { final_count = D3FinalRows, append_seed_count = D3SeedAppendRows, virgin_count = 0, operation_header_count = 1, pending_header_bytes = D3Payload(0, "pending").Length, accepted_header_bytes = D3Payload(0, "accepted").Length, historical_attempt_count = 31, proven_not_accepted_attempt_1_bytes = D3Payload(1, "pending").Length, current_attempt_count = 1, pending_attempt_32_bytes = D3Payload(32, "pending").Length, accepted_attempt_32_bytes = D3Payload(32, "accepted").Length, quiescence_count = 1, pending_quiescence_bytes = D3Payload(33, "pending").Length, accepted_quiescence_bytes = D3Payload(33, "accepted").Length },
-        ["d3_integrity_probe"] = new { indexed_fields = new[] { "target", "ordinal" }, exact_index_count = 2, negative_case = "target-index-drift", expected_result = "blocked-before-write", expected_writes = 0, expected_state = "byte-identical" },
+        ["d3_integrity_probe"] = new { indexed_fields = new[] { "target", "ordinal" }, exact_index_count = 2, negative_case = "target-index-drift", expected_result = "blocked-before-write", expected_category = StorageResultCategory.Corruption.ToString(), expected_diagnostic = D3IndexIdentityDiagnostic, expected_writes = 0, expected_state = "byte-identical" },
         ["d3_pointer"] = new { count = 1, virgin_bytes = D3PointerPayload("virgin").Length, pending_bytes = D3PointerPayload("pending").Length, accepted_bytes = D3PointerPayload("accepted").Length },
         ["d3_current_ledger"] = new { count = 1, virgin_bytes = D3LedgerPayload("virgin").Length, pending_bytes = D3LedgerPayload("pending").Length, accepted_bytes = D3LedgerPayload("accepted").Length },
         ["sentinels"] = new { zero_chain_sha256 = Convert.ToHexString(ZeroChainSentinel().Bytes).ToLowerInvariant(), virgin_head_sha256 = Convert.ToHexString(VirginHeadSentinel().Bytes).ToLowerInvariant(), empty_bytes_sha256 = Convert.ToHexString(ZeroBytesHash().Bytes).ToLowerInvariant() },
@@ -1608,6 +1616,7 @@ sealed record CacheProof(string LogicalStateSha256, string AttachmentSha256, lon
 sealed record FileEvidence(long Length, string Sha256);
 sealed record FinalState(int RawRows, bool Evidence, bool RetirementReceipt, bool SampleReceipt, bool MirrorTransition, string LogicalStateSha256);
 sealed record PhaseResult(double ElapsedMilliseconds, long MemoryBytes, bool Verified);
+sealed record D3IndexDriftProbeResult(StorageResultCategory Category, string DiagnosticCode, string LogicalStateSha256);
 sealed record CoveredResult(byte[] Payload, PhaseResult Phase);
 sealed record HashValue(byte[] Bytes);
 
