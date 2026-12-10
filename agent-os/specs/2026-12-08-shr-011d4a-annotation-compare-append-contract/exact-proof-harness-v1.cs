@@ -23,8 +23,8 @@ const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
 const long PhaseMemoryLimitBytes = 8L * 1024 * 1024;
 const double PhaseDeadlineMilliseconds = 4_000;
-const string CacheRunnerSha256 = "fb2284b4d571600f6d36e2f8c39990ae74d339bdc7e0844a2100b125866266fd";
-const string CacheConfigSha256 = "47392e97cc6d674f7786b64e78ac4b07180ab8add164c9adcf03d300157a3fe2";
+const string CacheRunnerSha256 = "d292421781c0583274873fee8261d06deb62f317c8b2e46c98750d96b1f189b2";
+const string CacheConfigSha256 = "e1137629ba618447dca9874f9965d51d95fce30b3f14e6e132ba22fc12aa27fa";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -461,6 +461,9 @@ try
         mongo_command_count = mongoCommands.Count,
         mongo_command_bytes = mongoCommands.Bytes,
         mongo_command_classes = mongoCommands.Classification,
+        mongodb_deployment_class = validatedProof?.MongoDeploymentClass ?? "exploratory-not-attested",
+        mongodb_deployment_sha256 = validatedProof?.MongoDeploymentSha256 ?? new string('0', 64),
+        mongodb_server_version = validatedProof?.MongoServerVersion ?? "exploratory-not-attested",
         seeded_payload_bytes = totals.PayloadBytes,
         seeded_documents = totals.Documents,
         final_raw_rows = finalState.RawRows,
@@ -514,6 +517,19 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
     Require(IsSha256(Read("config_sha256")), "cache proof config hash");
     Require(Read("config_sha256").Equals(CacheConfigSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed config hash");
     Require(Read("runner_sha256").Equals(CacheRunnerSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed runner hash");
+    string mongoDeploymentClass = Read("mongodb_deployment_class");
+    string mongoDeploymentSha256 = Read("mongodb_deployment_sha256");
+    string mongoServerVersion = Read("mongodb_server_version");
+    if (expectedProvider == "mongodb")
+    {
+        Require(mongoDeploymentClass == "windows-local-service-single-node-replica-set", "cache proof MongoDB deployment class");
+        Require(IsSha256(mongoDeploymentSha256) && mongoDeploymentSha256 != new string('0', 64), "cache proof MongoDB local-service identity");
+        Require(mongoServerVersion.Length > 0 && mongoServerVersion != "UNASSIGNED" && mongoServerVersion != "not-applicable", "cache proof MongoDB server version");
+    }
+    else
+    {
+        Require(mongoDeploymentClass == "not-applicable" && mongoDeploymentSha256 == new string('0', 64) && mongoServerVersion == "not-applicable", "LiteDB MongoDB deployment sentinels");
+    }
     if (posture == "cold-controlled-vm-snapshot")
     {
         Require(Read("snapshot_id").Length is > 0 and <= 128, "cache proof snapshot ID");
@@ -521,7 +537,7 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
         Require(ReadInt("boot_counter") > 0, "cache proof boot counter");
     }
     else Require(Read("snapshot_id") == "warm-not-applicable" && Read("snapshot_sha256") == new string('0', 64), "warm snapshot sentinels");
-    return new CacheProof(logical.ToLowerInvariant(), attachment.ToLowerInvariant(), attachmentLength, d4vSha256.ToLowerInvariant());
+    return new CacheProof(logical.ToLowerInvariant(), attachment.ToLowerInvariant(), attachmentLength, d4vSha256.ToLowerInvariant(), mongoDeploymentClass, mongoDeploymentSha256.ToLowerInvariant(), mongoServerVersion);
 }
 bool IsSha256(string value) => value.Length == 64 && value.All(Uri.IsHexDigit);
 string DatabaseIdentitySha256()
@@ -1612,7 +1628,7 @@ sealed class CountingStorageTransaction(IStorageTransaction inner, ProviderCount
 sealed record FixtureTotals(int Documents, long PayloadBytes);
 sealed record GenerationFixture(int Generation, byte[] Raw, byte[] Manifest, byte[] Receipt, HashValue ChainHash);
 sealed record StateEvidence(string LogicalStateSha256, byte[] RequiredPayload, byte[] MirrorPayload);
-sealed record CacheProof(string LogicalStateSha256, string AttachmentSha256, long AttachmentLength, string D4vLogSha256);
+sealed record CacheProof(string LogicalStateSha256, string AttachmentSha256, long AttachmentLength, string D4vLogSha256, string MongoDeploymentClass, string MongoDeploymentSha256, string MongoServerVersion);
 sealed record FileEvidence(long Length, string Sha256);
 sealed record FinalState(int RawRows, bool Evidence, bool RetirementReceipt, bool SampleReceipt, bool MirrorTransition, string LogicalStateSha256);
 sealed record PhaseResult(double ElapsedMilliseconds, long MemoryBytes, bool Verified);

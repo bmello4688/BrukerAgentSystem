@@ -16,6 +16,8 @@ param(
     [string] $ReviewedAttachmentSha256,
     [long] $ReviewedAttachmentLength,
     [ValidateRange(1,65535)] [int] $MongoLocalPort = 27017,
+    [string] $MongoBinaryPath,
+    [string] $MongoConfigPath,
     [string] $SnapshotId = 'warm-not-applicable',
     [string] $SnapshotSha256 = ('0' * 64),
     [int] $BootCounter = 0,
@@ -35,6 +37,86 @@ function Get-BytesSha256([byte[]] $Bytes) {
         return ([BitConverter]::ToString($sha.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant()
     }
     finally { $sha.Dispose() }
+}
+
+function Assert-AssignedText([string] $Name, [object] $Value) {
+    $text = [string]$Value
+    if ([string]::IsNullOrWhiteSpace($text) -or $text -eq 'UNASSIGNED') { throw "$Name is not assigned/reviewed." }
+    return $text
+}
+
+function Get-MongoLocalServiceEvidence(
+    [object] $ConfigObject,
+    [ValidateSet('Running','Stopped')] [string] $ExpectedState,
+    [string] $BinaryPath,
+    [string] $MongoConfigurationPath,
+    [int] $LocalPort) {
+    if ([string]$ConfigObject.mongodb_normative_deployment -ne 'windows-local-service-single-node-replica-set') {
+        throw 'Normative MongoDB deployment must be the reviewed Windows local-service single-node replica set.'
+    }
+    $serviceName = Assert-AssignedText 'mongodb_service_name' $ConfigObject.mongodb_service_name
+    $expectedVersion = Assert-AssignedText 'mongodb_server_version' $ConfigObject.mongodb_server_version
+    $expectedInstallerSha256 = Assert-AssignedText 'mongodb_installer_sha256' $ConfigObject.mongodb_installer_sha256
+    $expectedBinarySha256 = Assert-AssignedText 'mongodb_binary_sha256' $ConfigObject.mongodb_binary_sha256
+    $expectedConfigSha256 = Assert-AssignedText 'mongodb_config_sha256' $ConfigObject.mongodb_config_sha256
+    $expectedAccountSha256 = Assert-AssignedText 'mongodb_service_account_sha256' $ConfigObject.mongodb_service_account_sha256
+    $replicaSetName = Assert-AssignedText 'mongodb_replica_set_name' $ConfigObject.mongodb_replica_set_name
+    $seededManifestSha256 = Assert-AssignedText 'mongodb_seeded_data_manifest_sha256' $ConfigObject.mongodb_seeded_data_manifest_sha256
+    Assert-Sha256 'mongodb_installer_sha256' $expectedInstallerSha256
+    Assert-Sha256 'mongodb_binary_sha256' $expectedBinarySha256
+    Assert-Sha256 'mongodb_config_sha256' $expectedConfigSha256
+    Assert-Sha256 'mongodb_service_account_sha256' $expectedAccountSha256
+    Assert-Sha256 'mongodb_seeded_data_manifest_sha256' $seededManifestSha256
+    if ([string]$ConfigObject.mongodb_storage_engine -ne 'wiredTiger') { throw 'Normative MongoDB storage engine must be wiredTiger.' }
+    if ([string]$ConfigObject.mongodb_bind_ip -ne '127.0.0.1') { throw 'Normative MongoDB must bind only the reviewed IPv4 loopback address.' }
+    if ([int]$ConfigObject.mongodb_local_port -le 0 -or [int]$ConfigObject.mongodb_local_port -ne $LocalPort) { throw 'MongoLocalPort does not match the reviewed local-service configuration.' }
+    if ([string]::IsNullOrWhiteSpace($BinaryPath) -or [string]::IsNullOrWhiteSpace($MongoConfigurationPath)) { throw 'MongoBinaryPath and MongoConfigPath are required for normative MongoDB evidence.' }
+    $binaryFullPath = [System.IO.Path]::GetFullPath($BinaryPath)
+    $mongoConfigFullPath = [System.IO.Path]::GetFullPath($MongoConfigurationPath)
+    if (-not [System.IO.File]::Exists($binaryFullPath) -or -not [System.IO.File]::Exists($mongoConfigFullPath)) { throw 'Reviewed MongoDB binary/configuration files are missing.' }
+    $binarySha256 = (Get-FileHash -LiteralPath $binaryFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $mongoConfigSha256 = (Get-FileHash -LiteralPath $mongoConfigFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($binarySha256 -ne $expectedBinarySha256.ToLowerInvariant() -or $mongoConfigSha256 -ne $expectedConfigSha256.ToLowerInvariant()) { throw 'MongoDB binary/configuration hash mismatch.' }
+
+    $service = Get-CimInstance Win32_Service | Where-Object { $_.Name -eq $serviceName } | Select-Object -First 1
+    if ($null -eq $service) { throw 'Reviewed MongoDB Windows service is not installed.' }
+    if ([string]$service.State -ne $ExpectedState) { throw "MongoDB Windows service must be $ExpectedState for this cache posture." }
+    if ([string]$service.StartMode -ne [string]$ConfigObject.mongodb_service_start_mode) { throw 'MongoDB Windows service start mode mismatch.' }
+    $accountSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes(([string]$service.StartName).ToLowerInvariant()))
+    if ($accountSha256 -ne $expectedAccountSha256.ToLowerInvariant()) { throw 'MongoDB Windows service account authority mismatch.' }
+    $serviceCommand = ([string]$service.PathName).Replace('"','')
+    if ($serviceCommand.IndexOf($binaryFullPath, [System.StringComparison]::OrdinalIgnoreCase) -lt 0 -or $serviceCommand.IndexOf($mongoConfigFullPath, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw 'MongoDB Windows service command does not bind the reviewed binary and configuration.' }
+    $versionOutput = (& $binaryFullPath --version 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch ('db version v' + [regex]::Escape($expectedVersion) + '(\s|$)')) { throw 'MongoDB server version mismatch.' }
+
+    $processId = 0
+    if ($ExpectedState -eq 'Running') {
+        $processId = [int]$service.ProcessId
+        if ($processId -le 0) { throw 'Running MongoDB Windows service has no process identity.' }
+        $processPath = (Get-Process -Id $processId -ErrorAction Stop).Path
+        if (-not [System.IO.Path]::GetFullPath($processPath).Equals($binaryFullPath, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'MongoDB listener process does not use the reviewed binary.' }
+        $listener = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $LocalPort -ErrorAction Stop | Select-Object -First 1
+        if ($null -eq $listener -or [int]$listener.OwningProcess -ne $processId) { throw 'Reviewed MongoDB Windows service does not own the configured localhost listener.' }
+    }
+    $preimage = "windows-local-service-single-node-replica-set`n$serviceName`n$expectedVersion`n$expectedInstallerSha256`n$binarySha256`n$mongoConfigSha256`n$accountSha256`n$replicaSetName`nwiredTiger`n127.0.0.1`n$LocalPort`n$ExpectedState`n$processId`n$seededManifestSha256`n"
+    [pscustomobject]@{
+        DeploymentSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes($preimage))
+        ReplicaSetName = $replicaSetName
+        ServerVersion = $expectedVersion
+        ServiceName = $serviceName
+    }
+}
+
+function Start-ReviewedMongoService([string] $ServiceName, [int] $LocalPort) {
+    Start-Service -Name $ServiceName -ErrorAction Stop
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    do {
+        $service = Get-CimInstance Win32_Service | Where-Object { $_.Name -eq $ServiceName } | Select-Object -First 1
+        $listener = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $LocalPort -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -ne $service -and [string]$service.State -eq 'Running' -and $null -ne $listener -and [int]$listener.OwningProcess -eq [int]$service.ProcessId) { return }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw 'Reviewed MongoDB Windows service did not acquire its localhost listener within 30 seconds.'
 }
 
 Assert-Sha256 'SnapshotSha256' $SnapshotSha256
@@ -61,6 +143,25 @@ $configSha256 = (Get-FileHash -LiteralPath $configFullPath -Algorithm SHA256).Ha
 $runnerSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $config = Get-Content -LiteralPath $configFullPath -Raw | ConvertFrom-Json
 if ($config.contract -ne 'd4a-cache-config-v1') { throw 'Cache configuration contract mismatch.' }
+$mongoDeploymentClass = 'not-applicable'
+$mongoDeploymentSha256 = ('0' * 64)
+$mongoServerVersion = 'not-applicable'
+$mongoReplicaSetName = $null
+$mongoServiceName = $null
+if ($Provider -eq 'mongodb') {
+    $reviewedMongoManifestSha256 = Assert-AssignedText 'mongodb_seeded_data_manifest_sha256' $config.mongodb_seeded_data_manifest_sha256
+    Assert-Sha256 'mongodb_seeded_data_manifest_sha256' $reviewedMongoManifestSha256
+    if ($AttachmentSha256 -ne $reviewedMongoManifestSha256.ToLowerInvariant()) { throw 'MongoDB seeded-data manifest does not match the reviewed local-service configuration.' }
+    $expectedServiceState = if ($CachePosture -eq 'warm') { 'Running' } else { 'Stopped' }
+    $mongoEvidence = Get-MongoLocalServiceEvidence $config $expectedServiceState $MongoBinaryPath $MongoConfigPath $MongoLocalPort
+    $mongoDeploymentClass = [string]$config.mongodb_normative_deployment
+    $mongoReplicaSetName = [string]$mongoEvidence.ReplicaSetName
+    $mongoServiceName = [string]$mongoEvidence.ServiceName
+    if ($CachePosture -eq 'warm') {
+        $mongoDeploymentSha256 = [string]$mongoEvidence.DeploymentSha256
+        $mongoServerVersion = [string]$mongoEvidence.ServerVersion
+    }
+}
 
 if ($CachePosture -eq 'warm') {
     $prepareArguments = @($harnessFullPath, '--mode=prepare', "--case=$CaseName", "--count=$Count", "--repetition=$Repetition")
@@ -71,7 +172,7 @@ if ($CachePosture -eq 'warm') {
     else {
         if ([string]::IsNullOrWhiteSpace($Database)) { throw 'Warm Mongo posture requires Database.' }
         $prepareArguments += "--database=$Database"
-        $prepareArguments += "--mongo=mongodb://127.0.0.1:$MongoLocalPort/?replicaSet=rs0&directConnection=true"
+        $prepareArguments += "--mongo=mongodb://127.0.0.1:$MongoLocalPort/?replicaSet=$mongoReplicaSetName&directConnection=true"
     }
     $prepareOutput = & dotnet @prepareArguments
     if ($LASTEXITCODE -ne 0) { throw "Warm preparer failed with exit code $LASTEXITCODE." }
@@ -114,6 +215,12 @@ if ($CachePosture -eq 'cold-controlled-vm-snapshot') {
         $stream.Flush($true)
     }
     finally { $stream.Dispose() }
+    if ($Provider -eq 'mongodb') {
+        Start-ReviewedMongoService $mongoServiceName $MongoLocalPort
+        $runningMongoEvidence = Get-MongoLocalServiceEvidence $config 'Running' $MongoBinaryPath $MongoConfigPath $MongoLocalPort
+        $mongoDeploymentSha256 = [string]$runningMongoEvidence.DeploymentSha256
+        $mongoServerVersion = [string]$runningMongoEvidence.ServerVersion
+    }
     $firstOpenBytes = [System.IO.File]::ReadAllBytes($markerFullPath)
 }
 else {
@@ -140,6 +247,9 @@ $proof = [ordered]@{
     snapshot_sha256 = $SnapshotSha256.ToLowerInvariant()
     boot_counter = $BootCounter
     first_open_proof_sha256 = $firstOpenSha256
+    mongodb_deployment_class = $mongoDeploymentClass
+    mongodb_deployment_sha256 = $mongoDeploymentSha256
+    mongodb_server_version = $mongoServerVersion
     config_sha256 = $configSha256
     runner_sha256 = $runnerSha256
 }
@@ -154,7 +264,7 @@ $measureArguments = @($harnessFullPath, '--mode=measure', "--case=$CaseName", "-
 if ($Provider -eq 'litedb') { $measureArguments += "--db-path=$([System.IO.Path]::GetFullPath($DbPath))" }
 else {
     $measureArguments += "--database=$Database"
-    $measureArguments += "--mongo=mongodb://127.0.0.1:$MongoLocalPort/?replicaSet=rs0&directConnection=true"
+    $measureArguments += "--mongo=mongodb://127.0.0.1:$MongoLocalPort/?replicaSet=$mongoReplicaSetName&directConnection=true"
 }
 if ($CaseName -eq 'retire') { $measureArguments += "--d4v-log=$([System.IO.Path]::GetFullPath($D4vLog))" }
 $measurementOutput = & dotnet @measureArguments
