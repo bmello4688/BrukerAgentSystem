@@ -23,8 +23,8 @@ const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
 const long PhaseMemoryLimitBytes = 8L * 1024 * 1024;
 const double PhaseDeadlineMilliseconds = 4_000;
-const string CacheRunnerSha256 = "9a48e0b2ed36818bb5d24e6a1bae9aaa9c251523891d34ef3102bd2a01466c7c";
-const string CacheConfigSha256 = "30d4d9a700628e71aec289ae9c319ff7d394fd9b5507377045f5a0072d83f394";
+const string CacheRunnerSha256 = "887d02c56c2ca16fcf84c25cc3de85118f2db8b7e4523dc71bd60f09c029ed88";
+const string CacheConfigSha256 = "f2dfc8d42cefaba09fa26dfca23518086660520710c01e0a89fd5c3517dcc7d2";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -117,7 +117,7 @@ ITransactionalDocumentStore? store = null;
 
 if (mode == "measure")
 {
-    Require(cachePosture is "warm" or "cold-controlled-vm-snapshot", $"cache posture {cachePosture}");
+    Require(cachePosture is "warm" or "local-restart-first-open", $"cache posture {cachePosture}");
     Require(cacheProof is { Length: 64 } && cacheProof.All(Uri.IsHexDigit), "cache proof SHA-256");
     Require(cacheProofFile is not null && File.Exists(cacheProofFile), "cache proof file");
     byte[] proofBytes = File.ReadAllBytes(cacheProofFile!);
@@ -130,7 +130,7 @@ if (mode == "measure")
         Require(ReadFileEvidence(d4vPath).Sha256 == validatedProof.D4vLogSha256, "cache proof D4V Required-log binding");
     }
     if (client is null)
-        liteBefore = cachePosture == "cold-controlled-vm-snapshot"
+        liteBefore = cachePosture == "local-restart-first-open"
             ? new FileEvidence(validatedProof.AttachmentLength, validatedProof.AttachmentSha256)
             : ReadFileEvidence(path);
 }
@@ -515,6 +515,7 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
     Require(Read("database_identity_sha256").Equals(DatabaseIdentitySha256(), StringComparison.OrdinalIgnoreCase), "cache proof database identity");
     string d4vSha256 = Read("d4v_log_sha256"); Require(IsSha256(d4vSha256), "cache proof D4V log hash");
     string firstOpen = Read("first_open_proof_sha256"); Require(IsSha256(firstOpen), "cache proof first-open");
+    string restoreProof = Read("restore_proof_sha256"); Require(IsSha256(restoreProof), "cache proof restore evidence");
     Require(IsSha256(Read("config_sha256")), "cache proof config hash");
     Require(Read("config_sha256").Equals(CacheConfigSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed config hash");
     Require(Read("runner_sha256").Equals(CacheRunnerSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed runner hash");
@@ -533,13 +534,17 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
     {
         Require(mongoDeploymentClass == "not-applicable" && mongoDeploymentSha256 == new string('0', 64) && mongoServerVersion == "not-applicable" && mongoTopologySha256 == new string('0', 64), "LiteDB MongoDB deployment sentinels");
     }
-    if (posture == "cold-controlled-vm-snapshot")
+    if (posture == "local-restart-first-open")
     {
-        Require(Read("snapshot_id").Length is > 0 and <= 128, "cache proof snapshot ID");
-        Require(IsSha256(Read("snapshot_sha256")), "cache proof snapshot hash");
-        Require(ReadInt("boot_counter") > 0, "cache proof boot counter");
+        Require(Read("restart_authority_id").Length is > 0 and <= 128 && Read("restart_authority_id") != "warm-not-applicable", "cache proof restart authority ID");
+        Require(ReadInt("restart_sequence") > 0, "cache proof restart sequence");
+        Require(restoreProof != new string('0', 64), "cache proof local restore evidence");
     }
-    else Require(Read("snapshot_id") == "warm-not-applicable" && Read("snapshot_sha256") == new string('0', 64), "warm snapshot sentinels");
+    else
+    {
+        Require(Read("restart_authority_id") == "warm-not-applicable" && ReadInt("restart_sequence") == 0, "warm restart sentinels");
+        Require(restoreProof == new string('0', 64), "warm restore sentinel");
+    }
     return new CacheProof(logical.ToLowerInvariant(), attachment.ToLowerInvariant(), attachmentLength, d4vSha256.ToLowerInvariant(), mongoDeploymentClass, mongoDeploymentSha256.ToLowerInvariant(), mongoServerVersion, mongoTopologySha256.ToLowerInvariant());
 }
 bool IsSha256(string value) => value.Length == 64 && value.All(Uri.IsHexDigit);
