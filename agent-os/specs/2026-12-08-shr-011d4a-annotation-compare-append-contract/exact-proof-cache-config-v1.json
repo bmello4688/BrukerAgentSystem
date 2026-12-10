@@ -1,6 +1,12 @@
 {
   "contract": "d4a-cache-config-v1",
-  "matrix_controller_sha256": "10ba4310bf5fd017b39f55465639b360fee1050bb1a626119255e8f8aba049d8",
+  "matrix_controller_sha256": "83ac3567c212e6f79232dd7371a67e8313cb9b713038b54c3fc21e5acf4c99ad",
+  "matrix_run_id_pattern": "(?-i)\\Ad4a-[a-z0-9]{8,48}\\z",
+  "matrix_phase_sequence": ["preflight", "warm-litedb", "warm-mongodb", "restart-litedb", "restart-mongodb"],
+  "matrix_preflight_check_count": 4,
+  "matrix_measured_call_count": 96,
+  "matrix_evidence_root": "C:\\ProgramData\\Bruker\\D4AProof\\normative-runs",
+  "matrix_backup_root": "C:\\ProgramData\\Bruker\\D4AProof\\backups",
   "covered_memory_acceptance_bytes": 8388608,
   "mirror_memory_acceptance_bytes": 80530636,
   "mirror_memory_hard_bytes": 100663296,
