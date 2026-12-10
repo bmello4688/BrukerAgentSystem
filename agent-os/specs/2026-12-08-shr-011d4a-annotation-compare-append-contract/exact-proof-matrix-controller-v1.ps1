@@ -67,15 +67,76 @@ function Get-StrictChildPath([string] $RootPath, [string] $ChildPath) {
     return Assert-StrictChildPath $RootPath (Join-Path $RootPath $ChildPath)
 }
 
+function Get-StrictChildTreeInventory([string] $RootPath, [string] $CandidatePath) {
+    $safePath = Assert-StrictChildPath $RootPath $CandidatePath
+    if (-not (Test-Path -LiteralPath $safePath)) { return @() }
+
+    $rootItem = Get-Item -LiteralPath $safePath -Force
+    if (($rootItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        ($rootItem.Attributes -band [System.IO.FileAttributes]::Directory) -eq 0) {
+        throw "Backup cleanup root must be a non-reparse directory: $safePath"
+    }
+
+    $pending = [System.Collections.Generic.Stack[string]]::new()
+    $inventory = [System.Collections.Generic.List[object]]::new()
+    $pending.Push($safePath)
+    while ($pending.Count -gt 0) {
+        $currentPath = Assert-StrictChildPath $RootPath $pending.Pop()
+        $currentItem = Get-Item -LiteralPath $currentPath -Force
+        if (($currentItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+            ($currentItem.Attributes -band [System.IO.FileAttributes]::Directory) -eq 0) {
+            throw "Backup cleanup traversal encountered an invalid directory: $currentPath"
+        }
+
+        foreach ($entry in @($currentItem.EnumerateFileSystemInfos())) {
+            $entryPath = Assert-StrictChildPath $RootPath $entry.FullName
+            $entryItem = Get-Item -LiteralPath $entryPath -Force
+            if (($entryItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing backup cleanup with reparse-point descendant: $entryPath"
+            }
+            $isDirectory = ($entryItem.Attributes -band [System.IO.FileAttributes]::Directory) -ne 0
+            $inventory.Add([pscustomobject]@{ Path=$entryPath; IsDirectory=$isDirectory })
+            if ($isDirectory) { $pending.Push($entryPath) }
+        }
+    }
+    return @($inventory)
+}
+
 function Remove-StrictChildTree([string] $RootPath, [string] $CandidatePath) {
     $safePath = Assert-StrictChildPath $RootPath $CandidatePath
-    if (Test-Path -LiteralPath $safePath) {
-        $item = Get-Item -LiteralPath $safePath -Force
-        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "Refusing recursive deletion of reparse point: $safePath"
+    if (-not (Test-Path -LiteralPath $safePath)) { return }
+
+    $inventory = @(Get-StrictChildTreeInventory $RootPath $safePath)
+    foreach ($entry in @($inventory | Where-Object { -not $_.IsDirectory })) {
+        $entryPath = Assert-StrictChildPath $RootPath ([string]$entry.Path)
+        if (-not (Test-Path -LiteralPath $entryPath)) { continue }
+        $entryItem = Get-Item -LiteralPath $entryPath -Force
+        if (($entryItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+            ($entryItem.Attributes -band [System.IO.FileAttributes]::Directory) -ne 0) {
+            throw "Backup cleanup entry changed after inventory: $entryPath"
         }
-        Remove-Item -LiteralPath $safePath -Recurse -Force
+        Remove-Item -LiteralPath $entryPath -Force
     }
+    foreach ($entry in @($inventory | Where-Object { $_.IsDirectory } | Sort-Object { ([string]$_.Path).Length } -Descending)) {
+        $entryPath = Assert-StrictChildPath $RootPath ([string]$entry.Path)
+        if (-not (Test-Path -LiteralPath $entryPath)) { continue }
+        $entryItem = Get-Item -LiteralPath $entryPath -Force
+        if (($entryItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+            ($entryItem.Attributes -band [System.IO.FileAttributes]::Directory) -eq 0 -or
+            @($entryItem.EnumerateFileSystemInfos()).Count -ne 0) {
+            throw "Backup cleanup directory changed or is not empty after inventory: $entryPath"
+        }
+        Remove-Item -LiteralPath $entryPath -Force
+    }
+
+    $safePath = Assert-StrictChildPath $RootPath $safePath
+    $rootItem = Get-Item -LiteralPath $safePath -Force
+    if (($rootItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        ($rootItem.Attributes -band [System.IO.FileAttributes]::Directory) -eq 0 -or
+        @($rootItem.EnumerateFileSystemInfos()).Count -ne 0) {
+        throw "Backup cleanup root changed or is not empty after inventory: $safePath"
+    }
+    Remove-Item -LiteralPath $safePath -Force
 }
 
 [System.IO.Directory]::CreateDirectory($EvidenceBase) | Out-Null
