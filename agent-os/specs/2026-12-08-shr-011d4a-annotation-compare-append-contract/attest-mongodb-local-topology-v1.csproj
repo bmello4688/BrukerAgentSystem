@@ -10,6 +10,7 @@
     <SelfContained>false</SelfContained>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="attest-mongodb-local-topology-v1.cs" />

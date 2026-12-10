@@ -23,7 +23,7 @@
   "mongodb_bind_ip": "127.0.0.1",
   "mongodb_local_port": 27017,
   "mongodb_topology_attestor_file_name": "attest-mongodb-local-topology-v1.exe",
-  "mongodb_topology_attestor_binary_sha256": "3e2c40cc231be125bfbe915fe907480d36fa25ebb0539ab29fb24f1929163e83",
+  "mongodb_topology_attestor_binary_sha256": "0ab6b654aca4d9386af83ef04d602ae3f087aab05898c4dc586ea5dff3bfdfaa",
   "mongodb_topology_sha256": "03a37b1439f7683eece724b62e51845c87a27ad38cf2ea0ef62d528765cd960b",
   "mongodb_seeded_data_manifest_sha256": "UNASSIGNED",
   "mongodb_warm_service_rule": "The exact reviewed Windows service is already Running and owns the reviewed localhost listener; the runner executes the hash-pinned read-only topology attestor and binds its exact digest before setup, prepare, and measure",
