@@ -1,6 +1,6 @@
 {
   "contract": "d4a-cache-config-v1",
-  "matrix_controller_sha256": "8af62a98e6bfa76116eef6ffca604f53f5e13309bd9bac1963d1bbd4cb9bc43e",
+  "matrix_controller_sha256": "ca3c151275abc019daaa994de3b63cc5f09209ce003f76c4ff37adbc5ca5d7a8",
   "matrix_run_id_pattern": "(?-i)\\Ad4a-[a-z0-9]{8,48}\\z",
   "matrix_phase_sequence": ["preflight", "warm-litedb", "warm-mongodb", "restart-litedb", "restart-mongodb"],
   "matrix_preflight_check_count": 4,

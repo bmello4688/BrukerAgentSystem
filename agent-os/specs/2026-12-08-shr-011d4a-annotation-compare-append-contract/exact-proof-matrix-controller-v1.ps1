@@ -526,6 +526,7 @@ function Complete-CurrentPhase {
 }
 
 $runLock = $null
+try {
 if ($Phase -eq 'preflight') {
     if (Test-Path -LiteralPath $EvidenceRoot) { throw 'RunId evidence root already exists; normative runs are create-once.' }
     if (Test-Path -LiteralPath $BackupRoot) { throw 'RunId backup root already exists; normative runs are create-once.' }
@@ -807,6 +808,7 @@ catch {
     Save-RunRecord
     Write-Error $_
     exit 1
+}
 }
 finally {
     if ($null -ne $runLock) { $runLock.Dispose() }
