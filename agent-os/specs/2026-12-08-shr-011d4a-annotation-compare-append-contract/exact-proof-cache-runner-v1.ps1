@@ -21,7 +21,8 @@ param(
     [string] $SnapshotId = 'warm-not-applicable',
     [string] $SnapshotSha256 = ('0' * 64),
     [int] $BootCounter = 0,
-    [string] $FirstOpenMarker
+    [string] $FirstOpenMarker,
+    [string] $MongoTopologyAttestorPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,12 +46,49 @@ function Assert-AssignedText([string] $Name, [object] $Value) {
     return $text
 }
 
+function Get-MongoTopologyEvidence([object] $ConfigObject, [string] $AttestorPath) {
+    $expectedAttestorFileName = Assert-AssignedText 'mongodb_topology_attestor_file_name' $ConfigObject.mongodb_topology_attestor_file_name
+    $expectedAttestorSha256 = Assert-AssignedText 'mongodb_topology_attestor_binary_sha256' $ConfigObject.mongodb_topology_attestor_binary_sha256
+    $expectedTopologySha256 = Assert-AssignedText 'mongodb_topology_sha256' $ConfigObject.mongodb_topology_sha256
+    Assert-Sha256 'mongodb_topology_attestor_binary_sha256' $expectedAttestorSha256
+    Assert-Sha256 'mongodb_topology_sha256' $expectedTopologySha256
+    if ([string]::IsNullOrWhiteSpace($AttestorPath)) { throw 'MongoTopologyAttestorPath is required for normative MongoDB evidence.' }
+    $attestorFullPath = [System.IO.Path]::GetFullPath($AttestorPath)
+    if (-not [System.IO.File]::Exists($attestorFullPath)) { throw 'Reviewed MongoDB topology attestor is missing.' }
+    if ([System.IO.Path]::GetFileName($attestorFullPath) -ne $expectedAttestorFileName) { throw 'MongoDB topology attestor file name mismatch.' }
+    $attestorSha256 = (Get-FileHash -LiteralPath $attestorFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($attestorSha256 -ne $expectedAttestorSha256.ToLowerInvariant()) { throw 'MongoDB topology attestor hash mismatch.' }
+
+    $attestorOutput = @(& $attestorFullPath 2>&1)
+    $attestorExitCode = $LASTEXITCODE
+    if ($attestorExitCode -ne 0 -or $attestorOutput.Count -ne 1) { throw 'MongoDB topology attestor did not produce one successful canonical record.' }
+    $attestation = $attestorOutput[0] | ConvertFrom-Json
+    if ([string]$attestation.contract -ne 'd4a-mongodb-topology-attestation-v1' -or
+        [string]$attestation.replica_set -ne [string]$ConfigObject.mongodb_replica_set_name -or
+        [int]$attestation.configured_member_count -ne 1 -or [int]$attestation.configured_member_id -ne 0 -or
+        [string]$attestation.configured_member_host -ne '127.0.0.1:27017' -or
+        [int]$attestation.status_member_count -ne 1 -or [int]$attestation.status_member_id -ne 0 -or
+        [string]$attestation.status_member_name -ne '127.0.0.1:27017' -or [bool]$attestation.status_member_self -ne $true -or
+        [int]$attestation.status_member_state -ne 1 -or [string]$attestation.status_member_state_text -ne 'PRIMARY' -or
+        [string]$attestation.storage_engine -ne 'wiredTiger' -or
+        [string]$attestation.effective_replica_set -ne [string]$ConfigObject.mongodb_replica_set_name -or
+        [string]$attestation.effective_bind_ip -ne '127.0.0.1' -or [int]$attestation.effective_port -ne [int]$ConfigObject.mongodb_local_port -or
+        [string]$attestation.topology_sha256 -ne $expectedTopologySha256.ToLowerInvariant()) {
+        throw 'Live MongoDB topology attestation does not exactly match the reviewed authority.'
+    }
+    [pscustomobject]@{
+        AttestorSha256 = $attestorSha256
+        TopologySha256 = ([string]$attestation.topology_sha256).ToLowerInvariant()
+    }
+}
+
 function Get-MongoLocalServiceEvidence(
     [object] $ConfigObject,
     [ValidateSet('Running','Stopped')] [string] $ExpectedState,
     [string] $BinaryPath,
     [string] $MongoConfigurationPath,
-    [int] $LocalPort) {
+    [int] $LocalPort,
+    [string] $TopologyAttestorPath) {
     if ([string]$ConfigObject.mongodb_normative_deployment -ne 'windows-local-service-single-node-replica-set') {
         throw 'Normative MongoDB deployment must be the reviewed Windows local-service single-node replica set.'
     }
@@ -94,6 +132,8 @@ function Get-MongoLocalServiceEvidence(
     if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch ('db version v' + [regex]::Escape($expectedVersion) + '(\s|$)')) { throw 'MongoDB server version mismatch.' }
 
     $processId = 0
+    $attestorSha256 = ('0' * 64)
+    $topologySha256 = ('0' * 64)
     if ($ExpectedState -eq 'Running') {
         $processId = [int]$service.ProcessId
         if ($processId -le 0) { throw 'Running MongoDB Windows service has no process identity.' }
@@ -103,13 +143,17 @@ function Get-MongoLocalServiceEvidence(
             [int]$listeners[0].LocalPort -ne $LocalPort) {
             throw 'Reviewed MongoDB Windows service has an unauthorized listener or does not exclusively own the configured loopback endpoint.'
         }
+        $topologyEvidence = Get-MongoTopologyEvidence $ConfigObject $TopologyAttestorPath
+        $attestorSha256 = [string]$topologyEvidence.AttestorSha256
+        $topologySha256 = [string]$topologyEvidence.TopologySha256
     }
-    $preimage = "windows-local-service-single-node-replica-set`n$serviceName`n$expectedVersion`n$expectedInstallerSha256`n$binarySha256`n$mongoConfigSha256`n$accountSha256`n$serviceCommandSha256`n$replicaSetName`nwiredTiger`n127.0.0.1`n$LocalPort`n$ExpectedState`n$processId`n$seededManifestSha256`n"
+    $preimage = "windows-local-service-single-node-replica-set`n$serviceName`n$expectedVersion`n$expectedInstallerSha256`n$binarySha256`n$mongoConfigSha256`n$accountSha256`n$serviceCommandSha256`n$replicaSetName`nwiredTiger`n127.0.0.1`n$LocalPort`n$ExpectedState`n$processId`n$seededManifestSha256`n$attestorSha256`n$topologySha256`n"
     [pscustomobject]@{
         DeploymentSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes($preimage))
         ReplicaSetName = $replicaSetName
         ServerVersion = $expectedVersion
         ServiceName = $serviceName
+        TopologySha256 = $topologySha256
     }
 }
 
@@ -154,18 +198,20 @@ $mongoDeploymentSha256 = ('0' * 64)
 $mongoServerVersion = 'not-applicable'
 $mongoReplicaSetName = $null
 $mongoServiceName = $null
+$mongoTopologySha256 = ('0' * 64)
 if ($Provider -eq 'mongodb') {
     $reviewedMongoManifestSha256 = Assert-AssignedText 'mongodb_seeded_data_manifest_sha256' $config.mongodb_seeded_data_manifest_sha256
     Assert-Sha256 'mongodb_seeded_data_manifest_sha256' $reviewedMongoManifestSha256
     if ($AttachmentSha256 -ne $reviewedMongoManifestSha256.ToLowerInvariant()) { throw 'MongoDB seeded-data manifest does not match the reviewed local-service configuration.' }
     $expectedServiceState = if ($CachePosture -eq 'warm') { 'Running' } else { 'Stopped' }
-    $mongoEvidence = Get-MongoLocalServiceEvidence $config $expectedServiceState $MongoBinaryPath $MongoConfigPath $MongoLocalPort
+    $mongoEvidence = Get-MongoLocalServiceEvidence $config $expectedServiceState $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
     $mongoDeploymentClass = [string]$config.mongodb_normative_deployment
     $mongoReplicaSetName = [string]$mongoEvidence.ReplicaSetName
     $mongoServiceName = [string]$mongoEvidence.ServiceName
     if ($CachePosture -eq 'warm') {
         $mongoDeploymentSha256 = [string]$mongoEvidence.DeploymentSha256
         $mongoServerVersion = [string]$mongoEvidence.ServerVersion
+        $mongoTopologySha256 = [string]$mongoEvidence.TopologySha256
     }
 }
 
@@ -223,9 +269,10 @@ if ($CachePosture -eq 'cold-controlled-vm-snapshot') {
     finally { $stream.Dispose() }
     if ($Provider -eq 'mongodb') {
         Start-ReviewedMongoService $mongoServiceName $MongoLocalPort
-        $runningMongoEvidence = Get-MongoLocalServiceEvidence $config 'Running' $MongoBinaryPath $MongoConfigPath $MongoLocalPort
+        $runningMongoEvidence = Get-MongoLocalServiceEvidence $config 'Running' $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
         $mongoDeploymentSha256 = [string]$runningMongoEvidence.DeploymentSha256
         $mongoServerVersion = [string]$runningMongoEvidence.ServerVersion
+        $mongoTopologySha256 = [string]$runningMongoEvidence.TopologySha256
     }
     $firstOpenBytes = [System.IO.File]::ReadAllBytes($markerFullPath)
 }
@@ -256,6 +303,7 @@ $proof = [ordered]@{
     mongodb_deployment_class = $mongoDeploymentClass
     mongodb_deployment_sha256 = $mongoDeploymentSha256
     mongodb_server_version = $mongoServerVersion
+    mongodb_topology_sha256 = $mongoTopologySha256
     config_sha256 = $configSha256
     runner_sha256 = $runnerSha256
 }
