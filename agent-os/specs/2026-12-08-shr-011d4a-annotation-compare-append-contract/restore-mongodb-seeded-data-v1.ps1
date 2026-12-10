@@ -22,6 +22,19 @@ function Get-Sha256File([string] $Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Get-ReviewedDirectoryAclEvidence([string] $Path, [object] $ConfigObject) {
+    $scope = [string]$ConfigObject.mongodb_data_directory_acl_scope
+    $expectedSha256 = [string]$ConfigObject.mongodb_data_directory_acl_sddl_sha256
+    if ($scope -ne 'Owner|Group|Access') { throw 'MongoDB data-directory ACL scope does not match the reviewed authority.' }
+    if ($expectedSha256 -notmatch '^[0-9a-f]{64}$') { throw 'MongoDB data-directory ACL SHA-256 is not assigned.' }
+    $acl = Get-Acl -LiteralPath $Path
+    $sections = [System.Security.AccessControl.AccessControlSections]::Owner -bor [System.Security.AccessControl.AccessControlSections]::Group -bor [System.Security.AccessControl.AccessControlSections]::Access
+    $sddl = $acl.GetSecurityDescriptorSddlForm($sections)
+    $sha256 = Get-Sha256Bytes ([System.Text.Encoding]::UTF8.GetBytes($sddl))
+    if ($sha256 -ne $expectedSha256) { throw 'MongoDB data-directory ACL does not match the reviewed SDDL authority.' }
+    return [pscustomobject]@{ Acl = $acl; Scope = $scope; Sha256 = $sha256 }
+}
+
 function Assert-DirectoryMatchesManifest([string] $Root, [object] $Manifest) {
     $rootFullPath = [System.IO.Path]::GetFullPath($Root).TrimEnd([char[]]@('\','/'))
     if (-not [System.IO.Directory]::Exists($rootFullPath)) { throw 'Seeded-data directory is missing.' }
@@ -51,11 +64,6 @@ function Assert-DirectoryMatchesManifest([string] $Root, [object] $Manifest) {
     return $rootSha256
 }
 
-$service = Get-CimInstance Win32_Service -Filter "Name='MongoDB'"
-if ($null -eq $service -or [string]$service.State -ne 'Stopped' -or [int]$service.ProcessId -ne 0) {
-    throw 'MongoDB service must be cleanly stopped before local seeded-data restoration.'
-}
-
 $source = [System.IO.Path]::GetFullPath($SourceDataDirectory).TrimEnd([char[]]@('\','/'))
 $destination = [System.IO.Path]::GetFullPath($DestinationDataDirectory).TrimEnd([char[]]@('\','/'))
 $backup = [System.IO.Path]::GetFullPath($BackupDirectory).TrimEnd([char[]]@('\','/'))
@@ -73,6 +81,11 @@ $config = [System.Text.Encoding]::UTF8.GetString($configBytes) | ConvertFrom-Jso
 if ([string]$config.contract -ne 'd4a-cache-config-v1' -or $destination -ne [System.IO.Path]::GetFullPath([string]$config.mongodb_data_directory).TrimEnd([char[]]@('\','/'))) {
     throw 'Destination data directory does not match the reviewed configuration.'
 }
+$liveAclEvidence = Get-ReviewedDirectoryAclEvidence $destination $config
+$service = Get-CimInstance Win32_Service -Filter "Name='MongoDB'"
+if ($null -eq $service -or [string]$service.State -ne 'Stopped' -or [int]$service.ProcessId -ne 0) {
+    throw 'MongoDB service must be cleanly stopped before local seeded-data restoration.'
+}
 $manifestBytes = [System.IO.File]::ReadAllBytes($manifestFullPath)
 $manifestSha256 = Get-Sha256Bytes $manifestBytes
 if ($manifestSha256 -ne [string]$config.mongodb_seeded_data_manifest_sha256 -or [long]$manifestBytes.Length -ne [long]$config.mongodb_seeded_data_manifest_length) {
@@ -80,12 +93,11 @@ if ($manifestSha256 -ne [string]$config.mongodb_seeded_data_manifest_sha256 -or 
 }
 $manifest = [System.Text.Encoding]::UTF8.GetString($manifestBytes) | ConvertFrom-Json
 $sourceRootSha256 = Assert-DirectoryMatchesManifest $source $manifest
-$liveAcl = Get-Acl -LiteralPath $destination
-$liveAclSddl = $liveAcl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::All)
-$liveAclSha256 = Get-Sha256Bytes ([System.Text.Encoding]::UTF8.GetBytes($liveAclSddl))
 
 [System.IO.Directory]::CreateDirectory($staging) | Out-Null
-Set-Acl -LiteralPath $staging -AclObject $liveAcl
+Set-Acl -LiteralPath $staging -AclObject $liveAclEvidence.Acl
+$stagingAclEvidence = Get-ReviewedDirectoryAclEvidence $staging $config
+if ($stagingAclEvidence.Sha256 -ne $liveAclEvidence.Sha256) { throw 'Restore staging ACL differs from the reviewed live ACL.' }
 Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $staging -Recurse -Force
 $stagingRootSha256 = Assert-DirectoryMatchesManifest $staging $manifest
 if ($stagingRootSha256 -ne $sourceRootSha256) { throw 'Staged restore root mismatch.' }
@@ -99,9 +111,8 @@ catch {
     throw
 }
 $destinationRootSha256 = Assert-DirectoryMatchesManifest $destination $manifest
-$destinationAcl = Get-Acl -LiteralPath $destination
-$destinationAclSddl = $destinationAcl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::All)
-if ($destinationAclSddl -ne $liveAclSddl) { throw 'Restored destination did not preserve the reviewed live service ACL.' }
+$destinationAclEvidence = Get-ReviewedDirectoryAclEvidence $destination $config
+if ($destinationAclEvidence.Sha256 -ne $liveAclEvidence.Sha256) { throw 'Restored destination did not preserve the reviewed live service ACL.' }
 
 $proof = [ordered]@{
     contract = 'd4a-mongodb-local-restore-proof-v1'
@@ -110,7 +121,8 @@ $proof = [ordered]@{
     data_root_sha256 = $destinationRootSha256
     config_sha256 = Get-Sha256Bytes $configBytes
     restore_script_sha256 = Get-Sha256File $PSCommandPath
-    destination_acl_sha256 = $liveAclSha256
+    destination_acl_scope = $liveAclEvidence.Scope
+    destination_acl_sha256 = $liveAclEvidence.Sha256
     destination_identity_sha256 = Get-Sha256Bytes ([System.Text.Encoding]::UTF8.GetBytes($destination.ToLowerInvariant()))
     previous_state_backup_identity_sha256 = Get-Sha256Bytes ([System.Text.Encoding]::UTF8.GetBytes($backup.ToLowerInvariant()))
 }

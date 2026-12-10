@@ -250,6 +250,10 @@ function Invoke-MongoLocalRestore(
     if (-not [System.IO.File]::Exists($scriptFullPath)) { throw 'Reviewed MongoDB restore script is missing.' }
     $scriptSha256 = (Get-FileHash -LiteralPath $scriptFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($scriptSha256 -ne [string]$ConfigObject.mongodb_restore_script_sha256) { throw 'MongoDB restore script hash mismatch.' }
+    $expectedAclScope = Assert-AssignedText 'mongodb_data_directory_acl_scope' $ConfigObject.mongodb_data_directory_acl_scope
+    $expectedAclSha256 = Assert-AssignedText 'mongodb_data_directory_acl_sddl_sha256' $ConfigObject.mongodb_data_directory_acl_sddl_sha256
+    if ($expectedAclScope -ne 'Owner|Group|Access') { throw 'MongoDB data-directory ACL scope mismatch.' }
+    Assert-Sha256 'mongodb_data_directory_acl_sddl_sha256' $expectedAclSha256
     $liveFullPath = [System.IO.Path]::GetFullPath($LiveDirectory).TrimEnd([char[]]@('\','/'))
     if ($liveFullPath -ne [System.IO.Path]::GetFullPath([string]$ConfigObject.mongodb_data_directory).TrimEnd([char[]]@('\','/'))) {
         throw 'MongoDB live data directory does not match the reviewed configuration.'
@@ -268,6 +272,8 @@ function Invoke-MongoLocalRestore(
         [string]$proof.data_root_sha256 -ne [string]$ConfigObject.mongodb_seeded_data_root_sha256 -or
         [string]$proof.config_sha256 -ne $configurationSha256 -or
         [string]$proof.restore_script_sha256 -ne $scriptSha256 -or
+        [string]$proof.destination_acl_scope -ne $expectedAclScope -or
+        [string]$proof.destination_acl_sha256 -ne $expectedAclSha256 -or
         [string]$proof.destination_identity_sha256 -ne $destinationIdentitySha256) {
         throw 'MongoDB local restore proof mismatch.'
     }
