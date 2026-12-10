@@ -23,8 +23,8 @@ const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
 const long PhaseMemoryLimitBytes = 8L * 1024 * 1024;
 const double PhaseDeadlineMilliseconds = 4_000;
-const string CacheRunnerSha256 = "03f99d03c70bdc544e5b65a23b8d0ff99d798b3913f82104993a914dcaac20b2";
-const string CacheConfigSha256 = "ac15dc731d0bcc87b6e2269d908f9e9623c40d1885a3f4e160714b48ce669576";
+const string CacheRunnerSha256 = "e0efb05f2bd8f7c71488783515f07caa515b5e571387d2a39c8bcfedfb91e027";
+const string CacheConfigSha256 = "c73ad6c6181ec018fd9aece595aabb88bad9ebb4293c0db937965f7e39021f51";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -117,7 +117,7 @@ ITransactionalDocumentStore? store = null;
 
 if (mode == "measure")
 {
-    Require(cachePosture is "warm" or "local-restart-first-open", $"cache posture {cachePosture}");
+    Require(cachePosture is "warm" or "local-restart-verified", $"cache posture {cachePosture}");
     Require(cacheProof is { Length: 64 } && cacheProof.All(Uri.IsHexDigit), "cache proof SHA-256");
     Require(cacheProofFile is not null && File.Exists(cacheProofFile), "cache proof file");
     byte[] proofBytes = File.ReadAllBytes(cacheProofFile!);
@@ -130,7 +130,7 @@ if (mode == "measure")
         Require(ReadFileEvidence(d4vPath).Sha256 == validatedProof.D4vLogSha256, "cache proof D4V Required-log binding");
     }
     if (client is null)
-        liteBefore = cachePosture == "local-restart-first-open"
+        liteBefore = cachePosture == "local-restart-verified"
             ? new FileEvidence(validatedProof.AttachmentLength, validatedProof.AttachmentSha256)
             : ReadFileEvidence(path);
 }
@@ -514,7 +514,7 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
     long attachmentLength = root.GetProperty("attachment_length").GetInt64(); Require(attachmentLength > 0, "cache proof attachment length");
     Require(Read("database_identity_sha256").Equals(DatabaseIdentitySha256(), StringComparison.OrdinalIgnoreCase), "cache proof database identity");
     string d4vSha256 = Read("d4v_log_sha256"); Require(IsSha256(d4vSha256), "cache proof D4V log hash");
-    string firstOpen = Read("first_open_proof_sha256"); Require(IsSha256(firstOpen), "cache proof first-open");
+    string restartHandoff = Read("restart_handoff_proof_sha256"); Require(IsSha256(restartHandoff), "cache proof restart handoff");
     string restoreProof = Read("restore_proof_sha256"); Require(IsSha256(restoreProof), "cache proof restore evidence");
     Require(IsSha256(Read("config_sha256")), "cache proof config hash");
     Require(Read("config_sha256").Equals(CacheConfigSha256, StringComparison.OrdinalIgnoreCase), "cache proof reviewed config hash");
@@ -534,7 +534,7 @@ CacheProof ValidateCacheProof(byte[] bytes, string posture, string expectedProvi
     {
         Require(mongoDeploymentClass == "not-applicable" && mongoDeploymentSha256 == new string('0', 64) && mongoServerVersion == "not-applicable" && mongoTopologySha256 == new string('0', 64), "LiteDB MongoDB deployment sentinels");
     }
-    if (posture == "local-restart-first-open")
+    if (posture == "local-restart-verified")
     {
         Require(Read("restart_authority_id").Length is > 0 and <= 128 && Read("restart_authority_id") != "warm-not-applicable", "cache proof restart authority ID");
         Require(ReadInt("restart_sequence") > 0, "cache proof restart sequence");

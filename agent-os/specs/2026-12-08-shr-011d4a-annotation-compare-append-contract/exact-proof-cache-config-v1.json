@@ -2,11 +2,11 @@
   "contract": "d4a-cache-config-v1",
   "warm_preparer_mode": "prepare",
   "warm_read_order": "exact-proof-harness-v1 InspectSeedStateAsync canonical family/key order",
-  "local_restart_authority_id": "d4a-local-restart-first-open-v1",
-  "local_restart_cache_claim": "No empty-OS-cache claim. This posture measures the first application operation after reviewed local state restoration and provider/service restart on the production-like host.",
-  "local_restart_attachment_rule": "A reviewed local restore step supplies the pristine closed LiteDB file or stopped-service Mongo seeded-data directory before every repetition. The runner may read the small reviewed Mongo manifest but does not enumerate or read the live Mongo data directory before service startup.",
+  "local_restart_authority_id": "d4a-local-restart-verified-v1",
+  "local_restart_cache_claim": "No empty-OS-cache, first-file-access, or first-database-command claim. This posture measures the target application operation after reviewed local state restoration, full live-root and ACL verification, provider/service restart, exclusive-listener verification, and read-only topology attestation on the production-like host.",
+  "local_restart_attachment_rule": "A reviewed local restore step supplies the pristine closed LiteDB file or stopped-service Mongo seeded-data directory before every repetition. For MongoDB it verifies the complete staged and live physical roots plus the pinned ACL before service startup; those reads may warm OS cache and are intentionally part of this reduced proof scope.",
   "local_restart_database_binding_rule": "LiteDB AttachmentPath must equal measured DbPath exactly; Mongo proof binds the reviewed seeded-data manifest, exact Windows service deployment, exact case database, and logical-state root",
-  "local_restart_first_open_rule": "Runner requires the provider closed/stopped, creates and durably flushes a CreateNew first-open marker, starts Mongo when selected, writes the bound proof, then directly launches and waits for the immutable measured worker without exiting; an existing marker or handoff mismatch fails",
+  "local_restart_verified_handoff_rule": "Runner re-attests the complete stopped MongoDB deployment before restore and again after the recoverable swap, creates and durably flushes a CreateNew restart-handoff marker, starts Mongo when selected, verifies listener ownership and live topology, writes the bound proof, then directly launches and waits for the immutable measured worker without exiting; an existing marker or handoff mismatch fails",
   "mongodb_normative_deployment": "windows-local-service-single-node-replica-set",
   "mongodb_service_name": "MongoDB",
   "mongodb_service_start_mode": "Auto",
@@ -34,8 +34,8 @@
   "mongodb_data_directory_acl_sddl_sha256": "5536414d35f5754d304f29fb958577658c2afbc5a2557750291a196fd4e8796a",
   "mongodb_restore_script_sha256": "d77f07f336e9d4f7e2685ad2e5c2cab00eb765f08f67182ab2401c9fb3b7aff8",
   "mongodb_warm_service_rule": "The exact reviewed Windows service is already Running and owns the reviewed localhost listener; the runner executes the hash-pinned read-only topology attestor and binds its exact digest before setup, prepare, and measure",
-  "mongodb_local_restart_service_rule": "The reviewed local restore step supplies the exact synthetic seeded data directory with the Windows service Stopped after clean shutdown; the runner creates the first-open marker, starts that service, verifies its exclusive localhost listener, executes the read-only topology attestor, binds the exact topology digest, then directly launches the measured worker. No VM or empty-OS-cache claim is made.",
+  "mongodb_local_restart_service_rule": "The runner verifies the exact reviewed stopped Windows service deployment before any directory mutation; the reviewed local restore step supplies and fully verifies the exact synthetic seeded data directory and pinned ACL while preserving the prior directory as a recoverable backup; the runner re-attests the stopped deployment after the swap, creates the restart-handoff marker, starts that service, verifies its exclusive localhost listener, executes the read-only topology attestor, binds the exact topology digest, then directly launches the measured worker. No VM, empty-OS-cache, first-file-access, or first-database-command claim is made.",
   "mongodb_docker_rule": "Docker or any container-hosted MongoDB is exploratory only and is forbidden as normative proof evidence",
   "retirement_d4v_rule": "Cache proof binds the exact externally durable predecessor-plus-Required log hash used by the measured retirement worker",
-  "state": "Local Windows MongoDB 9.0.9 service, eight-case synthetic seeded-data attachment, and no-VM local-restart-first-open posture assigned; normative execution remains blocked until the successor and its local restore evidence are independently reviewed"
+  "state": "Local Windows MongoDB 9.0.9 service, eight-case synthetic seeded-data attachment, and no-VM local-restart-verified posture assigned; Product accepts the reduced post-restore-verification/post-attestation scope, but normative execution remains blocked until Domain, UX/Security, and Architecture independently accept it"
 }

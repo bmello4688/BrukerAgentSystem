@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [ValidateSet('warm','local-restart-first-open')] [string] $CachePosture,
+    [Parameter(Mandatory)] [ValidateSet('warm','local-restart-verified')] [string] $CachePosture,
     [Parameter(Mandatory)] [ValidateSet('litedb','mongodb')] [string] $Provider,
     [Parameter(Mandatory)] [ValidateSet('append','limit','corrupt','retire')] [string] $CaseName,
     [Parameter(Mandatory)] [ValidateSet(0,1,2,511,512,513)] [int] $Count,
@@ -25,7 +25,7 @@ param(
     [string] $MongoRestoreProof,
     [string] $RestartAuthorityId = 'warm-not-applicable',
     [int] $RestartSequence = 0,
-    [string] $FirstOpenMarker,
+    [string] $RestartHandoffMarker,
     [string] $MongoTopologyAttestorPath
 )
 
@@ -290,7 +290,7 @@ if ($CachePosture -eq 'warm' -or $Provider -eq 'mongodb') {
     $attachmentInfo = Get-Item -LiteralPath $attachmentFullPath
     $AttachmentLength = [long]$attachmentInfo.Length
     $AttachmentSha256 = (Get-FileHash -LiteralPath $attachmentFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($CachePosture -eq 'local-restart-first-open') {
+    if ($CachePosture -eq 'local-restart-verified') {
         Assert-Sha256 'ReviewedAttachmentSha256' $ReviewedAttachmentSha256
         if ($ReviewedAttachmentLength -le 0 -or $AttachmentSha256 -ne $ReviewedAttachmentSha256.ToLowerInvariant() -or $AttachmentLength -ne $ReviewedAttachmentLength) {
             throw 'Local-restart MongoDB manifest does not match the externally reviewed attachment hash/length.'
@@ -320,12 +320,21 @@ $mongoSeedEvidence = $null
 if ($Provider -eq 'mongodb') {
     $mongoSeedEvidence = Get-MongoSeedManifestEvidence $config $attachmentFullPath $CaseName $Count
     if ($AttachmentSha256 -ne [string]$mongoSeedEvidence.ManifestSha256 -or $AttachmentLength -ne [long]$mongoSeedEvidence.ManifestLength) { throw 'MongoDB seeded-data manifest evidence mismatch.' }
-    if ($CachePosture -eq 'local-restart-first-open' -and $Database -ne [string]$mongoSeedEvidence.Database) { throw 'Local-restart MongoDB database identity does not match the reviewed seeded case.' }
-    if ($CachePosture -eq 'local-restart-first-open') {
+    if ($CachePosture -eq 'local-restart-verified' -and $Database -ne [string]$mongoSeedEvidence.Database) { throw 'Local-restart MongoDB database identity does not match the reviewed seeded case.' }
+    if ($CachePosture -eq 'local-restart-verified') {
+        $preRestoreMongoEvidence = Get-MongoLocalServiceEvidence $config 'Stopped' $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
         $restoreProofSha256 = Invoke-MongoLocalRestore $config $MongoRestoreScriptPath $MongoSeedSourceDirectory $MongoLiveDataDirectory $MongoBackupDirectory $attachmentFullPath $configFullPath $MongoRestoreProof $RestartSequence
+        $mongoEvidence = Get-MongoLocalServiceEvidence $config 'Stopped' $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
+        if ([string]$mongoEvidence.DeploymentSha256 -ne [string]$preRestoreMongoEvidence.DeploymentSha256 -or
+            [string]$mongoEvidence.ServiceName -ne [string]$preRestoreMongoEvidence.ServiceName -or
+            [string]$mongoEvidence.ServerVersion -ne [string]$preRestoreMongoEvidence.ServerVersion -or
+            [string]$mongoEvidence.ReplicaSetName -ne [string]$preRestoreMongoEvidence.ReplicaSetName) {
+            throw 'MongoDB stopped-service deployment identity changed across the recoverable data-directory restore.'
+        }
     }
-    $expectedServiceState = if ($CachePosture -eq 'warm') { 'Running' } else { 'Stopped' }
-    $mongoEvidence = Get-MongoLocalServiceEvidence $config $expectedServiceState $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
+    else {
+        $mongoEvidence = Get-MongoLocalServiceEvidence $config 'Running' $MongoBinaryPath $MongoConfigPath $MongoLocalPort $MongoTopologyAttestorPath
+    }
     $mongoDeploymentClass = [string]$config.mongodb_normative_deployment
     $mongoReplicaSetName = [string]$mongoEvidence.ReplicaSetName
     $mongoServiceName = [string]$mongoEvidence.ServiceName
@@ -360,8 +369,8 @@ if ($Provider -eq 'mongodb' -and $LogicalStateSha256.ToLowerInvariant() -ne [str
 if ($Provider -eq 'litedb') {
     if ([string]::IsNullOrWhiteSpace($DbPath)) { throw 'LiteDB posture requires DbPath.' }
     $databaseIdentity = "litedb:$([System.IO.Path]::GetFullPath($DbPath))"
-    if ($CachePosture -eq 'local-restart-first-open' -and [System.IO.Path]::GetFullPath($DbPath) -ne $attachmentFullPath) { throw 'Local-restart LiteDB attachment and measured DbPath must be identical.' }
-    if ($CachePosture -eq 'local-restart-first-open') { $restoreProofSha256 = $AttachmentSha256 }
+    if ($CachePosture -eq 'local-restart-verified' -and [System.IO.Path]::GetFullPath($DbPath) -ne $attachmentFullPath) { throw 'Local-restart LiteDB attachment and measured DbPath must be identical.' }
+    if ($CachePosture -eq 'local-restart-verified') { $restoreProofSha256 = $AttachmentSha256 }
 }
 else {
     if ([string]::IsNullOrWhiteSpace($Database)) { throw 'Mongo posture requires Database.' }
@@ -375,17 +384,17 @@ if ($CaseName -eq 'retire') {
     if ($Provider -eq 'mongodb' -and $D4vLogSha256 -ne [string]$mongoSeedEvidence.D4vLogSha256) { throw 'MongoDB D4V Required log does not match the reviewed seeded case.' }
 }
 
-if ($CachePosture -eq 'local-restart-first-open') {
-    if ([string]::IsNullOrWhiteSpace($FirstOpenMarker)) { throw 'Local-restart posture requires FirstOpenMarker.' }
+if ($CachePosture -eq 'local-restart-verified') {
+    if ([string]::IsNullOrWhiteSpace($RestartHandoffMarker)) { throw 'Local-restart posture requires RestartHandoffMarker.' }
     $reviewedRestartAuthorityId = Assert-AssignedText 'local_restart_authority_id' $config.local_restart_authority_id
     if ($RestartAuthorityId -ne $reviewedRestartAuthorityId -or $RestartAuthorityId.Length -gt 128) { throw 'Local-restart authority ID does not match the reviewed configuration.' }
     if ($RestartSequence -le 0) { throw 'Local-restart posture requires a positive restart sequence.' }
-    $markerFullPath = [System.IO.Path]::GetFullPath($FirstOpenMarker)
+    $markerFullPath = [System.IO.Path]::GetFullPath($RestartHandoffMarker)
     $markerDirectory = [System.IO.Path]::GetDirectoryName($markerFullPath)
     [System.IO.Directory]::CreateDirectory($markerDirectory) | Out-Null
     $stream = [System.IO.File]::Open($markerFullPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
-        $marker = [System.Text.Encoding]::UTF8.GetBytes("d4a-local-restart-first-open-v1`n$RestartAuthorityId`n$RestartSequence`n$Provider`n$CaseName`n$Count`n$Repetition`n$AttachmentSha256`n$restoreProofSha256`n")
+        $marker = [System.Text.Encoding]::UTF8.GetBytes("d4a-local-restart-verified-v1`n$RestartAuthorityId`n$RestartSequence`n$Provider`n$CaseName`n$Count`n$Repetition`n$AttachmentSha256`n$restoreProofSha256`n")
         $stream.Write($marker, 0, $marker.Length)
         $stream.Flush($true)
     }
@@ -397,16 +406,16 @@ if ($CachePosture -eq 'local-restart-first-open') {
         $mongoServerVersion = [string]$runningMongoEvidence.ServerVersion
         $mongoTopologySha256 = [string]$runningMongoEvidence.TopologySha256
     }
-    $firstOpenBytes = [System.IO.File]::ReadAllBytes($markerFullPath)
+    $restartHandoffBytes = [System.IO.File]::ReadAllBytes($markerFullPath)
 }
 else {
     if ($RestartAuthorityId -ne 'warm-not-applicable' -or $RestartSequence -ne 0) {
         throw 'Warm posture requires the published warm restart sentinels.'
     }
-    $firstOpenBytes = [System.Text.Encoding]::UTF8.GetBytes("d4a-warm-preparer-v1`n$Provider`n$CaseName`n$Count`n$Repetition`n$LogicalStateSha256`n$AttachmentSha256`n")
+    $restartHandoffBytes = [System.Text.Encoding]::UTF8.GetBytes("d4a-warm-preparer-v1`n$Provider`n$CaseName`n$Count`n$Repetition`n$LogicalStateSha256`n$AttachmentSha256`n")
 }
 
-$firstOpenSha256 = Get-BytesSha256 $firstOpenBytes
+$restartHandoffSha256 = Get-BytesSha256 $restartHandoffBytes
 $proof = [ordered]@{
     contract = 'd4a-cache-proof-v1'
     cache_posture = $CachePosture
@@ -421,7 +430,7 @@ $proof = [ordered]@{
     d4v_log_sha256 = $D4vLogSha256
     restart_authority_id = $RestartAuthorityId
     restart_sequence = $RestartSequence
-    first_open_proof_sha256 = $firstOpenSha256
+    restart_handoff_proof_sha256 = $restartHandoffSha256
     restore_proof_sha256 = $restoreProofSha256
     mongodb_deployment_class = $mongoDeploymentClass
     mongodb_deployment_sha256 = $mongoDeploymentSha256
