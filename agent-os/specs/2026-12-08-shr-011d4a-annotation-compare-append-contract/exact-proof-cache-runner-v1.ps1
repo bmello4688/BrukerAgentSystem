@@ -60,6 +60,7 @@ function Get-MongoLocalServiceEvidence(
     $expectedBinarySha256 = Assert-AssignedText 'mongodb_binary_sha256' $ConfigObject.mongodb_binary_sha256
     $expectedConfigSha256 = Assert-AssignedText 'mongodb_config_sha256' $ConfigObject.mongodb_config_sha256
     $expectedAccountSha256 = Assert-AssignedText 'mongodb_service_account_sha256' $ConfigObject.mongodb_service_account_sha256
+    $expectedServiceCommand = Assert-AssignedText 'mongodb_service_command' $ConfigObject.mongodb_service_command
     $replicaSetName = Assert-AssignedText 'mongodb_replica_set_name' $ConfigObject.mongodb_replica_set_name
     $seededManifestSha256 = Assert-AssignedText 'mongodb_seeded_data_manifest_sha256' $ConfigObject.mongodb_seeded_data_manifest_sha256
     Assert-Sha256 'mongodb_installer_sha256' $expectedInstallerSha256
@@ -84,8 +85,11 @@ function Get-MongoLocalServiceEvidence(
     if ([string]$service.StartMode -ne [string]$ConfigObject.mongodb_service_start_mode) { throw 'MongoDB Windows service start mode mismatch.' }
     $accountSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes(([string]$service.StartName).ToLowerInvariant()))
     if ($accountSha256 -ne $expectedAccountSha256.ToLowerInvariant()) { throw 'MongoDB Windows service account authority mismatch.' }
-    $serviceCommand = ([string]$service.PathName).Replace('"','')
-    if ($serviceCommand.IndexOf($binaryFullPath, [System.StringComparison]::OrdinalIgnoreCase) -lt 0 -or $serviceCommand.IndexOf($mongoConfigFullPath, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw 'MongoDB Windows service command does not bind the reviewed binary and configuration.' }
+    $serviceCommand = ([string]$service.PathName).Trim()
+    if (-not $serviceCommand.Equals($expectedServiceCommand, [System.StringComparison]::Ordinal)) { throw 'MongoDB Windows service command does not exactly match the reviewed command.' }
+    $expectedCanonicalCommand = '"' + $binaryFullPath + '" --config "' + $mongoConfigFullPath + '" --service'
+    if (-not $serviceCommand.Equals($expectedCanonicalCommand, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'MongoDB Windows service command contains an unreviewed path, argument, or override.' }
+    $serviceCommandSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes($serviceCommand))
     $versionOutput = (& $binaryFullPath --version 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch ('db version v' + [regex]::Escape($expectedVersion) + '(\s|$)')) { throw 'MongoDB server version mismatch.' }
 
@@ -93,12 +97,14 @@ function Get-MongoLocalServiceEvidence(
     if ($ExpectedState -eq 'Running') {
         $processId = [int]$service.ProcessId
         if ($processId -le 0) { throw 'Running MongoDB Windows service has no process identity.' }
-        $processPath = (Get-Process -Id $processId -ErrorAction Stop).Path
-        if (-not [System.IO.Path]::GetFullPath($processPath).Equals($binaryFullPath, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'MongoDB listener process does not use the reviewed binary.' }
-        $listener = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $LocalPort -ErrorAction Stop | Select-Object -First 1
-        if ($null -eq $listener -or [int]$listener.OwningProcess -ne $processId) { throw 'Reviewed MongoDB Windows service does not own the configured localhost listener.' }
+        $listeners = @(Get-NetTCPConnection -State Listen -OwningProcess $processId -ErrorAction Stop)
+        if ($listeners.Count -ne 1 -or
+            [string]$listeners[0].LocalAddress -ne '127.0.0.1' -or
+            [int]$listeners[0].LocalPort -ne $LocalPort) {
+            throw 'Reviewed MongoDB Windows service has an unauthorized listener or does not exclusively own the configured loopback endpoint.'
+        }
     }
-    $preimage = "windows-local-service-single-node-replica-set`n$serviceName`n$expectedVersion`n$expectedInstallerSha256`n$binarySha256`n$mongoConfigSha256`n$accountSha256`n$replicaSetName`nwiredTiger`n127.0.0.1`n$LocalPort`n$ExpectedState`n$processId`n$seededManifestSha256`n"
+    $preimage = "windows-local-service-single-node-replica-set`n$serviceName`n$expectedVersion`n$expectedInstallerSha256`n$binarySha256`n$mongoConfigSha256`n$accountSha256`n$serviceCommandSha256`n$replicaSetName`nwiredTiger`n127.0.0.1`n$LocalPort`n$ExpectedState`n$processId`n$seededManifestSha256`n"
     [pscustomobject]@{
         DeploymentSha256 = Get-BytesSha256 ([System.Text.Encoding]::UTF8.GetBytes($preimage))
         ReplicaSetName = $replicaSetName
@@ -112,8 +118,8 @@ function Start-ReviewedMongoService([string] $ServiceName, [int] $LocalPort) {
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do {
         $service = Get-CimInstance Win32_Service | Where-Object { $_.Name -eq $ServiceName } | Select-Object -First 1
-        $listener = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $LocalPort -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -ne $service -and [string]$service.State -eq 'Running' -and $null -ne $listener -and [int]$listener.OwningProcess -eq [int]$service.ProcessId) { return }
+        $listeners = if ($null -ne $service -and [int]$service.ProcessId -gt 0) { @(Get-NetTCPConnection -State Listen -OwningProcess ([int]$service.ProcessId) -ErrorAction SilentlyContinue) } else { @() }
+        if ($null -ne $service -and [string]$service.State -eq 'Running' -and $listeners.Count -eq 1 -and [string]$listeners[0].LocalAddress -eq '127.0.0.1' -and [int]$listeners[0].LocalPort -eq $LocalPort) { return }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $deadline)
     throw 'Reviewed MongoDB Windows service did not acquire its localhost listener within 30 seconds.'

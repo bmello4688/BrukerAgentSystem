@@ -4,8 +4,10 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="exact-proof-harness-v1.cs" />
     <ProjectReference Include="$(CommonDataServiceRoot)\DataService.Storage.Abstractions\DataService.Storage.Abstractions.csproj" />
     <ProjectReference Include="$(CommonDataServiceRoot)\DataService.Storage.LiteDb\DataService.Storage.LiteDb.csproj" />
     <ProjectReference Include="$(CommonDataServiceRoot)\DataService.Storage.MongoDb\DataService.Storage.MongoDb.csproj" />

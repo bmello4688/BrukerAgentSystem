@@ -12,6 +12,7 @@
   "mongodb_service_name": "MongoDB",
   "mongodb_service_start_mode": "Auto",
   "mongodb_service_account_sha256": "41d2b3745c3205327fcf22dcfec9454c47d53487883056d6367fe52c36e97b99",
+  "mongodb_service_command": "\"C:\\Program Files\\MongoDB\\Server\\9.0\\bin\\mongod.exe\" --config \"C:\\Program Files\\MongoDB\\Server\\9.0\\bin\\mongod.cfg\" --service",
   "mongodb_server_version": "9.0.9",
   "mongodb_installer_file_name": "mongodb-windows-x86_64-9.0.9-signed.msi",
   "mongodb_installer_sha256": "0400f920eb5ef3c187cc9ba8a95680049c4b97de8a03bc8673c435db3128da4e",
