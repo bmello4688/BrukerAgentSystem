@@ -32,7 +32,6 @@ $BackupRoot = Join-Path 'C:\ProgramData\Bruker\D4AProof\backups' ("normative-" +
 foreach ($path in @($EvidenceRoot,$PhaseRoot,$RawRoot,$ProofRoot,$StateRoot,$BackupRoot)) {
     [System.IO.Directory]::CreateDirectory($path) | Out-Null
 }
-
 $cases = @(
     [pscustomobject]@{ Name='append'; Count=511 },
     [pscustomobject]@{ Name='limit'; Count=512 },
@@ -266,4 +265,3 @@ catch {
     Write-Error $_
     exit 1
 }
-

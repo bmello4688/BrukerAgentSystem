@@ -1,6 +1,6 @@
 {
   "contract": "d4a-cache-config-v1",
-  "matrix_controller_sha256": "d02afb2effb210596c7783c49f81f482b87abe10a7cae2e7c871f2a311e5f960",
+  "matrix_controller_sha256": "10ba4310bf5fd017b39f55465639b360fee1050bb1a626119255e8f8aba049d8",
   "covered_memory_acceptance_bytes": 8388608,
   "mirror_memory_acceptance_bytes": 80530636,
   "mirror_memory_hard_bytes": 100663296,
