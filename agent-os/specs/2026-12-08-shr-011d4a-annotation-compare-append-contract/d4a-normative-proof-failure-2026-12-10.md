@@ -4,8 +4,10 @@
 
 **INVALIDATED.** Candidate `512` did not pass the published exact-proof protocol. It is not an approved product maximum. Development, vectors, proof/contract acceptance, and downstream provider publication remain **NO-GO**.
 
-Published execution authority: `f916d58c060f82ab8bd624cbdb88a07ee34a9526`  
-Reviewed protocol authority: `6fb3b0c237b2e0dfc9e51533f62ef6b5286beef7`  
+Published execution authority: `f916d58c060f82ab8bd624cbdb88a07ee34a9526`
+
+Reviewed protocol authority: `6fb3b0c237b2e0dfc9e51533f62ef6b5286beef7`
+
 Controlled run ID: `d4a-20261210T1838Z-f916d58`
 
 ## Immutable failure
