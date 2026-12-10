@@ -21,10 +21,15 @@ const long D3VersionBase = long.MaxValue - 64;
 const long LocalMemoryLimitBytes = 80_530_636;
 const long LocalAllocationLimitBytes = 24L * 1024 * 1024 * 1024;
 const double LocalDeadlineMilliseconds = 24_000;
-const long PhaseMemoryLimitBytes = 8L * 1024 * 1024;
-const double PhaseDeadlineMilliseconds = 4_000;
+const long CoveredMemoryAcceptanceBytes = 8L * 1024 * 1024;
+const long MirrorMemoryAcceptanceBytes = 80_530_636;
+const long MirrorMemoryHardBytes = 96L * 1024 * 1024;
+const long D3MemoryAcceptanceBytes = LocalMemoryLimitBytes;
+const double CoveredDeadlineMilliseconds = 4_000;
+const double MirrorDeadlineMilliseconds = 4_000;
+const double D3DeadlineMilliseconds = LocalDeadlineMilliseconds;
 const string CacheRunnerSha256 = "e0efb05f2bd8f7c71488783515f07caa515b5e571387d2a39c8bcfedfb91e027";
-const string CacheConfigSha256 = "c73ad6c6181ec018fd9aece595aabb88bad9ebb4293c0db937965f7e39021f51";
+const string CacheConfigSha256 = "bcd9416fba12dd487822c911980785392e6636ece774ba0e378f7b6796a4b3db";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -370,9 +375,9 @@ try
     process.Refresh();
     long peakWorkingHighWaterDelta = Math.Max(0, process.PeakWorkingSet64 - baselineWorking);
     long authoritative = Math.Max(Math.Max(Math.Max(jobCommitDelta, peakWorkingHighWaterDelta), managedDelta), nativeLedger.PeakBytes);
-    PhaseResult coveredPhase = new(0, 0, true);
-    PhaseResult mirrorPhase = new(0, 0, true);
-    PhaseResult d3Phase = new(0, 0, true);
+    PhaseResult coveredPhase = EmptyPhaseResult();
+    PhaseResult mirrorPhase = EmptyPhaseResult();
+    PhaseResult d3Phase = EmptyPhaseResult();
     if (caseName == "retire" && result.IsSuccess)
     {
         Require(committedRequired is not null && committedEvidence is not null && committedReceipt is not null && committedMirror is not null, "retirement commit artifacts");
@@ -482,6 +487,22 @@ try
         covered_verified = coveredPhase.Verified,
         mirror_elapsed_ms = mirrorPhase.ElapsedMilliseconds,
         mirror_memory_bytes = mirrorPhase.MemoryBytes,
+        mirror_managed_live_delta_bytes = mirrorPhase.ManagedLiveDeltaBytes,
+        mirror_private_delta_bytes = mirrorPhase.PrivateDeltaBytes,
+        mirror_working_set_delta_bytes = mirrorPhase.WorkingSetDeltaBytes,
+        mirror_job_commit_peak_bytes = mirrorPhase.JobCommitPeakBytes,
+        mirror_job_commit_delta_bytes = mirrorPhase.JobCommitDeltaBytes,
+        mirror_native_owned_peak_bytes = mirrorPhase.NativeOwnedPeakBytes,
+        mirror_configured_hard_limit_delta_bytes = mirrorPhase.ConfiguredHardLimitDeltaBytes,
+        mirror_configured_process_memory_limit_bytes = mirrorPhase.ConfiguredProcessMemoryLimitBytes,
+        mirror_job_hard_limit_verified = mirrorPhase.JobHardLimitVerified,
+        mirror_litedb_file_entry_length = mirrorPhase.LiteDbFileEntryLength,
+        mirror_litedb_file_exit_length = mirrorPhase.LiteDbFileExitLength,
+        mirror_queries = mirrorPhase.Queries,
+        mirror_point_reads = mirrorPhase.PointReads,
+        mirror_writes = mirrorPhase.Writes,
+        mirror_deletes = mirrorPhase.Deletes,
+        mirror_logical_bytes = mirrorPhase.LogicalBytes,
         mirror_verified = mirrorPhase.Verified,
         d3_elapsed_ms = d3Phase.ElapsedMilliseconds,
         d3_memory_bytes = d3Phase.MemoryBytes,
@@ -887,13 +908,24 @@ byte[] RequiredFramePayload(ReadOnlySpan<byte> required, ReadOnlySpan<byte> pred
             Hash32(required), Hash32(predecessorFrame), cumulativeRoot, RequiredTransitionCount())));
 }
 
-async Task<PhaseResult> MeasurePhaseAsync(Func<Task<bool>> action, string name, double deadlineMilliseconds = PhaseDeadlineMilliseconds, long memoryLimitBytes = PhaseMemoryLimitBytes)
+async Task<PhaseResult> MeasurePhaseAsync(
+    Func<Task<bool>> action,
+    string name,
+    double deadlineMilliseconds,
+    long acceptanceMemoryBytes,
+    long hardMemoryBytes = 0,
+    Func<PhaseOperationEvidence>? evidence = null)
 {
     ForceCompactGc();
-    using NativeJob phaseJob = NativeJob.CreateAndAssignCurrentProcess();
     var nativeLedger = new NativeOwnershipLedger();
     Process process = Process.GetCurrentProcess(); process.Refresh();
     long baselineManaged = GC.GetTotalMemory(false), baselinePrivate = process.PrivateMemorySize64, baselineWorking = process.WorkingSet64;
+    long configuredProcessMemoryLimit = hardMemoryBytes == 0 ? 0 : checked(baselinePrivate + hardMemoryBytes);
+    using NativeJob phaseJob = NativeJob.CreateAndAssignCurrentProcess(configuredProcessMemoryLimit == 0 ? null : checked((ulong)configuredProcessMemoryLimit));
+    bool hardLimitVerified = hardMemoryBytes == 0 ||
+        phaseJob.ProcessMemoryLimitEnabled && phaseJob.ConfiguredProcessMemoryLimitBytes == checked((ulong)configuredProcessMemoryLimit);
+    if (!hardLimitVerified)
+        throw new InvalidOperationException($"{name} hard-memory boundary could not be installed and verified");
     long peakManaged = baselineManaged, peakPrivate = baselinePrivate, peakWorking = baselineWorking;
     using var cts = new CancellationTokenSource();
     Task managedSampler = Task.Run(() =>
@@ -920,17 +952,80 @@ async Task<PhaseResult> MeasurePhaseAsync(Func<Task<bool>> action, string name, 
         catch (OperationCanceledException) { }
     });
     var timer = Stopwatch.StartNew();
-    bool verified = await action();
-    timer.Stop(); cts.Cancel(); await Task.WhenAll(managedSampler, osSampler); process.Refresh();
-    long jobCommitDelta = Math.Max(0, checked((long)phaseJob.PeakProcessMemoryUsed) - baselinePrivate);
-    long memory = new[] { peakManaged - baselineManaged, peakPrivate - baselinePrivate, peakWorking - baselineWorking,
-        jobCommitDelta, nativeLedger.PeakBytes }.Max();
-    Require(verified, $"{name} verification");
-    Require(timer.Elapsed.TotalMilliseconds <= deadlineMilliseconds, $"{name} deadline {timer.Elapsed.TotalMilliseconds:F3}ms");
-    Require(memory <= memoryLimitBytes, $"{name} memory {memory}");
-    Require(nativeLedger.CurrentBytes == 0, $"{name} native ownership ledger leak");
-    return new PhaseResult(Math.Round(timer.Elapsed.TotalMilliseconds, 3), Math.Max(0, memory), true);
+    bool verified = false;
+    Exception? actionFailure = null;
+    try { verified = await action(); }
+    catch (Exception exception) { actionFailure = exception; }
+    finally
+    {
+        timer.Stop();
+        cts.Cancel();
+        try { await Task.WhenAll(managedSampler, osSampler); }
+        catch (Exception samplerFailure) { actionFailure ??= samplerFailure; }
+        process.Refresh();
+    }
+    long managedDelta = Math.Max(0, peakManaged - baselineManaged);
+    long privateDelta = Math.Max(0, peakPrivate - baselinePrivate);
+    long workingDelta = Math.Max(0, peakWorking - baselineWorking);
+    long jobCommitPeak = checked((long)phaseJob.PeakProcessMemoryUsed);
+    long jobCommitDelta = Math.Max(0, jobCommitPeak - baselinePrivate);
+    long memory = new[] { managedDelta, privateDelta, workingDelta, jobCommitDelta, nativeLedger.PeakBytes }.Max();
+    PhaseOperationEvidence operation = evidence?.Invoke() ?? PhaseOperationEvidence.Empty;
+    var phase = new PhaseResult(
+        Math.Round(timer.Elapsed.TotalMilliseconds, 3), memory, managedDelta, privateDelta, workingDelta,
+        jobCommitPeak, jobCommitDelta, nativeLedger.PeakBytes, hardMemoryBytes, configuredProcessMemoryLimit,
+        hardLimitVerified, operation.LiteDbFileEntryLength, operation.LiteDbFileExitLength,
+        operation.Queries, operation.PointReads, operation.Writes, operation.Deletes, operation.LogicalBytes,
+        verified && actionFailure is null);
+
+    string? diagnostic = actionFailure switch
+    {
+        OutOfMemoryException => "phase-memory-hard-limit-v1",
+        not null => "phase-action-failure-v1",
+        _ when !verified => "phase-verification-failure-v1",
+        _ when timer.Elapsed.TotalMilliseconds > deadlineMilliseconds => "phase-deadline-limit-v1",
+        _ when hardMemoryBytes > 0 && memory > hardMemoryBytes => "phase-memory-hard-limit-v1",
+        _ when memory > acceptanceMemoryBytes => "phase-memory-acceptance-limit-v1",
+        _ when nativeLedger.CurrentBytes != 0 => "phase-native-ledger-leak-v1",
+        _ => null,
+    };
+    if (diagnostic is not null)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            record_type = "phase_failure",
+            phase = name,
+            failure_category = diagnostic == "phase-memory-hard-limit-v1" ? "hard-stop" : "proof-failure",
+            diagnostic,
+            exception = actionFailure?.GetType().Name,
+            exception_message = actionFailure?.Message,
+            elapsed_ms = phase.ElapsedMilliseconds,
+            authoritative_memory_bytes = phase.MemoryBytes,
+            acceptance_memory_bytes = acceptanceMemoryBytes,
+            hard_memory_bytes = hardMemoryBytes,
+            managed_live_delta_bytes = phase.ManagedLiveDeltaBytes,
+            private_delta_bytes = phase.PrivateDeltaBytes,
+            working_set_delta_bytes = phase.WorkingSetDeltaBytes,
+            job_commit_peak_bytes = phase.JobCommitPeakBytes,
+            job_commit_delta_bytes = phase.JobCommitDeltaBytes,
+            native_owned_peak_bytes = phase.NativeOwnedPeakBytes,
+            configured_process_memory_limit_bytes = phase.ConfiguredProcessMemoryLimitBytes,
+            job_hard_limit_verified = phase.JobHardLimitVerified,
+            litedb_file_entry_length = phase.LiteDbFileEntryLength,
+            litedb_file_exit_length = phase.LiteDbFileExitLength,
+            phase.Queries,
+            phase.PointReads,
+            phase.Writes,
+            phase.Deletes,
+            logical_bytes = phase.LogicalBytes,
+        }));
+        Console.Out.Flush();
+        throw new InvalidOperationException($"{name} failed: {diagnostic}", actionFailure);
+    }
+    return phase with { Verified = true };
 }
+
+PhaseResult EmptyPhaseResult() => new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, null, null, 0, 0, 0, 0, 0, true);
 
 void WriteFrame(Stream stream, byte[] payload)
 {
@@ -980,17 +1075,18 @@ async Task<CoveredResult> FinalizeCoveredAsync(int rows, string logPath, byte[] 
         IReadOnlyList<byte[]> after = ReadD4vFrames(logPath);
         Require(after.Count == 3 && after[0].AsSpan().SequenceEqual(before[0]) && after[1].AsSpan().SequenceEqual(before[1]) && after[2].AsSpan().SequenceEqual(covered), "durable Covered append");
         return true;
-    }, "Covered append");
+    }, "Covered append", CoveredDeadlineMilliseconds, CoveredMemoryAcceptanceBytes);
     return new CoveredResult(covered, phase);
 }
 
 async Task<PhaseResult> FinalizeMirrorAsync(ITransactionalDocumentStore store, int rows, string logPath, byte[] covered)
 {
+    ProviderCounters phaseCounters = new();
+    long? liteDbFileEntryLength = client is null ? new FileInfo(path).Length : null;
     return await MeasurePhaseAsync(async () =>
     {
         IReadOnlyList<byte[]> frames = ReadD4vFrames(logPath);
         Require(frames.Count == 3 && frames[2].AsSpan().SequenceEqual(covered), "verified external Covered frame");
-        ProviderCounters phaseCounters = new();
         StorageResult<StorageCommit<bool>> result = await store.ExecuteAsync(
             new StorageTransactionRequest<bool>(partition, $"mirror-covered-{rows}", async (inner, token) =>
         {
@@ -1012,7 +1108,10 @@ async Task<PhaseResult> FinalizeMirrorAsync(ITransactionalDocumentStore store, i
         Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 4 && phaseCounters.Writes == 1 && phaseCounters.Deletes == 0, "mirror operation ceilings");
         Require(phaseCounters.LogicalBytes <= 16 * 1024, "mirror transaction-byte ceiling");
         return true;
-    }, "mirror update");
+    }, "mirror update", MirrorDeadlineMilliseconds, MirrorMemoryAcceptanceBytes, MirrorMemoryHardBytes,
+        () => new PhaseOperationEvidence(
+            phaseCounters.Queries, phaseCounters.PointReads, phaseCounters.Writes, phaseCounters.Deletes,
+            phaseCounters.LogicalBytes, liteDbFileEntryLength, client is null ? new FileInfo(path).Length : null));
 }
 
 async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore store, bool expectIndexDriftFailure = false)
@@ -1059,7 +1158,7 @@ async Task<PhaseResult> FinalizeD3AcceptedAsync(ITransactionalDocumentStore stor
         Require(phaseCounters.Queries == 0 && phaseCounters.PointReads == 36 && phaseCounters.Writes == 5 && phaseCounters.Deletes == 0, "D3 terminalization operation ceilings");
         Require(phaseCounters.LogicalBytes <= 1024 * 1024, "D3 terminalization transaction-byte ceiling");
         return true;
-    }, "D3 terminalization", LocalDeadlineMilliseconds, LocalMemoryLimitBytes);
+    }, "D3 terminalization", D3DeadlineMilliseconds, D3MemoryAcceptanceBytes);
 }
 
 async Task<D3IndexDriftProbeResult> VerifyD3IndexDriftZeroWriteAsync(ITransactionalDocumentStore store)
@@ -1639,7 +1738,37 @@ sealed record StateEvidence(string LogicalStateSha256, byte[] RequiredPayload, b
 sealed record CacheProof(string LogicalStateSha256, string AttachmentSha256, long AttachmentLength, string D4vLogSha256, string MongoDeploymentClass, string MongoDeploymentSha256, string MongoServerVersion, string MongoTopologySha256);
 sealed record FileEvidence(long Length, string Sha256);
 sealed record FinalState(int RawRows, bool Evidence, bool RetirementReceipt, bool SampleReceipt, bool MirrorTransition, string LogicalStateSha256);
-sealed record PhaseResult(double ElapsedMilliseconds, long MemoryBytes, bool Verified);
+sealed record PhaseOperationEvidence(
+    int Queries,
+    int PointReads,
+    int Writes,
+    int Deletes,
+    long LogicalBytes,
+    long? LiteDbFileEntryLength,
+    long? LiteDbFileExitLength)
+{
+    public static PhaseOperationEvidence Empty { get; } = new(0, 0, 0, 0, 0, null, null);
+}
+sealed record PhaseResult(
+    double ElapsedMilliseconds,
+    long MemoryBytes,
+    long ManagedLiveDeltaBytes,
+    long PrivateDeltaBytes,
+    long WorkingSetDeltaBytes,
+    long JobCommitPeakBytes,
+    long JobCommitDeltaBytes,
+    long NativeOwnedPeakBytes,
+    long ConfiguredHardLimitDeltaBytes,
+    long ConfiguredProcessMemoryLimitBytes,
+    bool JobHardLimitVerified,
+    long? LiteDbFileEntryLength,
+    long? LiteDbFileExitLength,
+    int Queries,
+    int PointReads,
+    int Writes,
+    int Deletes,
+    long LogicalBytes,
+    bool Verified);
 sealed record D3IndexDriftProbeResult(StorageResultCategory Category, string DiagnosticCode, string LogicalStateSha256);
 sealed record CoveredResult(byte[] Payload, PhaseResult Phase);
 sealed record HashValue(byte[] Bytes);
@@ -1670,10 +1799,30 @@ sealed class NativeJob : IDisposable
     private readonly nint handle;
     private NativeJob(nint handle) => this.handle = handle;
 
-    public static NativeJob CreateAndAssignCurrentProcess()
+    public static NativeJob CreateAndAssignCurrentProcess(ulong? processMemoryLimitBytes = null)
     {
         nint handle = CreateJobObjectW(0, null);
         if (handle == 0) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "CreateJobObject failed");
+        if (processMemoryLimitBytes is not null)
+        {
+            var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+            {
+                BasicLimitInformation = new JOBOBJECT_BASIC_LIMIT_INFORMATION { LimitFlags = JobObjectLimitProcessMemory },
+                ProcessMemoryLimit = checked((nuint)processMemoryLimitBytes.Value),
+            };
+            int size = Marshal.SizeOf<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>();
+            nint buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.StructureToPtr(limits, buffer, false);
+                if (!SetInformationJobObject(handle, 9, buffer, (uint)size))
+                {
+                    int error = Marshal.GetLastWin32Error(); CloseHandle(handle);
+                    throw new System.ComponentModel.Win32Exception(error, "SetInformationJobObject process-memory limit failed");
+                }
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
         if (!AssignProcessToJobObject(handle, GetCurrentProcess()))
         {
             int error = Marshal.GetLastWin32Error(); CloseHandle(handle);
@@ -1682,7 +1831,7 @@ sealed class NativeJob : IDisposable
         return new NativeJob(handle);
     }
 
-    public ulong PeakProcessMemoryUsed
+    private JOBOBJECT_EXTENDED_LIMIT_INFORMATION Limits
     {
         get
         {
@@ -1692,10 +1841,18 @@ sealed class NativeJob : IDisposable
             {
                 if (!QueryInformationJobObject(handle, 9, buffer, (uint)size, out _))
                     throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "QueryInformationJobObject failed");
-                return (ulong)Marshal.PtrToStructure<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>(buffer).PeakProcessMemoryUsed;
+                return Marshal.PtrToStructure<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>(buffer);
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }
+    }
+
+    public bool ProcessMemoryLimitEnabled => (Limits.BasicLimitInformation.LimitFlags & JobObjectLimitProcessMemory) != 0;
+    public ulong ConfiguredProcessMemoryLimitBytes => (ulong)Limits.ProcessMemoryLimit;
+
+    public ulong PeakProcessMemoryUsed
+    {
+        get => (ulong)Limits.PeakProcessMemoryUsed;
     }
 
     public void Dispose() => CloseHandle(handle);
@@ -1707,6 +1864,8 @@ sealed class NativeJob : IDisposable
     [DllImport("kernel32.dll")] private static extern nint GetCurrentProcess();
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool QueryInformationJobObject(nint job, int informationClass, nint information, uint length, out uint returnLength);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(nint job, int informationClass, nint information, uint length);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -1731,4 +1890,5 @@ sealed class NativeJob : IDisposable
         public IO_COUNTERS IoInfo;
         public nuint ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
     }
+    private const uint JobObjectLimitProcessMemory = 0x00000100;
 }

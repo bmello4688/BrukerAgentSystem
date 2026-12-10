@@ -1,5 +1,10 @@
 {
   "contract": "d4a-cache-config-v1",
+  "matrix_controller_sha256": "d02afb2effb210596c7783c49f81f482b87abe10a7cae2e7c871f2a311e5f960",
+  "covered_memory_acceptance_bytes": 8388608,
+  "mirror_memory_acceptance_bytes": 80530636,
+  "mirror_memory_hard_bytes": 100663296,
+  "d3_memory_acceptance_bytes": 80530636,
   "warm_preparer_mode": "prepare",
   "warm_read_order": "exact-proof-harness-v1 InspectSeedStateAsync canonical family/key order",
   "local_restart_authority_id": "d4a-local-restart-verified-v1",
@@ -37,5 +42,5 @@
   "mongodb_local_restart_service_rule": "The runner verifies the exact reviewed stopped Windows service deployment before any directory mutation; the reviewed local restore step supplies and fully verifies the exact synthetic seeded data directory and pinned ACL while preserving the prior directory as a recoverable backup; the runner re-attests the stopped deployment after the swap, creates the restart-handoff marker, starts that service, verifies its exclusive localhost listener, executes the read-only topology attestor, binds the exact topology digest, then directly launches the measured worker. No VM, empty-OS-cache, first-file-access, or first-database-command claim is made.",
   "mongodb_docker_rule": "Docker or any container-hosted MongoDB is exploratory only and is forbidden as normative proof evidence",
   "retirement_d4v_rule": "Cache proof binds the exact externally durable predecessor-plus-Required log hash used by the measured retirement worker",
-  "state": "Local Windows MongoDB 9.0.9 service, eight-case synthetic seeded-data attachment, and no-VM local-restart-verified posture assigned; Product accepts the reduced post-restore-verification/post-attestation scope, but normative execution remains blocked until Domain, UX/Security, and Architecture independently accept it"
+  "state": "Renewed unpublished successor after invalidated call 19: Covered remains 8 MiB; mirror acceptance is 76.8 MiB with an executable 96 MiB hard boundary; D3 uses the 76.8 MiB local-phase envelope. Fresh calibrations, both-provider drift probes, and all 96 calls are required after exact-successor four-role approval."
 }

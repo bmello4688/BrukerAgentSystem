@@ -77,7 +77,7 @@ Retain the selected lower-maximum lane and retain `512` only as proof input. Rep
 - three unsuppressed repetitions per case/provider/posture;
 - a complete from-scratch `96`-call rerun after renewed four-role acceptance.
 
-This is not approval of `512`, and the failed evidence cannot be converted into a pass. The recommendation corrects a planning gate that measures provider cache/transaction amplification rather than the bounded mirror payload. The full provider-call hard limit remains unchanged.
+This is not approval of `512`, and the failed evidence cannot be converted into a pass. The recommendation corrects a planning gate that measures provider-level amplification rather than the bounded mirror payload. The evidence does not independently isolate a narrower cache mechanism. The full provider-call hard limit remains unchanged.
 
 ## Alternatives requiring explicit selection
 
@@ -94,3 +94,15 @@ Product, Domain, UX/Security, and Architecture must independently accept or reje
 2. the recommended provider-call mirror ceiling;
 3. the required complete from-scratch rerun;
 4. continued Development NO-GO until a replacement proof and contract are accepted.
+
+## Renewed lane selection
+
+Product, Domain, UX/Security, and Architecture accept a prospective successor only under these conditions:
+
+- Covered remains at its independent `8,388,608`-byte / `4.000 s` gate.
+- Mirror alone uses the `80,530,636`-byte acceptance ceiling and an executable `100,663,296`-byte hard boundary, while retaining four reads, one write, zero deletes, `<=16 KiB` logical material, the `4 KiB` mirror envelope, and `4.000 s`.
+- The mirror hard boundary is installed and read back before the call; missing phase output or Job termination is an immediate failed call.
+- Every mirror result emits component, configured-limit, operation, and LiteDB file-size evidence; future failures emit a classified phase record before controller termination when the process remains alive.
+- The replacement proof begins with fresh mandatory calibrations and both-provider D3 drift probes, then runs all `96` calls from scratch. No result from run `d4a-20261210T1838Z-f916d58` is reusable.
+
+This selection does not approve candidate `512`, infer a lower maximum, or activate D4P. Any replacement-run failure returns to renewed four-role selection.
