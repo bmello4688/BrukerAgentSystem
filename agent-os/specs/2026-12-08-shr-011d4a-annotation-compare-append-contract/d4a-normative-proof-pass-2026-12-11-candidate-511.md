@@ -73,7 +73,7 @@ Outcome accounting across all `96` calls is exact: `72` Success, `12` Corruption
 
 - MongoDB is Running.
 - The pinned read-only attestor reproduced topology digest `03a37b1439f7683eece724b62e51845c87a27ad38cf2ea0ef62d528765cd960b` for the exact one-member self-PRIMARY `wiredTiger` localhost deployment.
-- The per-run backup root is absent after successful cleanup.
+- The per-run backup authority directory exists and is empty after successful cleanup: zero direct children, zero recursive files, and zero recursive directories. No prior-state backup content remains for this successful run.
 - Published authority and live `origin/main` both remain `b8770ae497da075b4d36defe346eade3872b55e3` before this evidence packet.
 
 ## Product recommendation and remaining gate
