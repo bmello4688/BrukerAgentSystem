@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on completed D4A immutable vectors and controlled posture-B/D4V publications.** Product, Domain, UX/Security, and Architecture accepted the direct-row lower-maximum lane with permanent operator maximum `511`; candidate `512` is rejected and D4P is inactive. The candidate-511 full-shape LiteDB/live-Mongo proof and contract are accepted, but the replacement D4A named-field CBE authority and immutable binary vectors remain a separate reviewed gate. D4B stays product-neutral and may implement only after pinning the exact published D4A vector package and unchanged Common.DataService dependency. Retirement provider implementation remains split to D4C; activation additionally requires compatible published D4C/D4V capability and signed posture-B authority.
+**Blocked on completed D4A immutable vectors only; posture-B/D4V remain later D4C/activation gates.** Product, Domain, UX/Security, and Architecture accepted the direct-row lower-maximum lane with permanent operator maximum `511`; candidate `512` is rejected and D4P is inactive. The candidate-511 full-shape LiteDB/live-Mongo proof and contract are accepted, but the replacement D4A named-field CBE authority and immutable binary vectors remain a separate reviewed gate. D4B stays product-neutral and may implement/publish after pinning the exact published D4A vector package and unchanged Common.DataService dependency; it does not wait for a named D4V deployment or signed posture-B authority. Retirement provider implementation remains split to D4C; activation requires compatible published D4C/D4V capability and signed posture-B authority.
 
 ## Outcome
 

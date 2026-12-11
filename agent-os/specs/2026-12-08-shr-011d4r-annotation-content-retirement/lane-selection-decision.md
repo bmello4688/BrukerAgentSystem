@@ -43,8 +43,8 @@ Candidate `512` had previously exceeded the same acceptance envelope. The smalle
 1. Replace every active `1,024/1,025` annotation-chain, manifest, query, row, vector, provider, retirement, and operator boundary with `511/512` or an exact recalculated aggregate.
 2. Obtain Structural GO on the replacement D4A named-field CBE/vector authority.
 3. Generate and independently reproduce the immutable D4A binaries, sidecars, negative offsets/categories, and completed manifest; obtain a second exact-SHA four-role acceptance.
-4. Publish/name the applicable D4V external authority and signed posture-B controlled inputs.
-5. D4B and D4C implement only against exact published D4A/D4V authorities. Product stories repin only after D4C publication.
+4. D4B may implement and publish its product-neutral compare-and-append provider against the exact published D4A vectors; it does not wait for D4V or signed posture-B inputs.
+5. In parallel after D4R, publish/name the applicable D4V external authority and signed posture-B controlled inputs. D4C waits for both published D4B and compatible D4V, and activation additionally waits for the signed posture-B authority. Product stories repin only after D4C publication.
 
 The signed posture-B guarantee/matrix, Data Governance/Security authority, D4V authority or separately reviewed service, provider publications, downstream repins, and remaining DHS authorities remain separate Development gates.
 
