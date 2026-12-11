@@ -201,6 +201,37 @@ function Get-FileSha256([string] $Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Copy-ReviewedFileNew(
+    [string] $SourcePath,
+    [string] $DestinationPath,
+    [string] $ExpectedSha256,
+    [long] $ExpectedLength) {
+    $source = Get-Item -LiteralPath $SourcePath -Force
+    if (($source.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        [long]$source.Length -ne $ExpectedLength -or
+        (Get-FileSha256 $SourcePath) -ne $ExpectedSha256) {
+        throw 'Reviewed source file does not match its immutable authority.'
+    }
+    $input = [System.IO.FileStream]::new($SourcePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    try {
+        $output = [System.IO.FileStream]::new($DestinationPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+        try {
+            $input.CopyTo($output)
+            $output.Flush($true)
+        }
+        finally {
+            $output.Dispose()
+        }
+    }
+    finally {
+        $input.Dispose()
+    }
+    $copy = Get-Item -LiteralPath $DestinationPath -Force
+    if ([long]$copy.Length -ne $ExpectedLength -or (Get-FileSha256 $DestinationPath) -ne $ExpectedSha256) {
+        throw 'Per-call file copy does not match its immutable source authority.'
+    }
+}
+
 function Write-BytesNew([string] $Path, [byte[]] $Bytes) {
     $stream = [System.IO.FileStream]::new($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
@@ -660,6 +691,10 @@ try {
             $proof = Get-StrictChildPath $ProofRoot ($slug + '.json')
             $marker = Get-StrictChildPath $StateRoot ($slug + '.handoff')
             $d4v = Get-StrictChildPath $StateRoot ($slug + '.d4v.log')
+            $d4vSeedSource = $null
+            $d4vSeedFile = $null
+            $d4vSeedSha256 = $null
+            $d4vSeedLength = 0L
             $common = @{
                 CaseName = $case.Name
                 Count = [int]$case.Count
@@ -736,7 +771,13 @@ try {
                 $common.RestartHandoffMarker = $marker
                 $common.MongoTopologyAttestorPath = $Attestor
                 if ($case.Name -eq 'retire') {
-                    $common.D4vLog = Join-Path (Join-Path $SeedRoot 'd4v') ([string]$manifestCase.d4v_required_log.file)
+                    $d4vSeedFile = [string]$manifestCase.d4v_required_log.file
+                    $d4vSeedSha256 = ([string]$manifestCase.d4v_required_log.sha256).ToLowerInvariant()
+                    $d4vSeedLength = [long]$manifestCase.d4v_required_log.length
+                    $d4vSeedRoot = Get-StrictChildPath $SeedRoot 'd4v'
+                    $d4vSeedSource = Get-StrictChildPath $d4vSeedRoot $d4vSeedFile
+                    Copy-ReviewedFileNew $d4vSeedSource $d4v $d4vSeedSha256 $d4vSeedLength
+                    $common.D4vLog = $d4v
                 }
             }
 
@@ -767,8 +808,14 @@ try {
                     throw "LiteDB mirror file-size evidence missing for $slug"
                 }
             }
+            if ($null -ne $d4vSeedSource) {
+                $sourceAfter = Get-Item -LiteralPath $d4vSeedSource -Force
+                if ([long]$sourceAfter.Length -ne $d4vSeedLength -or (Get-FileSha256 $d4vSeedSource) -ne $d4vSeedSha256) {
+                    throw "Immutable seeded D4V Required log changed during $slug"
+                }
+            }
             if (-not (Test-Path -LiteralPath $proof -PathType Leaf)) { throw "Measured proof file is missing for $slug" }
-            Add-MeasuredCall ([ordered]@{
+            $callEvidence = [ordered]@{
                 call_key = ('{0}|{1}|{2}|{3}' -f $Phase,$case.Name,$case.Count,$repetition)
                 phase = $Phase
                 ordinal = $callOrdinal
@@ -781,7 +828,15 @@ try {
                 raw_sha256 = Get-FileSha256 $result.RawPath
                 proof_path = Get-RelativeEvidencePath $proof
                 proof_sha256 = Get-FileSha256 $proof
-            })
+            }
+            if ($null -ne $d4vSeedSource) {
+                $callEvidence['d4v_seed_source_file'] = $d4vSeedFile
+                $callEvidence['d4v_seed_source_sha256'] = $d4vSeedSha256
+                $callEvidence['d4v_working_copy_path'] = Get-RelativeEvidencePath $d4v
+                $callEvidence['d4v_working_copy_initial_sha256'] = $d4vSeedSha256
+                $callEvidence['d4v_working_copy_final_sha256'] = Get-FileSha256 $d4v
+            }
+            Add-MeasuredCall $callEvidence
             Write-Host ("PASS {0} {1}/{2}" -f $Phase,$callOrdinal,($cases.Count * 3))
 
             if ($Phase -eq 'restart-mongodb') {
