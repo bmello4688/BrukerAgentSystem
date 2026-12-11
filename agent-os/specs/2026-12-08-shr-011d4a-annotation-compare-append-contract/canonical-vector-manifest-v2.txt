@@ -78,6 +78,7 @@ accept.key.retirement-receipt
 accept.key.required-intent
 accept.key.checkpoint-transition
 accept.key.checkpoint-mirror
+accept.record-set-root.genesis
 accept.record-set-root.generation-1
 accept.record-set-root.generation-510
 accept.record-set-root.generation-511
@@ -415,3 +416,7 @@ reject.record-set-root.trailing-byte
 reject.record-set-root.future-version
 reject.record-set-root.row-16kib-plus-1
 reject.record-set-root.noncanonical-id
+reject.record-set-root.wrong-genesis
+reject.record-set-root.wrong-previous-root
+reject.record-set-root.generation-gap
+reject.record-set-root.entry-order

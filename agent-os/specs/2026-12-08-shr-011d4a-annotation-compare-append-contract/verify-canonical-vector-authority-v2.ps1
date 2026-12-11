@@ -11,7 +11,7 @@ $storyPath = Join-Path $root 'story.md'
 $specsRoot = Split-Path -Parent $root
 $d4cStoryPath = Join-Path $specsRoot '2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md'
 
-$expectedManifestSha256 = '015fab3e32c5e79bd4b0589d858dc151a7b2dc97540faba86b7af29dc47d2a3e'
+$expectedManifestSha256 = 'f8418287689baace04ad1533a89c12656d0875d21fe75bdc66b5410035eea380'
 $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualManifestSha256 -cne $expectedManifestSha256) {
     throw "Vector matrix SHA-256 mismatch. Expected $expectedManifestSha256, got $actualManifestSha256."
@@ -22,9 +22,9 @@ $accept = @($lines | Where-Object { $_.StartsWith('accept.') })
 $scenario = @($lines | Where-Object { $_.StartsWith('scenario.') })
 $reject = @($lines | Where-Object { $_.StartsWith('reject.') })
 
-if ($accept.Count -ne 77) { throw "Expected 77 accepted fixtures, found $($accept.Count)." }
+if ($accept.Count -ne 78) { throw "Expected 78 accepted fixtures, found $($accept.Count)." }
 if ($scenario.Count -ne 8) { throw "Expected 8 scenario fixtures, found $($scenario.Count)." }
-if ($reject.Count -ne 325) { throw "Expected 325 rejection fixtures, found $($reject.Count)." }
+if ($reject.Count -ne 329) { throw "Expected 329 rejection fixtures, found $($reject.Count)." }
 
 $fixtureNames = @($accept + $scenario + $reject)
 $duplicates = @($fixtureNames | Group-Object | Where-Object Count -ne 1)
@@ -77,6 +77,7 @@ foreach ($name in @(
     'accept.d4v-mirror.proven-not-committed',
     'accept.key.append-operation',
     'accept.key.checkpoint-transition',
+    'accept.record-set-root.genesis',
     'accept.record-set-root.generation-511',
     'reject.head.evicted-missing-retirement-evidence-key',
     'reject.head.evicted-missing-retirement-evidence-fingerprint',
@@ -103,7 +104,11 @@ foreach ($name in @(
     'reject.key.checkpoint-transition.whitespace',
     'reject.key.checkpoint-transition.noncanonical-continuity-epoch',
     'reject.key.checkpoint-transition.noncanonical-generation',
-    'reject.key.checkpoint-transition.reordered-input'
+    'reject.key.checkpoint-transition.reordered-input',
+    'reject.record-set-root.wrong-genesis',
+    'reject.record-set-root.wrong-previous-root',
+    'reject.record-set-root.generation-gap',
+    'reject.record-set-root.entry-order'
 )) {
     if ($fixtureNames -cnotcontains $name) { throw "Missing required fixture $name." }
 }
@@ -117,12 +122,14 @@ foreach ($required in @(
     '100,663,296',
     'Candidate `512` is rejected',
     'tag `09`',
-    '77` accepted binary fixtures',
-    '325` explicit rejection fixtures',
-    '410` unique fixture names',
+    '78` accepted binary fixtures',
+    '329` explicit rejection fixtures',
+    '415` unique fixture names',
     'annotation-append-operation-v1',
     'AppendReserved` uses the append-operation recipe',
     'RequiredIntentKey lowercase hex',
+    'fdrs-retirement-record-set-root-step-v1',
+    'adc696df6ab9b50c9189a61889623c46d32ec8aacb8e9b72f070d7186180a3b7',
     'fdrs-retirement-checkpoint-transition-body-v1',
     'fdrs-retirement-checkpoint-cumulative-root-step-v1'
 )) {

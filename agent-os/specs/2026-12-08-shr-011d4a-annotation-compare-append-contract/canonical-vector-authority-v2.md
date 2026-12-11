@@ -60,12 +60,13 @@ All records are strict current-version values and are at most `16,384` bytes. De
 | Provider-local checkpoint mirror | `fdrs-retirement-checkpoint-mirror-v1` |
 | Checkpoint transition body | `fdrs-retirement-checkpoint-transition-body-v1` |
 | Checkpoint cumulative-root step | `fdrs-retirement-checkpoint-cumulative-root-step-v1` |
-| Ordered record-set root | `fdrs-retirement-record-set-root-v1` |
+| Ordered record-set-root step | `fdrs-retirement-record-set-root-step-v1` |
 | Activation-state aggregate | `fdrs-annotation-activation-state-v1` |
 | Zero-chain sentinel | `057c4a66e4b7b746c37716c87eae9e117414cca2d017b49abe2d770bef8d17e5` = SHA-256 of ASCII `fdrs-annotation-zero-chain-v1` |
 | Virgin-head sentinel | `e5a607b0f2851f99a2e124f3cc08a35e2813034b938c67f4b0eb725cad667f79` = SHA-256 of ASCII `fdrs-annotation-virgin-head-v1` |
 | Checkpoint-genesis fingerprint | `f7660711d0772b0e8dc0d1fe16168deafd7ace16b459f55f78254c7b6fd05eb3` = SHA-256 of ASCII `fdrs-retirement-checkpoint-genesis-v1` |
 | Cumulative-root genesis | `44faea51d3c561179c8a6ff4bcc4994bc3917826a79c62522403ad5c802aeebb` = SHA-256 of ASCII `fdrs-retirement-cumulative-root-genesis-v1` |
+| Ordered record-set-root genesis | `adc696df6ab9b50c9189a61889623c46d32ec8aacb8e9b72f070d7186180a3b7` = SHA-256 of ASCII `fdrs-retirement-record-set-root-genesis-v1` |
 
 The activation-state aggregate remains `ASCII("fdrs-annotation-activation-state-v1") || 00 || F(hash32 state-self) || F(hash32 empty-slot-0-self) || ... || F(hash32 empty-slot-3-self)` in ordinal order.
 
@@ -95,7 +96,7 @@ Every rendered key is lowercase hexadecimal SHA-256 of the strict UTF-8/ASCII pr
 | Required-intent key | UTF-8 `annotation-retirement-required-v1\n{ProviderScopeFingerprint lowercase hex}\n{ContinuityEpoch invariant decimal}\n{RetirementOrdinal invariant decimal}` |
 | Checkpoint-transition key | UTF-8 `annotation-retirement-checkpoint-v1\n{ProviderScopeFingerprint lowercase hex}\n{ContinuityEpoch invariant decimal}\n{CheckpointGeneration invariant decimal}` |
 | Checkpoint-mirror key | UTF-8 `annotation-retirement-checkpoint-mirror-v1\n{ProviderScopeFingerprint lowercase hex}\n{ProviderInstanceId}\n{ContinuityEpoch invariant decimal}` |
-| Ordered record-set root | SHA-256 of the named-record domain `fdrs-retirement-record-set-root-v1` with `HeadKey:hash32` and `Entries:list`; each entry is a nested list of `Generation:int`, `RecordId:controlled-id`, and `RecordFingerprint:hash32` in ascending generation order |
+| Ordered record-set root | Let `root_0` be the ordered record-set-root genesis above. For each retained entry in strictly ascending generation order, encode one named record with discriminator `fdrs-retirement-record-set-root-step-v1` and exact ordered fields `PreviousRoot:hash32`, `HeadKey:hash32`, `Generation:int`, `RecordId:controlled-id`, and `RecordFingerprint:hash32`; `root_i = SHA-256(step_i)` and `PreviousRoot = root_(i-1)`. The final ordered record-set root is `root_N`. No monolithic entry list is encoded. |
 
 Each key recipe yields one raw 32-byte SHA-256 value and every DTO field carrying that key uses tag `09` `hash32`. Lowercase hexadecimal appears only in the textual preimage recipes above or provider key rendering; it is never tag `01` record data. For target-fence `OperationKey`, `AppendReserved` uses the append-operation recipe and `Retiring`/`Retired` use the retirement-operation recipe; no arbitrary 32-byte operation identity is accepted. This rule also includes head/receipt `RetirementEvidenceKey`, retirement `RetirementOperationKey`, and `RequiredIntentKey`.
 
@@ -137,7 +138,7 @@ Canonical enum bytes always use the exact lower-kebab token, never the numeric v
 
 ## Required accepted fixtures
 
-The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `015fab3e32c5e79bd4b0589d858dc151a7b2dc97540faba86b7af29dc47d2a3e`: `77` accepted binary fixtures, `8` scenario/result fixtures, and `325` explicit rejection fixtures, for `410` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
+The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `f8418287689baace04ad1533a89c12656d0875d21fe75bdc66b5410035eea380`: `78` accepted binary fixtures, `8` scenario/result fixtures, and `329` explicit rejection fixtures, for `415` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
 
 Accepted families cover:
 
@@ -145,16 +146,18 @@ Accepted families cover:
 - provider state generation/clock boundaries and all four slot ordinals/states/proof/transfer limits;
 - target fence Available, AppendReserved, Retiring, and Retired shapes;
 - head/manifest/append-receipt/acceptance/key boundaries at generation `1`, ordinary, `510`, and legal maximum `511`;
-- retirement evidence/receipt and ordered record-set roots at `1`, `510`, and `511`;
+- retirement evidence/receipt and bounded ordered record-set-root genesis/final-step preimages at `1`, `510`, and `511`; each accepted root `.bin` is the final fixed-size step preimage and its sidecar hash is the final root;
 - authenticated Required intent, distinct Required checkpoint transition, Covered, ProvenNotCommitted, predecessor/Required/Covered/ProvenNotCommitted mirror states, ordered record-set roots, and cumulative checkpoint roots;
 - exact enum numeric/token compatibility and closed semantic result tuples;
 - retained versus legally retired projection, exact replay, current restore, and same-intent pre-readiness recovery scenarios.
+
+`accept.record-set-root.genesis.bin` is the exact ASCII bytes `fdrs-retirement-record-set-root-genesis-v1` and its sidecar is the genesis SHA-256 above. Each `accept.record-set-root.generation-N.bin` is only the exact final step-`N` named-record preimage after iterating entries `1..N`; its sidecar is `root_N`. The generator must compute every intermediate root in memory, enforce consecutive generation/order at every step, and must not emit or decode a monolithic entry list.
 
 ## Required rejection fixtures
 
 Every record family must include binary fixtures and sidecars for: wrong discriminator, one-bit self/fingerprint mutation, missing field, unknown field, reordered field, duplicate field, illegal null, wrong tag/length, invalid UTF-8 field name, noncanonical integer, generic noncanonical value, trailing byte, future version, and `16 KiB + 1` row. Every family that contains the relevant codec additionally has its own explicit `noncanonical-id`, `noncanonical-utc`, and `noncanonical-enum` fixture; these are not represented by one generic substitute. The completed manifest records exact SHA-256, length, zero-based rejection offset, and category for every negative.
 
-Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; ProvenNotCommitted mirror missing `LatestEvidenceFingerprint`, carrying a non-null `LatestReceiptFingerprint`, placing the proof in the receipt field, substituting the proof/evidence fingerprint, or substituting the Required-intent fingerprint; append-operation wrong-domain/input-order/head-case/D3-operation-ID-case/request-fingerprint-case/whitespace ambiguity; retirement-operation intent-fingerprint substitution, Required-intent-key case, and input-order ambiguity; checkpoint-transition provider-scope case, whitespace, continuity-epoch/generation decimal, and input-order ambiguity; and generic key case/whitespace/decimal ambiguity.
+Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; ordered record-set-root wrong genesis/previous root/generation gap/entry order; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; ProvenNotCommitted mirror missing `LatestEvidenceFingerprint`, carrying a non-null `LatestReceiptFingerprint`, placing the proof in the receipt field, substituting the proof/evidence fingerprint, or substituting the Required-intent fingerprint; append-operation wrong-domain/input-order/head-case/D3-operation-ID-case/request-fingerprint-case/whitespace ambiguity; retirement-operation intent-fingerprint substitution, Required-intent-key case, and input-order ambiguity; checkpoint-transition provider-scope case, whitespace, continuity-epoch/generation decimal, and input-order ambiguity; and generic key case/whitespace/decimal ambiguity.
 
 ## Generator and review rule
 
