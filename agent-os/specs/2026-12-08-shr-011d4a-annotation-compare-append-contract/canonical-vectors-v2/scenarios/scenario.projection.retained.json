@@ -1,0 +1,9 @@
+{
+  "contract": "shr-011d4a-scenario-v2",
+  "name": "scenario.projection.retained",
+  "maximumGeneration": 511,
+  "attemptedOverflowGeneration": 512,
+  "headKey": "744fd5bd05469303dc8b64253d9f3aeace7ac1dbfaecd40457a5e2efab42a0fa",
+  "targetState": "retained",
+  "contentAvailable": true
+}

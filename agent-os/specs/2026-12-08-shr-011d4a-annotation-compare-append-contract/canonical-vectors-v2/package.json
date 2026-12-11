@@ -1,0 +1,10 @@
+{
+  "contract": "shr-011d4a-canonical-vector-generator-v2",
+  "matrixSha256": "0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d",
+  "completedManifestSha256": "75b3d0d101b276664f40eb9c1ce7326be9ab325e770805c654478d4ef9964464",
+  "accepted": 78,
+  "scenarios": 8,
+  "rejected": 328,
+  "uniqueFixtures": 414,
+  "fileCount": 494
+}

@@ -1,0 +1,10 @@
+{
+  "contract": "shr-011d4a-scenario-v2",
+  "name": "scenario.integrity.persisted-512",
+  "maximumGeneration": 511,
+  "attemptedOverflowGeneration": 512,
+  "headKey": "744fd5bd05469303dc8b64253d9f3aeace7ac1dbfaecd40457a5e2efab42a0fa",
+  "outcome": "corruption",
+  "retryDisposition": "do-not-retry",
+  "mutationCount": 0
+}
