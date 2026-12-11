@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)] [ValidateSet('warm','local-restart-verified')] [string] $CachePosture,
     [Parameter(Mandatory)] [ValidateSet('litedb','mongodb')] [string] $Provider,
     [Parameter(Mandatory)] [ValidateSet('append','limit','corrupt','retire')] [string] $CaseName,
-    [Parameter(Mandatory)] [ValidateSet(0,1,2,511,512,513)] [int] $Count,
+    [Parameter(Mandatory)] [ValidateSet(0,1,2,510,511,512)] [int] $Count,
     [Parameter(Mandatory)] [ValidateRange(1,3)] [int] $Repetition,
     [Parameter(Mandatory)] [string] $AttachmentPath,
     [Parameter(Mandatory)] [string] $ConfigPath,

@@ -12,7 +12,7 @@ using MongoDB.Driver;
 using MongoDB.Driver.Core.Events;
 using Reports.Fdrs.Contracts;
 
-const int CandidateLimit = 512;
+const int CandidateLimit = 511;
 const int PageSize = 500;
 const int D3FinalRows = 34;
 const int D3SeedAppendRows = 34;
@@ -28,8 +28,8 @@ const long D3MemoryAcceptanceBytes = LocalMemoryLimitBytes;
 const double CoveredDeadlineMilliseconds = 4_000;
 const double MirrorDeadlineMilliseconds = 4_000;
 const double D3DeadlineMilliseconds = LocalDeadlineMilliseconds;
-const string CacheRunnerSha256 = "e0efb05f2bd8f7c71488783515f07caa515b5e571387d2a39c8bcfedfb91e027";
-const string CacheConfigSha256 = "09c1d52aa92cc5719432d5ad634516d5531955ce70a950c48fd97e9a02a65375";
+const string CacheRunnerSha256 = "e5fed7618ad9e91f7a77d35f2c1dd1ca5740e332a7a60231f79535b7d4ab6bf4";
+const string CacheConfigSha256 = "c3a191072075017ac69496857472c7528e133c7dc06c7c4a799f228e57f69026";
 const string Target = "target-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Machine = "m0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const string Boundary = "d4_exact_boundary";
@@ -57,7 +57,7 @@ string cachePosture = Value("--cache-posture=") ?? "exploratory";
 string? cacheProof = Value("--cache-proof-sha256=");
 string? cacheProofFile = Value("--cache-proof-file=");
 string? d4vLog = Value("--d4v-log=");
-int count = int.Parse(Value("--count=") ?? "512", System.Globalization.CultureInfo.InvariantCulture);
+int count = int.Parse(Value("--count=") ?? "511", System.Globalization.CultureInfo.InvariantCulture);
 int repetition = int.Parse(Value("--repetition=") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
 int sampleMilliseconds = int.Parse(Value("--sample-ms=") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
 string provider = mongoConnection is null ? "litedb" : "mongodb";
@@ -154,7 +154,7 @@ try
         if (args.Contains("--verify-d3-index-drift", StringComparer.Ordinal))
         {
             Require(caseName == "append" && count == CandidateLimit - 1 && mode == "combined",
-                "D3 index-drift probe requires combined append-511 fixture");
+                "D3 index-drift probe requires combined append-510 fixture");
             D3IndexDriftProbeResult probe = await VerifyD3IndexDriftZeroWriteAsync(store);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
@@ -267,14 +267,14 @@ try
 
             if (caseName == "limit")
             {
-                Require(count == CandidateLimit, "limit fixture must be legal 512");
+                Require(count == CandidateLimit, "limit fixture must be legal 511");
                 throw new StorageOperationException(StorageResultCategory.Unavailable, "annotation-chain-limit-v1");
             }
 
             List<StorageDocument> manifests = await QueryGeneration(tx, Manifests, CandidateLimit + 1, counters, token);
             if (caseName == "corrupt")
             {
-                Require(manifests.Count == CandidateLimit + 1, "corrupt fixture must persist generation 513");
+                Require(manifests.Count == CandidateLimit + 1, "corrupt fixture must persist generation 512");
                 throw new StorageOperationException(StorageResultCategory.Corruption, "annotation-chain-integrity-v1");
             }
             if (manifests.Count > CandidateLimit)
@@ -307,7 +307,7 @@ try
 
             if (caseName == "append")
             {
-                Require(count == CandidateLimit - 1, "append fixture must be legal 511");
+                Require(count == CandidateLimit - 1, "append fixture must be legal 510");
                 byte[] newRaw = RawRecordPayload(CandidateLimit);
                 byte[] newManifest = ManifestPayload(CandidateLimit);
                 byte[] newReceipt = AppendReceiptPayload(CandidateLimit, newRaw, newManifest);
@@ -1527,34 +1527,34 @@ string DescribeFixture()
     caseName = "retire";
     count = CandidateLimit;
     byte[] raw1 = RawRecordPayload(1);
-    byte[] raw512 = RawRecordPayload(512);
+    byte[] rawCandidate = RawRecordPayload(CandidateLimit);
     byte[] manifest1 = ManifestPayload(1);
-    byte[] manifest512 = ManifestPayload(512);
+    byte[] manifestCandidate = ManifestPayload(CandidateLimit);
     byte[] receipt1 = AppendReceiptPayload(1, raw1, manifest1);
-    byte[] receipt512 = AppendReceiptPayload(512, raw512, manifest512);
-    byte[] retainedHead = RetainedHeadPayload(512);
-    byte[] recordRoot = ExpectedRecordSetRoot(512);
-    byte[] retirementEvidence = RetirementEvidencePayload(512, recordRoot, retainedHead);
-    byte[] evictedHead = EvictedHeadPayload(512, retainedHead);
-    byte[] sample = Candidate("fdrs-sample-evicted-v1", 1, Target, Machine, 512, FixedUtc(), Hash32(RetainedSamplePayload()), Hash32(retirementEvidence));
+    byte[] receiptCandidate = AppendReceiptPayload(CandidateLimit, rawCandidate, manifestCandidate);
+    byte[] retainedHead = RetainedHeadPayload(CandidateLimit);
+    byte[] recordRoot = ExpectedRecordSetRoot(CandidateLimit);
+    byte[] retirementEvidence = RetirementEvidencePayload(CandidateLimit, recordRoot, retainedHead);
+    byte[] evictedHead = EvictedHeadPayload(CandidateLimit, retainedHead);
+    byte[] sample = Candidate("fdrs-sample-evicted-v1", 1, Target, Machine, CandidateLimit, FixedUtc(), Hash32(RetainedSamplePayload()), Hash32(retirementEvidence));
     byte[] sampleReceipt = Candidate("fdrs-sample-eviction-receipt-v1", 1, Target, Hash32(sample), FixedUtc());
-    byte[] retirementReceipt = RetirementReceiptPayload(512, Hash32(retirementEvidence), Hash32(evictedHead), Hash32(sampleReceipt));
-    byte[] required = RequiredIntentPayload(512);
+    byte[] retirementReceipt = RetirementReceiptPayload(CandidateLimit, Hash32(retirementEvidence), Hash32(evictedHead), Hash32(sampleReceipt));
+    byte[] required = RequiredIntentPayload(CandidateLimit);
     byte[] predecessor = MirrorPredecessorPayload();
     byte[] predecessorFrame = PredecessorFramePayload(predecessor);
     byte[] requiredFrame = RequiredFramePayload(required, predecessor, predecessorFrame);
-    byte[] covered = CoveredPayload(512, required, retirementEvidence, retirementReceipt, predecessor);
+    byte[] covered = CoveredPayload(CandidateLimit, required, retirementEvidence, retirementReceipt, predecessor);
     var families = new Dictionary<string, object>
     {
         ["boundary"] = new { count = 1, bytes = BoundaryPayload().Length },
         ["provider_state"] = new { count = 1, bytes = ProviderStatePayload().Length },
-        ["provider_slots"] = new { count = 4, empty_count = 3, empty_bytes = ProviderSlotPayload(0, false, 512).Length, empty_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, false, 512))).ToLowerInvariant(), bound_count = 1, bound_bytes = ProviderSlotPayload(3, true, 512).Length, bound_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, 512))).ToLowerInvariant(), bound_slot_3_at_511_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, 511))).ToLowerInvariant() },
-        ["target_fence"] = new { count = 1, bytes = AvailableFencePayload(512).Length },
+        ["provider_slots"] = new { count = 4, empty_count = 3, empty_bytes = ProviderSlotPayload(0, false, CandidateLimit).Length, empty_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, false, CandidateLimit))).ToLowerInvariant(), bound_count = 1, bound_bytes = ProviderSlotPayload(3, true, CandidateLimit).Length, bound_slot_3_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, CandidateLimit))).ToLowerInvariant(), bound_slot_3_at_510_sha256 = Convert.ToHexString(SHA256.HashData(ProviderSlotPayload(3, true, CandidateLimit - 1))).ToLowerInvariant() },
+        ["target_fence"] = new { count = 1, bytes = AvailableFencePayload(CandidateLimit).Length },
         ["sample"] = new { count = 1, bytes = RetainedSamplePayload().Length },
-        ["retained_head"] = new { count = 1, bytes = retainedHead.Length, generation_511_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(511))).ToLowerInvariant(), generation_512_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(512))).ToLowerInvariant() },
-        ["manifest"] = new { count = 512, generation_1_bytes = manifest1.Length, generation_512_bytes = manifest512.Length },
-        ["raw_record"] = new { count = 512, generation_1_bytes = raw1.Length, generation_512_bytes = raw512.Length },
-        ["append_receipt"] = new { count = 512, generation_1_bytes = receipt1.Length, generation_512_bytes = receipt512.Length },
+        ["retained_head"] = new { count = 1, bytes = retainedHead.Length, generation_510_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(CandidateLimit - 1))).ToLowerInvariant(), generation_511_sha256 = Convert.ToHexString(SHA256.HashData(RetainedHeadPayload(CandidateLimit))).ToLowerInvariant() },
+        ["manifest"] = new { count = CandidateLimit, generation_1_bytes = manifest1.Length, generation_511_bytes = manifestCandidate.Length },
+        ["raw_record"] = new { count = CandidateLimit, generation_1_bytes = raw1.Length, generation_511_bytes = rawCandidate.Length },
+        ["append_receipt"] = new { count = CandidateLimit, generation_1_bytes = receipt1.Length, generation_511_bytes = receiptCandidate.Length },
         ["d3_evidence"] = new { final_count = D3FinalRows, append_seed_count = D3SeedAppendRows, virgin_count = 0, operation_header_count = 1, pending_header_bytes = D3Payload(0, "pending").Length, accepted_header_bytes = D3Payload(0, "accepted").Length, historical_attempt_count = 31, proven_not_accepted_attempt_1_bytes = D3Payload(1, "pending").Length, current_attempt_count = 1, pending_attempt_32_bytes = D3Payload(32, "pending").Length, accepted_attempt_32_bytes = D3Payload(32, "accepted").Length, quiescence_count = 1, pending_quiescence_bytes = D3Payload(33, "pending").Length, accepted_quiescence_bytes = D3Payload(33, "accepted").Length },
         ["d3_integrity_probe"] = new { indexed_fields = new[] { "target", "ordinal" }, exact_index_count = 2, negative_case = "target-index-drift", expected_result = "blocked-before-write", expected_category = StorageResultCategory.Corruption.ToString(), expected_diagnostic = D3IndexIdentityDiagnostic, expected_writes = 0, expected_state = "byte-identical" },
         ["d3_pointer"] = new { count = 1, virgin_bytes = D3PointerPayload("virgin").Length, pending_bytes = D3PointerPayload("pending").Length, accepted_bytes = D3PointerPayload("accepted").Length },
@@ -1572,7 +1572,7 @@ string DescribeFixture()
         ["covered_mirror"] = new { count = 1, bytes = CoveredMirrorPayload(covered, required, retirementEvidence, retirementReceipt, predecessor).Length },
     };
     var cases = new List<object>();
-    foreach ((string name, int rows) in new[] { ("append", 511), ("limit", 512), ("corrupt", 513), ("retire", 0), ("retire", 1), ("retire", 2), ("retire", 511), ("retire", 512) })
+    foreach ((string name, int rows) in new[] { ("append", 510), ("limit", 511), ("corrupt", 512), ("retire", 0), ("retire", 1), ("retire", 2), ("retire", 510), ("retire", 511) })
     {
         caseName = name;
         count = rows;

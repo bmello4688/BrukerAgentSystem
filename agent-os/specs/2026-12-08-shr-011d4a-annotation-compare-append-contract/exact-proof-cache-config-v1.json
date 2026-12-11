@@ -1,6 +1,6 @@
 {
   "contract": "d4a-cache-config-v1",
-  "matrix_controller_sha256": "bb241992439b7ac50b567375c2317507b4597bb07398291293b2e9689f004464",
+  "matrix_controller_sha256": "7c53ca94dc8efb66b1ebe3ba37d0f0b4bc6e5d1e0d5dd20224471c33c716cd09",
   "matrix_run_id_pattern": "(?-i)\\Ad4a-[a-z0-9]{8,48}\\z",
   "matrix_phase_sequence": ["preflight", "warm-litedb", "warm-mongodb", "restart-litedb", "restart-mongodb"],
   "matrix_preflight_check_count": 4,
@@ -35,11 +35,11 @@
   "mongodb_topology_attestor_file_name": "attest-mongodb-local-topology-v1.exe",
   "mongodb_topology_attestor_binary_sha256": "0ab6b654aca4d9386af83ef04d602ae3f087aab05898c4dc586ea5dff3bfdfaa",
   "mongodb_topology_sha256": "03a37b1439f7683eece724b62e51845c87a27ad38cf2ea0ef62d528765cd960b",
-  "mongodb_seeded_data_plan_sha256": "3faad0b133fb7cfda2e89d3ed3504ada5d05dfde3c861da3261f6e6a98fa6edc",
-  "mongodb_seeded_data_generator_sha256": "0bffd21bcf51bd797aed193ceadb0aeac128be3c0f1842f7ccb06079adca9293",
-  "mongodb_seeded_data_manifest_sha256": "40b90623a96925b948468251e5dd594152c3472d010ece62bc021fd6e58fb525",
-  "mongodb_seeded_data_manifest_length": 232021,
-  "mongodb_seeded_data_root_sha256": "f1485a1be11792858556493347a6074ebffc7bc506233a3bf5b8d3a1237a72a9",
+  "mongodb_seeded_data_plan_sha256": "f6a4a954450c05a06e87b401dad01ea869650e41b3163fa72066308b9c2823c4",
+  "mongodb_seeded_data_generator_sha256": "59b3766ebe402bd6cc0aaa42c08423da3d6c51a1bc37ff37c225872588d68bcf",
+  "mongodb_seeded_data_manifest_sha256": "d30a0a5e3ed61dffe9c1ca286e37bb3377b6c78b489986b4e1132160c21d9b4f",
+  "mongodb_seeded_data_manifest_length": 362819,
+  "mongodb_seeded_data_root_sha256": "e051c1db0e000c257331172a1ee19b1905a32158079daf0f384ce1d63b9dcd35",
   "mongodb_data_directory": "C:\\Program Files\\MongoDB\\Server\\9.0\\data",
   "mongodb_data_directory_acl_scope": "Owner|Group|Access",
   "mongodb_data_directory_acl_sddl_sha256": "5536414d35f5754d304f29fb958577658c2afbc5a2557750291a196fd4e8796a",
@@ -48,5 +48,5 @@
   "mongodb_local_restart_service_rule": "The runner verifies the exact reviewed stopped Windows service deployment before any directory mutation; the reviewed local restore step supplies and fully verifies the exact synthetic seeded data directory and pinned ACL while preserving the prior directory as a recoverable backup; the runner re-attests the stopped deployment after the swap, creates the restart-handoff marker, starts that service, verifies its exclusive localhost listener, executes the read-only topology attestor, binds the exact topology digest, then directly launches the measured worker. No VM, empty-OS-cache, first-file-access, or first-database-command claim is made.",
   "mongodb_docker_rule": "Docker or any container-hosted MongoDB is exploratory only and is forbidden as normative proof evidence",
   "retirement_d4v_rule": "Cache proof binds the exact externally durable predecessor-plus-Required log hash used by the measured retirement worker",
-  "state": "Renewed unpublished successor after invalidated calls 19 and 83: Covered remains 8 MiB; mirror acceptance is 76.8 MiB with an executable 96 MiB hard boundary; D3 uses the 76.8 MiB local-phase envelope; immutable seeded D4V Required logs are copied and verified per retirement repetition and independently re-attested during final aggregation. Fresh calibrations, both-provider drift probes, and all 96 calls are required after exact-successor four-role approval."
+  "state": "Unpublished candidate-511 successor after candidate-512 complete-operation memory rejection: all reviewed envelopes remain unchanged; D4P is inactive; immutable seeded D4V Required logs are copied and verified per retirement repetition and independently re-attested during final aggregation. Fresh calibrations, both-provider drift probes, and all 96 calls are required after exact-successor four-role approval."
 }

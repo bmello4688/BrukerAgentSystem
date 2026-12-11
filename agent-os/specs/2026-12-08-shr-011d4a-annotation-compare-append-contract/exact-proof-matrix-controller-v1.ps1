@@ -152,14 +152,14 @@ $RunLockPath = Get-StrictChildPath $EvidenceRoot 'run.lock'
 $AggregatePath = Get-StrictChildPath $EvidenceRoot 'aggregate.json'
 $PhaseRecordPath = Get-StrictChildPath $PhaseRoot 'phase.json'
 $cases = @(
-    [pscustomobject]@{ Name='append'; Count=511 },
-    [pscustomobject]@{ Name='limit'; Count=512 },
-    [pscustomobject]@{ Name='corrupt'; Count=513 },
+    [pscustomobject]@{ Name='append'; Count=510 },
+    [pscustomobject]@{ Name='limit'; Count=511 },
+    [pscustomobject]@{ Name='corrupt'; Count=512 },
     [pscustomobject]@{ Name='retire'; Count=0 },
     [pscustomobject]@{ Name='retire'; Count=1 },
     [pscustomobject]@{ Name='retire'; Count=2 },
-    [pscustomobject]@{ Name='retire'; Count=511 },
-    [pscustomobject]@{ Name='retire'; Count=512 }
+    [pscustomobject]@{ Name='retire'; Count=510 },
+    [pscustomobject]@{ Name='retire'; Count=511 }
 )
 
 $manifestObject = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json

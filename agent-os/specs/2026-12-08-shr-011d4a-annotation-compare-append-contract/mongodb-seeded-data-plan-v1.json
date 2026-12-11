@@ -1,6 +1,6 @@
 {
   "contract": "d4a-mongodb-seeded-data-plan-v1",
-  "fixture_authority_sha256": "923731141595554a7a2e32a22b9dbe8794572573f99c1d0563aee07ef76c0cd1",
+  "fixture_authority_sha256": "c87cf7bfc78fb5ca5d9b96dafde6d6980844b657f1a4c3a95f07e5c80ef3e5fa",
   "server_version": "9.0.9",
   "storage_engine": "wiredTiger",
   "replica_set_name": "d4a-proof-rs0",
@@ -10,32 +10,32 @@
   "cases": [
     {
       "case_name": "append",
-      "count": 511,
-      "database": "d4a_cold_v1_append_511",
-      "logical_state_sha256": "033dc357d037f9d7c1279955df7b97a2a212d4600d6db9bbf0c89b3e4fa7c8fb",
+      "count": 510,
+      "database": "d4a_c511_v1_append_510",
+      "logical_state_sha256": "c9e57c3b7ec7d4de953ddfdedd34078fc15500854078fca277ac993b4fec5019",
       "d4v_log": null,
       "d4v_log_sha256": null
     },
     {
       "case_name": "limit",
-      "count": 512,
-      "database": "d4a_cold_v1_limit_512",
-      "logical_state_sha256": "8d47d96e809e1d9884c34b33e3cdbce7a8fe0a37f1ff8723d7e9d7a050068725",
+      "count": 511,
+      "database": "d4a_c511_v1_limit_511",
+      "logical_state_sha256": "8f04ddcfbc1c2cffae9fc931c65de04118e21aa85ff4be5ff4707684cb4a4180",
       "d4v_log": null,
       "d4v_log_sha256": null
     },
     {
       "case_name": "corrupt",
-      "count": 513,
-      "database": "d4a_cold_v1_corrupt_513",
-      "logical_state_sha256": "660dd1fc7e115f58c1b64152c4560b021fd41ff11588369805168d4107c7f44e",
+      "count": 512,
+      "database": "d4a_c511_v1_corrupt_512",
+      "logical_state_sha256": "c18e5689bec3bce2be327648dd7f16d09d9cb3c43d4087be06cb9020522feb9e",
       "d4v_log": null,
       "d4v_log_sha256": null
     },
     {
       "case_name": "retire",
       "count": 0,
-      "database": "d4a_cold_v1_retire_0",
+      "database": "d4a_c511_v1_retire_0",
       "logical_state_sha256": "ad7c2faa7d197ef9a91f5ea9a20b624e428cf220033bf31b590d9c7dc0cafe17",
       "d4v_log": "retire-0.log",
       "d4v_log_sha256": "2c929b6b8440e896d2124da1768a5191f10b405547a78023079075cfe1c06dfc"
@@ -43,7 +43,7 @@
     {
       "case_name": "retire",
       "count": 1,
-      "database": "d4a_cold_v1_retire_1",
+      "database": "d4a_c511_v1_retire_1",
       "logical_state_sha256": "d241131a198bbc1bb7f20c0920fa8f5620c7bd6438449540dd9ca2a9d7f5aa6f",
       "d4v_log": "retire-1.log",
       "d4v_log_sha256": "65059313faddde4c320b5d1f09fa98e8bc523f6f4b35b381cd53216d2afeb39b"
@@ -51,26 +51,26 @@
     {
       "case_name": "retire",
       "count": 2,
-      "database": "d4a_cold_v1_retire_2",
+      "database": "d4a_c511_v1_retire_2",
       "logical_state_sha256": "45468e2152f450a2ef7f98ab10e4fe7fd047bfa1311a0ec328c911f195dc8de6",
       "d4v_log": "retire-2.log",
       "d4v_log_sha256": "53cc3e6396a4a0c6a60cf2f2b2d53e2e2ea723e59614728046d286318d979d13"
     },
     {
       "case_name": "retire",
-      "count": 511,
-      "database": "d4a_cold_v1_retire_511",
-      "logical_state_sha256": "7655fbcc1e1193e5b9eb667a5a2f0c5dae8c9c55a968b5a8bcb83c99d0202c29",
-      "d4v_log": "retire-511.log",
-      "d4v_log_sha256": "cdca56e7a9edf2f24739215d424412f56d214e38eef5d92ff456d3ff5984f692"
+      "count": 510,
+      "database": "d4a_c511_v1_retire_510",
+      "logical_state_sha256": "530399f3b7a88d63fbb10b793dd586d7f722d5b7970a711ff5dfdfff9a3a248d",
+      "d4v_log": "retire-510.log",
+      "d4v_log_sha256": "a77dd55b3a4138688e2f3cf0fc185393a4cd52e16753efd4660e8c60329ee435"
     },
     {
       "case_name": "retire",
-      "count": 512,
-      "database": "d4a_cold_v1_retire_512",
-      "logical_state_sha256": "8f737afed8c751a00c4e6b6ff94df403ea087ba63691fe752817e62a8f3e3afb",
-      "d4v_log": "retire-512.log",
-      "d4v_log_sha256": "c7e54fa6e0dd55bce9dfca899ff30f370ec512fe6e3f15e9ed00dfb934a6b3b2"
+      "count": 511,
+      "database": "d4a_c511_v1_retire_511",
+      "logical_state_sha256": "7655fbcc1e1193e5b9eb667a5a2f0c5dae8c9c55a968b5a8bcb83c99d0202c29",
+      "d4v_log": "retire-511.log",
+      "d4v_log_sha256": "cdca56e7a9edf2f24739215d424412f56d214e38eef5d92ff456d3ff5984f692"
     }
   ]
 }

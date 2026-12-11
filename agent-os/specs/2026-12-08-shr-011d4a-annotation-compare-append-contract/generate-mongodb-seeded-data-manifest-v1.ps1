@@ -47,7 +47,7 @@ if ([string]$plan.contract -ne 'd4a-mongodb-seeded-data-plan-v1' -or @($plan.cas
     throw 'Seeded-data plan contract or case count mismatch.'
 }
 
-$expectedCases = @('append:511','corrupt:513','limit:512','retire:0','retire:1','retire:2','retire:511','retire:512')
+$expectedCases = @('append:510','corrupt:512','limit:511','retire:0','retire:1','retire:2','retire:510','retire:511')
 $actualCases = @($plan.cases | ForEach-Object { "$($_.case_name):$($_.count)" })
 [Array]::Sort($actualCases, [System.StringComparer]::Ordinal)
 if (($actualCases -join "`n") -ne ($expectedCases -join "`n")) { throw 'Seeded-data plan case identity mismatch.' }

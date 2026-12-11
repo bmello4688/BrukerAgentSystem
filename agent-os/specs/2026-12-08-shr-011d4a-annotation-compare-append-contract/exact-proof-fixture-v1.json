@@ -16,8 +16,8 @@
       "empty_slot_3_sha256": "dd5bc81fe431f04a2d5b7c0bb7a31a4913b1e6cd6558e651d99b01b70fd1f4c8",
       "bound_count": 1,
       "bound_bytes": 817,
-      "bound_slot_3_sha256": "4e4e9cbb2bf3804ca4eb02ef691b9fbfe8fe205033cf5edd2da5e66bc7b05bc3",
-      "bound_slot_3_at_511_sha256": "c6dbc45a235cc2e605fe970672efb3b7c0bc430c6a08678597b1ab9849519829"
+      "bound_slot_3_sha256": "05ec1b6d5c23afe249d331937e8df9253ada60e2a48e66804fd64dc031871cc5",
+      "bound_slot_3_at_510_sha256": "fee4071718e24315b317793d33e5ab507e8c4e1d799f67a16dcaea1250c5bb28"
     },
     "target_fence": {
       "count": 1,
@@ -30,23 +30,23 @@
     "retained_head": {
       "count": 1,
       "bytes": 674,
-      "generation_511_sha256": "30a965b1e3545e3c218de6d2e8c48a47c524ad53d4371c77aaaac42b9ae01b28",
-      "generation_512_sha256": "80b8797b1fe51797b84df6920412aa660360f386fe5283c28f0a088c881e295f"
+      "generation_510_sha256": "54f001e33becc21393c05b77098ec0649963b770e78dd18582f2b95c6b5b7782",
+      "generation_511_sha256": "30a965b1e3545e3c218de6d2e8c48a47c524ad53d4371c77aaaac42b9ae01b28"
     },
     "manifest": {
-      "count": 512,
+      "count": 511,
       "generation_1_bytes": 579,
-      "generation_512_bytes": 595
+      "generation_511_bytes": 595
     },
     "raw_record": {
-      "count": 512,
+      "count": 511,
       "generation_1_bytes": 7735,
-      "generation_512_bytes": 7799
+      "generation_511_bytes": 7799
     },
     "append_receipt": {
-      "count": 512,
+      "count": 511,
       "generation_1_bytes": 673,
-      "generation_512_bytes": 673
+      "generation_511_bytes": 673
     },
     "d3_evidence": {
       "final_count": 34,
@@ -110,7 +110,7 @@
     "checkpoint_required_frame": {
       "count": 1,
       "bytes": 467,
-      "sha256": "b8565ee9e84cbf4d639602f157bd588db09648b6a920555cb30cf8d60dd432ac"
+      "sha256": "20a1a81b0c79c5c97d88fe8d696fa8e5a580f98dbf8b4ba938ef9d89be5ad07a"
     },
     "retirement_evidence": {
       "count": 1,
@@ -140,33 +140,33 @@
   "cases": [
     {
       "case_name": "append",
-      "count": 511,
-      "documents": 1578,
-      "payload_bytes": 4653836,
+      "count": 510,
+      "documents": 1575,
+      "payload_bytes": 4644769,
       "d3_seed_state": "pending",
       "d3_seed_rows": 34,
       "external_required_frames": 0,
-      "logical_state_sha256": "033dc357d037f9d7c1279955df7b97a2a212d4600d6db9bbf0c89b3e4fa7c8fb"
+      "logical_state_sha256": "c9e57c3b7ec7d4de953ddfdedd34078fc15500854078fca277ac993b4fec5019"
     },
     {
       "case_name": "limit",
+      "count": 511,
+      "documents": 1578,
+      "payload_bytes": 4653273,
+      "d3_seed_state": "accepted",
+      "d3_seed_rows": 34,
+      "external_required_frames": 0,
+      "logical_state_sha256": "8f04ddcfbc1c2cffae9fc931c65de04118e21aa85ff4be5ff4707684cb4a4180"
+    },
+    {
+      "case_name": "corrupt",
       "count": 512,
       "documents": 1581,
       "payload_bytes": 4662340,
       "d3_seed_state": "accepted",
       "d3_seed_rows": 34,
       "external_required_frames": 0,
-      "logical_state_sha256": "8d47d96e809e1d9884c34b33e3cdbce7a8fe0a37f1ff8723d7e9d7a050068725"
-    },
-    {
-      "case_name": "corrupt",
-      "count": 513,
-      "documents": 1584,
-      "payload_bytes": 4671407,
-      "d3_seed_state": "accepted",
-      "d3_seed_rows": 34,
-      "external_required_frames": 0,
-      "logical_state_sha256": "660dd1fc7e115f58c1b64152c4560b021fd41ff11588369805168d4107c7f44e"
+      "logical_state_sha256": "c18e5689bec3bce2be327648dd7f16d09d9cb3c43d4087be06cb9020522feb9e"
     },
     {
       "case_name": "retire",
@@ -200,6 +200,16 @@
     },
     {
       "case_name": "retire",
+      "count": 510,
+      "documents": 1577,
+      "payload_bytes": 4645915,
+      "d3_seed_state": "accepted",
+      "d3_seed_rows": 34,
+      "external_required_frames": 2,
+      "logical_state_sha256": "530399f3b7a88d63fbb10b793dd586d7f722d5b7970a711ff5dfdfff9a3a248d"
+    },
+    {
+      "case_name": "retire",
       "count": 511,
       "documents": 1580,
       "payload_bytes": 4654982,
@@ -207,16 +217,6 @@
       "d3_seed_rows": 34,
       "external_required_frames": 2,
       "logical_state_sha256": "7655fbcc1e1193e5b9eb667a5a2f0c5dae8c9c55a968b5a8bcb83c99d0202c29"
-    },
-    {
-      "case_name": "retire",
-      "count": 512,
-      "documents": 1583,
-      "payload_bytes": 4664049,
-      "d3_seed_state": "accepted",
-      "d3_seed_rows": 34,
-      "external_required_frames": 2,
-      "logical_state_sha256": "8f737afed8c751a00c4e6b6ff94df403ea087ba63691fe752817e62a8f3e3afb"
     }
   ]
 }
