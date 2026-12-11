@@ -2,7 +2,7 @@
 
 ## State
 
-**Contract-first predecessor; blocked on signed D4R authority inputs.** The named deployment/operations checkpoint authority must identify the controlled system of record and authentication mechanism. D4V is product-neutral, independently publishable, and must not depend on later DHS 0C2.
+**Contract-first predecessor; D4R semantics/lower-maximum lane accepted, blocked on the named external authority.** The named deployment/operations checkpoint authority must still identify the controlled system of record, authentication mechanism, replication/DR behavior, rollback detection, and credential rotation. The proposed D4A canonical vector authority v2 freezes only the product-neutral Required/Covered/ProvenNotCommitted and local-mirror byte bindings using synthetic fixture identities; it does not select a deployment authority. D4V is independently publishable and must not depend on later DHS 0C2.
 
 ## Outcome
 

@@ -2,72 +2,57 @@
 
 ## State
 
-**Product Owner proposal; awaiting Product, Domain, UX/Security, and Architecture acceptance. Development remains NO-GO.** This document does not select a published numeric contract, authorize D4A vectors, or authorize provider implementation. The accepted structural authority is agent-system `923483b2cc1bf5cd18de7a2b23268089bbf211e4` with reviewed contract SHA `3797d108b0f3383a550acf2eb196c4b3b8841a6a`.
+**Accepted lower-maximum lane and permanent operator bound; vector/provider Development gates remain.** Product, Domain, UX/Security, and Architecture selected the direct-row lower-maximum lane, rejected bounded indirection for this delivery path, and accepted `511` as the permanent annotation-chain operator maximum after exact candidate-511 proof/contract acceptance. Candidate `512` is rejected and D4P remains inactive.
 
-## Proposed decision
+This decision authorizes replacement D4A vector authority work. It does not authorize D4B/D4C implementation, name the external D4V authority, ratify posture-B governance, or activate product behavior.
 
-Select the **lower-maximum lane** and send a candidate maximum of **`512` annotation generations per retained target** to revised D4A for exact canonical full-shape `511/512/513` LiteDB/live-Mongo proof.
+## Final decision
 
-`512` becomes the product maximum only after that proof passes under the frozen measurement protocol and Product, Domain, UX/Security, and Architecture accept the revised contract. A failed proof returns to renewed four-role lane selection; it does not infer another bound or activate bounded indirection.
+- Legal generations are positive and consecutive `1..511`.
+- Append `510 -> 511` is legal.
+- A legal retained head at `511` rejects attempted `512` before D3 with `LimitExceeded / DoNotRetry / annotation-chain-limit-v1`, zero mutation, no D3 operation, and no new or replacement identity after the result.
+- A persisted generation-`512` row is a separate known-v1 integrity failure with zero repair mutation.
+- The limit is permanent for the target. Retry, operator action, support action, configuration, or a replacement identity cannot raise or bypass it.
+- Bounded indirection D4P is inactive. Exceeding `511` in a future product request requires a new explicit Product, Domain, UX/Security, and Architecture decision.
 
-## Why this lane
+## Evidence
 
-| Decision factor | Lower maximum, candidate `512` | Bounded indirection preserving `1,024` |
-|---|---|---|
-| Product capability | Allows up to `512` immutable annotation generations per retained target. No evidence currently establishes a product need above that value. | Preserves `1,024`. |
-| Existing storage model | Preserves the current inline append-only record model. | Replaces append storage with a new page/object indirection model. |
-| Contract impact | Revises every affected bound, vector, provider limit, and operator outcome in D4A/B/C/0D. | Requires D4P publication, new canonical layout and roots, changed append and retirement units, migration posture, then D4A/B/C re-estimation and repinning. |
-| Privacy/security surface | Keeps the already reviewed posture-B record and retirement surfaces. | Adds storage objects, reconstruction rules, commitment/fingerprint exposure, restore bindings, and retention-surface review. |
-| Synthetic feasibility evidence | LiteDB `512` succeeded at `61.50 MiB` process and `66.88 MiB` managed peak; `513` rejected with zero mutation. Mongo `512/513` also passed. | No D4P layout or provider proof exists yet. |
-| Delivery risk | Lower, but exact canonical proof may still reject `512`. | Higher because append persistence and retirement both change before provider implementation can begin. |
+| Evidence | Exact authority |
+|---|---|
+| Candidate-512 terminal failure packet | `14a4db7c4cb3dcdc6f19b1c3ac9a945ed818c0ed` |
+| Candidate-511 reviewed proof authority | `b8770ae497da075b4d36defe346eade3872b55e3` |
+| Candidate-511 corrected proof packet | `7449af82714dff3371d898c9d6679ab2c1d4964c` |
+| Acceptance closure | `06aa52f16302414f6c3d3c1a9f1361237261b656` |
+| Normative aggregate | SHA-256 `0231e5135794fc6eff1a70cf73bef880b6daa55ecee2e101107d12eae85bb6f1` |
 
-The synthetic spike is decision evidence only. It used maximum-size surrogate rows rather than the final canonical DTO set and therefore cannot publish `512` by itself.
+The accepted create-once run executed both mandatory calibrations, both-provider zero-write D3 drift probes, and all `96` warm/local-restart-verified LiteDB/Mongo calls with no retry or substitution. It independently aggregated `96` unique raw/proof coordinates and `15` restart-Mongo retirement D4V working copies. Peak complete-operation memory was `26,677,792` bytes against the unchanged `80,530,636`-byte acceptance ceiling and `100,663,296`-byte hard boundary.
 
-## Required four-role acceptance
+Candidate `512` had previously exceeded the same acceptance envelope. The smaller percentage miss did not justify relaxing host-safety reserve to preserve one additional record.
 
-### Product
+## Product and interaction contract
 
-- Accept `512` as the candidate capability sent to proof.
-- Accept that the limit is permanent for a target once reached; retry or support cannot raise it.
-- Confirm there is no known requirement for more than `512` annotation generations per retained sample.
+- No known product requirement establishes value above `511` immutable annotation generations per retained sample.
+- Ordinary chain exhaustion is a completed product-limit outcome, not corruption or availability loss.
+- Neutral user guidance exposes no count, capacity topology, provider detail, or suggestion that support can raise the cap.
+- Review/reapply is disabled for this terminal limit; protected draft/latest handling remains only under its separately accepted expiry and authorization guards.
+- An opaque correlation may remain available only through the accepted controlled diagnostic boundary. It cannot imply remediation or bypass.
+- An unpublished identity prepared before preflight is non-operation state and cannot be submitted or replaced after the limit result.
 
-### Domain
+## Publication and implementation gates
 
-- Accept positive consecutive generations `1..512`, legal head `512`, and pre-D3 zero-mutation rejection of generation `513`.
-- Confirm that lowering the maximum does not change annotation target, supersession, audit, D1, D3, retirement, or anti-resurrection semantics.
+1. Replace every active `1,024/1,025` annotation-chain, manifest, query, row, vector, provider, retirement, and operator boundary with `511/512` or an exact recalculated aggregate.
+2. Obtain Structural GO on the replacement D4A named-field CBE/vector authority.
+3. Generate and independently reproduce the immutable D4A binaries, sidecars, negative offsets/categories, and completed manifest; obtain a second exact-SHA four-role acceptance.
+4. Publish/name the applicable D4V external authority and signed posture-B controlled inputs.
+5. D4B and D4C implement only against exact published D4A/D4V authorities. Product stories repin only after D4C publication.
 
-### UX/Security
-
-- Accept the revised non-retry chain-limit interaction after replacing all `1,024` references with the selected maximum: preserve protected draft/latest only under the accepted guards and expiry, disable review/reapply, create no D3 operation and no new or replacement identity after the limit result, announce a neutral history-limit state, expose no count or topology, and offer no retry or support action that implies the cap can be raised. An opaque correlation may remain available only through the accepted controlled diagnostic boundary; an unpublished identity prepared before preflight is not evidence of a D3 operation and cannot be submitted or replaced after the limit result.
-- Confirm localization, keyboard/focus, assistive announcement, non-enumeration, and safe opaque-correlation requirements.
-- Confirm that bounded indirection's additional storage, fingerprint, retention, and restore surfaces are avoided by this choice.
-
-### Architecture
-
-- Accept revised D4A as owner of exact canonical full-shape `511/512/513` proof after D4R publication.
-- Freeze the measurement protocol, deadline, authoritative memory metric, repetitions, warm-up/GC/sampling rules, and safety reserve before the proof runs.
-- Re-estimate D4A/B/C after the revised bounds and complete file ownership are known.
-
-## Publication and implementation gates after acceptance
-
-1. Publish D4R semantic/selected-lane authority naming the lower-maximum lane and candidate `512`; mark D4P inactive for this lane.
-2. Revise every active `1,024/1,025` annotation-chain, manifest, query, row, byte, memory, vector, provider, retirement, and operator boundary consistently to `512/513` or a recalculated aggregate derived from it.
-   - The ordinary chain-limit interaction is a completed product-limit outcome, not corruption or availability loss: neutral guidance, no retry, no D3 operation, no new or replacement identity after the limit result, and no claim that the cap can be raised. The accepted controlled diagnostic boundary may expose only neutral `ContactSupport` plus an opaque correlation; it must not imply that support can raise or bypass the cap. Any unpublished identity prepared before preflight remains non-operation state and cannot be submitted or replaced after the limit result.
-3. Revised D4A runs exact canonical full-shape `511/512/513` provider proof. No binary vectors or provider handoff occur until it passes.
-4. If proof passes, publish immutable D4A binaries/vectors and independently review them before D4B begins.
-5. D4B and D4C implement only against the exact published D4A/D4V authorities; downstream product stories repin only after D4C publication.
-
-The signed posture-B guarantee/matrix, named D4V authority or separately reviewed service, exact source ownership, provider publications, downstream repins, and remaining DHS authorities remain separate Development gates.
-
-## Rejection path
-
-If any reviewing role rejects the lower-maximum lane or exact D4A proof fails, return to a new four-role decision. Do not automatically choose a different maximum and do not activate D4P without a new explicit selection.
+The signed posture-B guarantee/matrix, Data Governance/Security authority, D4V authority or separately reviewed service, provider publications, downstream repins, and remaining DHS authorities remain separate Development gates.
 
 ## Signoff record
 
-| Role | Decision | Name or controlled role | Artifact/date |
+| Role | Decision | Controlled role | Artifact/date |
 |---|---|---|---|
-| Product | Proposed GO: lower-maximum lane; candidate `512` for proof | Product Owner | This proposal, 2026-12-08 |
-| Domain | Pending |  |  |
-| UX/Security | Pending |  |  |
-| Architecture | Pending |  |  |
+| Product | ACCEPT: permanent `511` lower-maximum lane | Product Owner | Candidate-511 proof packet, 2026-12-11 |
+| Domain | ACCEPT | Domain Analyst | Exact packet `7449af8...`, 2026-12-11 |
+| UX/Security | ACCEPT | User Experience / Security review | Exact packet `7449af8...`, 2026-12-11 |
+| Architecture | ACCEPT | Coordinator Architect | Exact packet `7449af8...`, 2026-12-11 |

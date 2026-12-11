@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on retirement-storage redesign, signed posture-B authority, and accepted/published D4R, D4A, D4B, and D4V.** The 2026-12-08 synthetic maximum-transaction spike fails to prove direct deletion of `1,024` maximum-size rows through exact pinned LiteDB under the published `96 MiB` operation-memory limit. D4C cannot implement that unproven shape. Bounded indirection additionally requires accepted/published D4P before revised D4A and re-estimation/repinning of D4A/B/C; a lower maximum requires explicit Product, Domain, UX/Security, and Architecture selection. Revised exact canonical full-shape provider evidence and D4A vectors must cover the selected successor before implementation. D4C pins all applicable predecessor SHAs and the unchanged Common.DataService dependency.
+**Blocked on signed posture-B authority and accepted/published D4A vectors, D4B, and D4V.** Product, Domain, UX/Security, and Architecture accepted the direct-row lower-maximum lane with permanent operator maximum `511`; candidate `512` is rejected and D4P is inactive. Exact candidate-511 full-shape LiteDB/live-Mongo proof passed and is accepted, but D4C cannot implement until the replacement D4A named-field CBE/vector package, D4B provider, and named D4V external-authority boundary publish. D4C pins all applicable predecessor SHAs and the unchanged Common.DataService dependency.
 
 ## Outcome
 
@@ -20,7 +20,7 @@ Implement the published retirement transaction, rollback-resistant restore guard
 
 ## Validation
 
-- LiteDB/live-Mongo parity at `0/1/2` and the selected successor's exact N-1/N/N+1 boundary, with exact operation, row, stored/decoded byte, transaction, memory, deadline, measurement method, and safety-reserve limits.
+- LiteDB/live-Mongo parity at `0/1/2/510/511/512`, with exact operation, row, stored/decoded byte, transaction, `80,530,636`-byte acceptance / `100,663,296`-byte hard memory, deadline, measurement method, and safety-reserve limits.
 - Append-versus-retire, exact/contradictory replay, active Pending/Bound, cancellation, crash at each boundary, ambiguous commit, and process restart.
 - Class-A provider controls, class-B verifier evidence, class-C activation evidence, and residual-copy tests required by the signed matrix.
 - Restore from current, stale, torn, offsite, snapshot, replica, and complete-replacement sources against the external monotonic checkpoint.
