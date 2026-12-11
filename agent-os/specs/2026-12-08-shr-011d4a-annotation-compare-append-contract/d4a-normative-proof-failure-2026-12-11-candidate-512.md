@@ -54,3 +54,18 @@ Their independent mirror phases also passed at `20,016,784`, `20,022,672`, and `
 The recommended Product lane is to preserve the reviewed memory/time/security envelopes and select `511` as the next proof candidate. That recommendation is not approval: a successor must regenerate and review exact candidate-`511` fixture/protocol authority, rerun both calibrations and both-provider drift probes, then execute all `96` calls from scratch under one new create-once Run ID. No evidence from `d4a-0241bde5n1` may contribute to acceptance.
 
 Raising the complete-operation acceptance envelope, retrying candidate `512`, inferring a lower approved maximum, or activating another design lane requires renewed Product/Domain/UX-Security/Architecture selection.
+
+## Renewed four-role lane selection
+
+Product, Domain, UX/Security, and Architecture independently accept the diagnosis above and select candidate `511` as the next proof input with every reviewed resource and safety envelope unchanged. Candidate `512` is rejected. Candidate `511` is not an approved product maximum; D4P remains inactive. A failure of the exact candidate-`511` proof returns to renewed four-role selection without inferring another bound or fallback.
+
+The successor authority must regenerate the eight canonical cases as:
+
+- legal append `510 -> 511`;
+- permanent pre-D3 `LimitExceeded / DoNotRetry / annotation-chain-limit-v1` at legal retained `511` with attempted generation `512`, zero mutation, and no new or replacement identity;
+- persisted known-v1 generation `512` as distinct integrity blocking;
+- retirement at retained `0/1/2/510/511`.
+
+The complete-operation acceptance ceiling remains `80,530,636` bytes and the hard boundary remains `100,663,296` bytes. Covered, mirror, deadlines, operation counters, logical-material limits, create-once run authority, no retry/substitution, per-call D4V isolation, restore/topology authority, and final aggregate completeness remain unchanged. Fixture/describe bytes, D4V logs, LiteDB state, the complete Mongo attachment and manifest root, and every dependent source/controller/configuration/protocol/executable hash must be regenerated and independently reviewed.
+
+Only an exact-SHA successor with renewed Product, Domain, UX/Security, and Architecture Structural GO may be published. The published successor must use a wholly new create-once Run ID for both calibrations, both-provider zero-write drift probes, and all `96` calls from scratch. No preflight check or measured call from `d4a-0241bde5n1` is reusable.
