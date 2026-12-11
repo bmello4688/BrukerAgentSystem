@@ -88,6 +88,7 @@ Every rendered key is lowercase hexadecimal SHA-256 of the strict UTF-8/ASCII pr
 |---|---|
 | Head key | UTF-8 `annotation-head-v1\n{MachineId}\n{SampleEventId invariant decimal}` |
 | Manifest key | UTF-8 `annotation-manifest-v1\n{head-key lowercase hex}\n{Generation invariant decimal}` |
+| Append operation key | UTF-8 `annotation-append-operation-v1\n{head-key lowercase hex}\n{D3OperationId}\n{RequestFingerprint lowercase hex}`; `D3OperationId` is the already validated lowercase controlled ID and `RequestFingerprint` is the exact target-fence request hash |
 | Retirement operation key | UTF-8 `annotation-retirement-operation-v1\n{head-key lowercase hex}\n{PolicyRevision}\n{RequiredIntentFingerprint lowercase hex}` |
 | Retirement evidence key | UTF-8 `annotation-retirement-evidence-v1\n{head-key lowercase hex}\n{retirement-operation-key lowercase hex}` |
 | Retirement receipt key | UTF-8 `annotation-retirement-receipt-v1\n{retirement-operation-key lowercase hex}` |
@@ -96,7 +97,7 @@ Every rendered key is lowercase hexadecimal SHA-256 of the strict UTF-8/ASCII pr
 | Checkpoint-mirror key | UTF-8 `annotation-retirement-checkpoint-mirror-v1\n{ProviderScopeFingerprint lowercase hex}\n{ProviderInstanceId}\n{ContinuityEpoch invariant decimal}` |
 | Ordered record-set root | SHA-256 of the named-record domain `fdrs-retirement-record-set-root-v1` with `HeadKey:hash32` and `Entries:list`; each entry is a nested list of `Generation:int`, `RecordId:controlled-id`, and `RecordFingerprint:hash32` in ascending generation order |
 
-Each key recipe yields one raw 32-byte SHA-256 value and every DTO field carrying that key uses tag `09` `hash32`. Lowercase hexadecimal appears only in the textual preimage recipes above or provider key rendering; it is never tag `01` record data. This rule includes target-fence `OperationKey`, head/receipt `RetirementEvidenceKey`, retirement `RetirementOperationKey`, and `RequiredIntentKey`.
+Each key recipe yields one raw 32-byte SHA-256 value and every DTO field carrying that key uses tag `09` `hash32`. Lowercase hexadecimal appears only in the textual preimage recipes above or provider key rendering; it is never tag `01` record data. For target-fence `OperationKey`, `AppendReserved` uses the append-operation recipe and `Retiring`/`Retired` use the retirement-operation recipe; no arbitrary 32-byte operation identity is accepted. This rule also includes head/receipt `RetirementEvidenceKey`, retirement `RetirementOperationKey`, and `RequiredIntentKey`.
 
 ## Exact D4V checkpoint preimages and mirror projection
 
@@ -136,7 +137,7 @@ Canonical enum bytes always use the exact lower-kebab token, never the numeric v
 
 ## Required accepted fixtures
 
-The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `a580aa054f61735cbe94a79772ff6321b3b27537dd134581f54144eb62597e35`: `75` accepted binary fixtures, `8` scenario/result fixtures, and `311` explicit rejection fixtures, for `394` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
+The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `6ce36a9b36762da54b4de3ce97411e62cac5a7919a2ce681d8f1b2899a0acbeb`: `77` accepted binary fixtures, `8` scenario/result fixtures, and `322` explicit rejection fixtures, for `407` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
 
 Accepted families cover:
 
@@ -153,7 +154,7 @@ Accepted families cover:
 
 Every record family must include binary fixtures and sidecars for: wrong discriminator, one-bit self/fingerprint mutation, missing field, unknown field, reordered field, duplicate field, illegal null, wrong tag/length, invalid UTF-8 field name, noncanonical integer, generic noncanonical value, trailing byte, future version, and `16 KiB + 1` row. Every family that contains the relevant codec additionally has its own explicit `noncanonical-id`, `noncanonical-utc`, and `noncanonical-enum` fixture; these are not represented by one generic substitute. The completed manifest records exact SHA-256, length, zero-based rejection offset, and category for every negative.
 
-Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; ProvenNotCommitted mirror missing `LatestEvidenceFingerprint`, carrying a non-null `LatestReceiptFingerprint`, placing the proof in the receipt field, substituting the proof/evidence fingerprint, or substituting the Required-intent fingerprint; and key case/whitespace/decimal ambiguity.
+Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; ProvenNotCommitted mirror missing `LatestEvidenceFingerprint`, carrying a non-null `LatestReceiptFingerprint`, placing the proof in the receipt field, substituting the proof/evidence fingerprint, or substituting the Required-intent fingerprint; append-operation wrong-domain/input-order/head-case/D3-operation-ID-case/request-fingerprint-case/whitespace ambiguity; checkpoint-transition provider-scope case, whitespace, continuity-epoch/generation decimal, and input-order ambiguity; and generic key case/whitespace/decimal ambiguity.
 
 ## Generator and review rule
 
