@@ -19,7 +19,7 @@ internal static class Program
         {
             if (args.Length < 1)
             {
-                throw new UsageException("Expected: generate <absent-output-directory> | verify <output-directory> | self-test");
+                throw new UsageException("Expected: generate <absent-output-directory> | verify <output-directory> | export-inputs <absent-output-file> | self-test");
             }
 
             string sourceDirectory = AppContext.BaseDirectory;
@@ -73,8 +73,20 @@ internal static class Program
                     }));
                     return 0;
 
+                case "export-inputs" when args.Length == 2:
+                    InputAuthorityExporter.Export(matrix, args[1]);
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        state = "input-authority-exported",
+                        matrixSha256 = MatrixSha256,
+                        accepted = matrix.Accepted.Count,
+                        selectedRejected = InputAuthorityExporter.SelectedRejectionCount,
+                        output = Path.GetFullPath(args[1]),
+                    }));
+                    return 0;
+
                 default:
-                    throw new UsageException("Expected: generate <absent-output-directory> | verify <output-directory> | self-test");
+                    throw new UsageException("Expected: generate <absent-output-directory> | verify <output-directory> | export-inputs <absent-output-file> | self-test");
             }
         }
         catch (UsageException ex)
@@ -92,6 +104,284 @@ internal static class Program
     internal static string Contract => GeneratorContract;
     internal static string MatrixHash => MatrixSha256;
     internal static string CompletedManifest => CompletedManifestFileName;
+}
+
+internal static class InputAuthorityExporter
+{
+    private static readonly IReadOnlyDictionary<string, string> SelectedRejections = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["reject.key.append-operation.wrong-domain"] = "accept.key.append-operation",
+        ["reject.boundary.partial-namespace"] = "accept.boundary.activation-generation-zero",
+        ["reject.state.clock-backward-mutation"] = "accept.state.generation-ordinary",
+        ["reject.slot.transfer-6"] = "accept.slot.transfer-5",
+        ["reject.fence.retiring-missing-required-intent"] = "accept.fence.retiring",
+        ["reject.head.generation-512"] = "accept.head.evicted-generation-511",
+        ["reject.manifest.wrong-zero-chain"] = "accept.manifest.generation-1-zero-chain",
+        ["reject.append-receipt.wrong-head"] = "accept.append-receipt.generation-511",
+        ["reject.acceptance.generation-512"] = "accept.acceptance.ordinary-correction",
+        ["reject.retirement-evidence.wrong-record-set-root"] = "accept.retirement-evidence.generation-511",
+        ["reject.retirement-receipt.wrong-evidence"] = "accept.retirement-receipt.generation-511",
+        ["reject.d4v-intent.wrong-discriminator"] = "accept.d4v-intent.generation-511",
+        ["reject.d4v-required.wrong-genesis"] = "accept.d4v-required.generation-511",
+        ["reject.d4v-covered.wrong-discriminator"] = "accept.d4v-covered.generation-511",
+        ["reject.d4v-proven-not-committed.wrong-discriminator"] = "accept.d4v-proven-not-committed.generation-1",
+        ["reject.d4v-mirror.proven-not-committed.missing-latest-evidence"] = "accept.d4v-mirror.proven-not-committed",
+        ["reject.record-set-root.wrong-genesis"] = "accept.record-set-root.generation-1",
+    };
+
+    public static int SelectedRejectionCount => SelectedRejections.Count;
+
+    public static void Export(Matrix matrix, string outputPath)
+    {
+        string absolute = Path.GetFullPath(outputPath);
+        if (File.Exists(absolute) || Directory.Exists(absolute))
+        {
+            throw new InvalidDataException("Input-authority output path must be absent.");
+        }
+
+        AcceptedFactory accepted = new();
+        JsonArray acceptedRows = [];
+        SortedSet<string> utcValues = new(StringComparer.Ordinal);
+        foreach (string name in matrix.Accepted)
+        {
+            byte[] bytes = accepted.Build(name);
+            acceptedRows.Add(DescribeAccepted(name, bytes, accepted, utcValues));
+        }
+
+        JsonArray rejectedRows = [];
+        foreach ((string name, string baseName) in SelectedRejections.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            RejectionFixture fixture = RejectionFactory.Build(name, accepted);
+            RejectionResult proof = RejectionFactory.Prove(fixture, accepted);
+            if (proof != fixture.Result)
+            {
+                throw new InvalidDataException($"Selected rejection proof changed for {name}.");
+            }
+            rejectedRows.Add(DescribeRejected(name, baseName, fixture, accepted.Build(baseName), utcValues));
+        }
+
+        JsonObject root = new()
+        {
+            ["contract"] = "shr-011d4a-canonical-vector-input-authority-v2",
+            ["matrixSha256"] = Program.MatrixHash,
+            ["purpose"] = "Self-contained semantic inputs for an independent implementation. The canonical generator and generated package are forbidden as byte-authority inputs during independent reproduction.",
+            ["encoding"] = "published-cbe-v1+d4a-named-record-hash32",
+            ["cbe"] = new JsonObject
+            {
+                ["maximumRecordBytes"] = Cbe.MaximumRecordBytes,
+                ["integerEncoding"] = "minimal base-10 ASCII; zero is 0; no sign or leading zero except zero",
+                ["utcEncoding"] = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'",
+                ["hashEncoding"] = "raw 32-byte SHA-256 payload under tag 09",
+                ["recordEncoding"] = "ASCII discriminator + one NUL byte + u32be field count + ordered fields; each field is u32be ASCII name byte length + ASCII name + one-byte tag + u32be payload length + payload",
+                ["selfFingerprint"] = "SHA-256 of the exact record encoding before appending ordered SelfFingerprint:hash32; append that raw digest as the final field and re-encode",
+            },
+            ["constants"] = DescribeConstants(accepted.Context),
+            ["asciiHashLabels"] = new JsonArray(accepted.Context.ObservedLabels.OrderBy(x => x, StringComparer.Ordinal).Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
+            ["utcValues"] = new JsonArray(utcValues.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
+            ["acceptedCount"] = acceptedRows.Count,
+            ["accepted"] = acceptedRows,
+            ["selectedRejectionCount"] = rejectedRows.Count,
+            ["selectedRejections"] = rejectedRows,
+        };
+
+        Directory.CreateDirectory(Path.GetDirectoryName(absolute)!);
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(root, new JsonSerializerOptions { WriteIndented = true });
+        using FileStream stream = new(absolute, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        stream.Write(json);
+        stream.WriteByte((byte)'\n');
+    }
+
+    private static JsonObject DescribeConstants(FixtureContext context)
+    {
+        JsonObject labeledHashes = new();
+        foreach ((string name, string label, byte[] value) in new[]
+        {
+            ("providerScope", "provider-scope.vector", context.ProviderScope),
+            ("requestFingerprint", "request-fingerprint.vector", context.RequestFingerprint),
+            ("draftFingerprint", "draft-fingerprint.vector", context.DraftFingerprint),
+            ("recordFingerprint", "record-fingerprint.vector", context.RecordFingerprint),
+            ("receiptFingerprint", "receipt-fingerprint.vector", context.ReceiptFingerprint),
+            ("sampleEvictionReceiptFingerprint", "sample-eviction-receipt.vector", context.SampleEvictionReceiptFingerprint),
+            ("noPossibleCommitProofFingerprint", "no-possible-commit-proof.vector", context.NoPossibleCommitProofFingerprint),
+            ("authenticationBinding", "authentication-binding.vector", context.AuthenticationBinding),
+        })
+        {
+            labeledHashes[name] = new JsonObject { ["asciiLabel"] = label, ["sha256"] = LowerHex(value) };
+        }
+
+        return new JsonObject
+        {
+            ["baseUtc"] = FixtureContext.BaseUtc.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture),
+            ["machineId"] = FixtureContext.MachineId,
+            ["sampleEventId"] = FixtureContext.SampleEventId.ToString(CultureInfo.InvariantCulture),
+            ["reservationId"] = FixtureContext.ReservationId,
+            ["annotationId"] = FixtureContext.AnnotationId,
+            ["priorAnnotationId"] = FixtureContext.PriorAnnotationId,
+            ["d3OperationId"] = FixtureContext.D3OperationId,
+            ["recordId"] = FixtureContext.RecordId,
+            ["receiptId"] = FixtureContext.ReceiptId,
+            ["authorityId"] = FixtureContext.AuthorityId,
+            ["providerInstanceId"] = FixtureContext.ProviderInstanceId,
+            ["policyRevision"] = FixtureContext.PolicyRevision,
+            ["retirementReason"] = FixtureContext.RetirementReason,
+            ["zeroChain"] = LowerHex(context.ZeroChain),
+            ["virginHead"] = LowerHex(context.VirginHead),
+            ["checkpointGenesis"] = LowerHex(context.CheckpointGenesis),
+            ["cumulativeGenesis"] = LowerHex(context.CumulativeGenesis),
+            ["recordSetGenesis"] = LowerHex(context.RecordSetGenesis),
+            ["labeledHashes"] = labeledHashes,
+        };
+    }
+
+    private static JsonObject DescribeAccepted(string name, byte[] bytes, AcceptedFactory accepted, ISet<string> utcValues)
+    {
+        JsonObject row = new()
+        {
+            ["name"] = name,
+            ["length"] = bytes.Length,
+            ["sha256"] = Hex.Hash(bytes),
+        };
+        if (name.StartsWith("accept.key.", StringComparison.Ordinal))
+        {
+            string text = Encoding.UTF8.GetString(bytes);
+            row["family"] = "key";
+            row["kind"] = "utf8-key-preimage";
+            row["utf8Text"] = text;
+            row["lines"] = new JsonArray(text.Split('\n').Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+            row["derivedKeySha256"] = Hex.Hash(bytes);
+            return row;
+        }
+        if (name == "accept.boundary.activation-aggregate-preimage")
+        {
+            row["family"] = "boundary";
+            row["kind"] = "activation-aggregate-preimage";
+            row["domainAscii"] = "fdrs-annotation-activation-state-v1";
+            row["separatorHex"] = "00";
+            row["orderedHashLabels"] = new JsonArray(new[] { "activation.provider-state", "activation.slot-0", "activation.slot-1", "activation.slot-2", "activation.slot-3" }.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+            row["hashComponentEncoding"] = "tag 09 + u32be payload length 32 + raw SHA-256(ASCII label)";
+            return row;
+        }
+        if (name == "accept.record-set-root.genesis")
+        {
+            row["family"] = "record-set-root";
+            row["kind"] = "raw-ascii-genesis-preimage";
+            row["asciiText"] = Encoding.ASCII.GetString(bytes);
+            row["derivedGenesisSha256"] = Hex.Hash(bytes);
+            return row;
+        }
+
+        DecodedRecord record = StrictDecoder.Parse(bytes);
+        row["family"] = name == "accept.enum.numeric-token-table" ? "enum" : accepted.FamilyForAccepted(name);
+        row["kind"] = "cbe-record";
+        row["discriminator"] = record.Discriminator;
+        row["fields"] = DescribeFields(record.Fields, utcValues);
+        return row;
+    }
+
+    private static JsonObject DescribeRejected(string name, string baseName, RejectionFixture fixture, byte[] canonical, ISet<string> utcValues)
+    {
+        JsonObject mutation;
+        if (fixture.Family == "key")
+        {
+            string[] before = Encoding.UTF8.GetString(canonical).Split('\n');
+            string[] after = Encoding.UTF8.GetString(fixture.Bytes).Split('\n');
+            JsonArray changes = [];
+            for (int i = 0; i < Math.Max(before.Length, after.Length); i++)
+            {
+                string? from = i < before.Length ? before[i] : null;
+                string? to = i < after.Length ? after[i] : null;
+                if (!StringComparer.Ordinal.Equals(from, to)) changes.Add(new JsonObject { ["zeroBasedLine"] = i, ["from"] = from, ["to"] = to });
+            }
+            mutation = new JsonObject { ["type"] = "key-preimage-line-change", ["changes"] = changes };
+        }
+        else
+        {
+            DecodedRecord before = StrictDecoder.Parse(canonical);
+            DecodedRecord after = StrictDecoder.Parse(fixture.Bytes);
+            JsonArray changes = [];
+            bool discriminatorChanged = false;
+            bool selfFingerprintChanged = false;
+            if (!StringComparer.Ordinal.Equals(before.Discriminator, after.Discriminator))
+            {
+                discriminatorChanged = true;
+                changes.Add(new JsonObject { ["component"] = "discriminator", ["from"] = before.Discriminator, ["to"] = after.Discriminator });
+            }
+            int count = Math.Min(before.Fields.Count, after.Fields.Count);
+            for (int i = 0; i < count; i++)
+            {
+                DecodedField from = before.Fields[i];
+                DecodedField to = after.Fields[i];
+                if (from.Name != to.Name || from.Kind != to.Kind || !from.Payload.AsSpan().SequenceEqual(to.Payload))
+                {
+                    if (from.Name == "SelfFingerprint") selfFingerprintChanged = true;
+                    changes.Add(new JsonObject
+                    {
+                        ["component"] = "field",
+                        ["zeroBasedField"] = i,
+                        ["fieldName"] = from.Name,
+                        ["from"] = DescribeValue(from.Kind, from.Payload, utcValues),
+                        ["to"] = DescribeValue(to.Kind, to.Payload, utcValues),
+                        ["rejectedPayloadOffset"] = to.PayloadOffset,
+                        ["derived"] = from.Name == "SelfFingerprint",
+                    });
+                }
+            }
+            mutation = new JsonObject
+            {
+                ["type"] = discriminatorChanged && !selfFingerprintChanged
+                    ? "record-discriminator-change-without-resigning"
+                    : selfFingerprintChanged
+                        ? "record-field-change-then-recompute-self-fingerprint"
+                        : "record-field-change-without-self-fingerprint",
+                ["changes"] = changes,
+            };
+        }
+
+        return new JsonObject
+        {
+            ["name"] = name,
+            ["family"] = fixture.Family,
+            ["baseAccepted"] = baseName,
+            ["mutation"] = mutation,
+            ["expectedCategory"] = fixture.Result.Category,
+            ["expectedZeroBasedOffset"] = fixture.Result.Offset,
+            ["length"] = fixture.Bytes.Length,
+            ["sha256"] = Hex.Hash(fixture.Bytes),
+            ["categoryRule"] = "Apply the exact mutation to the base accepted semantic inputs, encode canonically, and require strict decoding or the family conformance invariant to reject at this category and zero-based offset.",
+        };
+    }
+
+    private static JsonArray DescribeFields(IEnumerable<DecodedField> fields, ISet<string> utcValues)
+    {
+        JsonArray result = [];
+        int ordinal = 0;
+        foreach (DecodedField field in fields)
+        {
+            result.Add(new JsonObject
+            {
+                ["ordinal"] = ordinal++,
+                ["name"] = field.Name,
+                ["value"] = DescribeValue(field.Kind, field.Payload, utcValues),
+            });
+        }
+        return result;
+    }
+
+    private static JsonObject DescribeValue(ValueKind kind, byte[] payload, ISet<string> utcValues)
+    {
+        string? canonical = kind switch
+        {
+            ValueKind.Text or ValueKind.Utc or ValueKind.Enum or ValueKind.Uuid or ValueKind.Integer => Encoding.UTF8.GetString(payload),
+            ValueKind.Boolean => payload.Length == 1 && payload[0] == 1 ? "true" : "false",
+            ValueKind.Null => null,
+            ValueKind.Hash32 or ValueKind.List => LowerHex(payload),
+            _ => throw new UnreachableException(),
+        };
+        if (kind == ValueKind.Utc && canonical is not null) utcValues.Add(canonical);
+        return new JsonObject { ["kind"] = kind.ToString().ToLowerInvariant(), ["canonical"] = canonical };
+    }
+
+    private static string LowerHex(byte[] value) => Convert.ToHexString(value).ToLowerInvariant();
 }
 
 internal static class RejectionFactory
@@ -1866,6 +2156,8 @@ internal sealed class AcceptedFactory
 
 internal sealed class FixtureContext
 {
+    private readonly HashSet<string> observedLabels = new(StringComparer.Ordinal);
+
     public static readonly DateTimeOffset BaseUtc = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
     public const string MachineId = "machine.vector";
     public const long SampleEventId = 42;
@@ -1899,6 +2191,7 @@ internal sealed class FixtureContext
     public byte[] RetirementOperationKey { get; }
     public byte[] RetirementEvidenceKey { get; }
     public byte[] RetirementReceiptKey { get; }
+    public IReadOnlyCollection<string> ObservedLabels => observedLabels;
 
     public FixtureContext()
     {
@@ -1937,7 +2230,11 @@ internal sealed class FixtureContext
     public static byte[] CheckpointMirrorKeyPreimage(byte[] providerScope, string providerInstanceId, long epoch) =>
         Encoding.UTF8.GetBytes($"annotation-retirement-checkpoint-mirror-v1\n{Convert.ToHexString(providerScope).ToLowerInvariant()}\n{providerInstanceId}\n{epoch.ToString(CultureInfo.InvariantCulture)}");
 
-    public byte[] Label(string label) => Hex.HashBytes(label);
+    public byte[] Label(string label)
+    {
+        observedLabels.Add(label);
+        return Hex.HashBytes(label);
+    }
 }
 
 internal sealed record RecordSchema(string Family, string Discriminator, IReadOnlyList<FieldSchema> Fields);

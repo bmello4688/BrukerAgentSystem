@@ -2,7 +2,7 @@
 
 ## State
 
-**Generated package under exact review; publication and downstream handoff remain blocked.** The historical v1 authority/manifest are a prohibited non-retirement `1,024/1,025` baseline. This successor consumes the unanimously accepted candidate-511 proof/contract, preserves posture-B retirement and D4V binding semantics, and freezes the exact byte profile plus fixture-name matrix implemented by the package-free generator. The create-once [`canonical-vectors-v2`](canonical-vectors-v2/) package and its [`canonical-vector-package-v2.md`](canonical-vector-package-v2.md) evidence packet are not normative until Product, Domain, UX/Security, and Architecture accept their exact immutable SHA.
+**Generated package plus self-contained input authority under exact review; publication and downstream handoff remain blocked.** The historical v1 authority/manifest are a prohibited non-retirement `1,024/1,025` baseline. This successor consumes the unanimously accepted candidate-511 proof/contract, preserves posture-B retirement and D4V binding semantics, and freezes the exact byte profile plus fixture-name matrix implemented by the package-free generator. The machine-readable [`canonical-vector-inputs-v2.json`](canonical-vector-inputs-v2.json) is a normative semantic-input appendix for independent reproduction; the canonical generator and generated package are prohibited as byte-authority inputs to that independent implementation. The create-once [`canonical-vectors-v2`](canonical-vectors-v2/) package and its [`canonical-vector-package-v2.md`](canonical-vector-package-v2.md) evidence packet are not normative until Product, Domain, UX/Security, and Architecture accept their exact immutable SHA.
 
 This authority does not name or approve a deployment checkpoint authority, Data Governance/Security signatory, credential, transport, backup product, or product activation. Controlled fixture identities are synthetic canonical inputs only. The named posture-B and external D4V authorities remain separate Development/activation gates.
 
@@ -72,11 +72,10 @@ The activation-state aggregate remains `ASCII("fdrs-annotation-activation-state-
 
 ## Deterministic fixture inputs
 
-- Base UTC: `2026-12-11T12:00:00.0000000Z`; later controlled instants add exact ticks stated by the generator.
-- MachineId: `machine.vector`; SampleEventId: `42`.
-- Provider scope, provider instance, policy, checkpoint, root, authentication, record, receipt, and content fingerprints are SHA-256 of their exact lowercase ASCII fixture labels.
-- UUID inputs are fixed lowercase RFC-4122 `D` values listed in generator source; no random input is legal.
-- Controlled IDs are lowercase ASCII fixture values and remain within the story bounds.
+- The self-contained [`canonical-vector-inputs-v2.json`](canonical-vector-inputs-v2.json), SHA-256 `7d1ee9ef2933c50f09cd05e1c5456802931e00e13a1a075c0b84a17e36617896`, is the exact fixture-input authority. It freezes every UUID and controlled ID, every literal and derived SHA-256 label, all UTC values/tick results, all `78` accepted fixture names with complete ordered typed field values or exact non-record preimages, and `17` exact selected rejection mutations with one representative from every rejection family.
+- Base UTC is `2026-12-11T12:00:00.0000000Z`; every later controlled instant is present as exact canonical UTC text in the appendix. MachineId is `machine.vector`; SampleEventId is `42`.
+- Provider scope, provider instance, policy, checkpoint, root, authentication, record, receipt, and content values are either exact constants or SHA-256 of the exact ASCII labels enumerated by the appendix. No unlisted label, generator-private constant, generated-byte recovery, or random input is legal.
+- UUID inputs are the exact lowercase RFC-4122 `D` values in the appendix. Controlled IDs are the exact ASCII values in the appendix and remain within the story bounds.
 - Ordinary generation is `42`; N-1/N/N+1 are `510/511/512`.
 - External checkpoint predecessor is generation/count `0/0`; Required is generation/count `1/1`; Covered is generation/count `2/2`. Retirement ordinal is `1`.
 - Fixture authority IDs are synthetic and cannot be used as deployment defaults.
@@ -172,6 +171,8 @@ The normative generator is a standalone package-free .NET CLI committed beside t
 5. support a read-only verify mode that regenerates in memory and checks every committed byte, sidecar, manifest row, unique path, and absence of extra files;
 6. include a field-mutation test proving every immutable field changes its owning fingerprint/root;
 7. include an independent second implementation or reviewer reproduction for the manifest root and a representative accepted/rejected fixture from every family.
+
+For rule 7, the independent implementation must consume only this Markdown authority, the matrix-only manifest, and `canonical-vector-inputs-v2.json`. It must not execute, compile, import, reflect over, or copy constants from `canonical-vector-generator-v2.cs`, and it must not recover semantic inputs from `canonical-vectors-v2/`. It must independently encode all `78` accepted rows and at least the `17` selected rejection rows, then compare their length/SHA-256 and the selected rejection category/offset to the reviewed package. A second invocation of the canonical generator proves determinism only and does not satisfy rule 7.
 
 The reviewed matrix-only manifest is not a publication. After Structural GO on this authority, vector generation, deterministic regeneration, negative stress, and downstream repins form a new exact immutable review target. D4B cannot begin from the matrix alone, generator alone, proof harness, or unreviewed binaries.
 

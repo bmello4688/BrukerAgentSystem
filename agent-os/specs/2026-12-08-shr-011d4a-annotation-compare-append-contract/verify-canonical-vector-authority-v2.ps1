@@ -7,14 +7,20 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSCommandPath
 $manifestPath = Join-Path $root 'canonical-vector-manifest-v2.txt'
 $authorityPath = Join-Path $root 'canonical-vector-authority-v2.md'
+$inputsPath = Join-Path $root 'canonical-vector-inputs-v2.json'
 $storyPath = Join-Path $root 'story.md'
 $specsRoot = Split-Path -Parent $root
 $d4cStoryPath = Join-Path $specsRoot '2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md'
 
 $expectedManifestSha256 = '0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d'
+$expectedInputsSha256 = '7d1ee9ef2933c50f09cd05e1c5456802931e00e13a1a075c0b84a17e36617896'
 $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualManifestSha256 -cne $expectedManifestSha256) {
     throw "Vector matrix SHA-256 mismatch. Expected $expectedManifestSha256, got $actualManifestSha256."
+}
+$actualInputsSha256 = (Get-FileHash -LiteralPath $inputsPath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actualInputsSha256 -cne $expectedInputsSha256) {
+    throw "Vector input-authority SHA-256 mismatch. Expected $expectedInputsSha256, got $actualInputsSha256."
 }
 
 $lines = @(Get-Content -LiteralPath $manifestPath | Where-Object { $_ -and -not $_.StartsWith('#') })
@@ -29,6 +35,28 @@ if ($reject.Count -ne 328) { throw "Expected 328 rejection fixtures, found $($re
 $fixtureNames = @($accept + $scenario + $reject)
 $duplicates = @($fixtureNames | Group-Object | Where-Object Count -ne 1)
 if ($duplicates.Count -ne 0) { throw "Duplicate fixture names: $($duplicates.Name -join ', ')." }
+
+$inputs = Get-Content -LiteralPath $inputsPath -Raw | ConvertFrom-Json
+if ($inputs.contract -cne 'shr-011d4a-canonical-vector-input-authority-v2') { throw 'Input authority contract is invalid.' }
+if ($inputs.matrixSha256 -cne $expectedManifestSha256) { throw 'Input authority matrix binding is invalid.' }
+if ($inputs.acceptedCount -ne 78 -or @($inputs.accepted).Count -ne 78) { throw 'Input authority must contain all 78 accepted fixtures.' }
+if ($inputs.selectedRejectionCount -ne 17 -or @($inputs.selectedRejections).Count -ne 17) { throw 'Input authority must contain 17 selected rejections.' }
+if (-not $inputs.purpose.Contains('generator and generated package are forbidden')) { throw 'Input authority must prohibit generator/package byte-authority input.' }
+$inputAcceptedNames = @($inputs.accepted | ForEach-Object name)
+if (@($inputAcceptedNames | Group-Object | Where-Object Count -ne 1).Count -ne 0) { throw 'Input authority accepted names are not unique.' }
+if (@($accept | Where-Object { $inputAcceptedNames -cnotcontains $_ }).Count -ne 0 -or @($inputAcceptedNames | Where-Object { $accept -cnotcontains $_ }).Count -ne 0) { throw 'Input authority accepted names do not exactly match the matrix.' }
+$selectedRejectNames = @($inputs.selectedRejections | ForEach-Object name)
+if (@($selectedRejectNames | Group-Object | Where-Object Count -ne 1).Count -ne 0) { throw 'Input authority selected rejection names are not unique.' }
+if (@($selectedRejectNames | Where-Object { $reject -cnotcontains $_ }).Count -ne 0) { throw 'Input authority contains a selected rejection outside the matrix.' }
+$selectedFamilies = @($inputs.selectedRejections | ForEach-Object family | Sort-Object -Unique)
+$expectedSelectedFamilies = @('acceptance','append-receipt','boundary','d4v-covered','d4v-intent','d4v-mirror','d4v-proven-not-committed','d4v-required','fence','head','key','manifest','record-set-root','retirement-evidence','retirement-receipt','slot','state')
+if (($selectedFamilies -join '|') -cne ($expectedSelectedFamilies -join '|')) { throw 'Input authority does not select exactly one rejection family representative.' }
+foreach ($row in $inputs.accepted) {
+    if ($row.length -le 0 -or $row.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw "Invalid accepted input row $($row.name)." }
+}
+foreach ($row in $inputs.selectedRejections) {
+    if ($row.length -le 0 -or $row.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $row.expectedZeroBasedOffset -lt 0 -or -not $row.expectedCategory) { throw "Invalid selected rejection input row $($row.name)." }
+}
 
 $requiredFamilies = @(
     'boundary', 'state', 'slot', 'fence', 'head', 'manifest', 'append-receipt',
@@ -118,6 +146,7 @@ $story = Get-Content -LiteralPath $storyPath -Raw
 $d4cStory = Get-Content -LiteralPath $d4cStoryPath -Raw
 foreach ($required in @(
     $expectedManifestSha256,
+    $expectedInputsSha256,
     '80,530,636',
     '100,663,296',
     'Candidate `512` is rejected',
@@ -158,4 +187,7 @@ foreach ($required in @(
     ScenarioFixtures = $scenario.Count
     RejectionFixtures = $reject.Count
     UniqueFixtures = $fixtureNames.Count
+    InputAuthoritySha256 = $actualInputsSha256
+    InputAcceptedFixtures = @($inputs.accepted).Count
+    InputSelectedRejections = @($inputs.selectedRejections).Count
 } | ConvertTo-Json -Depth 3
