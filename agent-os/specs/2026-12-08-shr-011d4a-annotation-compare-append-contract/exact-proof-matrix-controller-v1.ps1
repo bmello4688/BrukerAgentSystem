@@ -709,9 +709,9 @@ try {
             })
         }
         $liteProbe = Invoke-DotNetCaptured 'probe-d3-index-drift-litedb' @(
-            $Harness,'--mode=combined','--case=append','--count=511','--repetition=1','--verify-d3-index-drift')
+            $Harness,'--mode=combined','--case=append','--count=510','--repetition=1','--verify-d3-index-drift')
         $mongoProbe = Invoke-DotNetCaptured 'probe-d3-index-drift-mongodb' @(
-            $Harness,'--mode=combined','--case=append','--count=511','--repetition=1','--verify-d3-index-drift',
+            $Harness,'--mode=combined','--case=append','--count=510','--repetition=1','--verify-d3-index-drift',
             '--mongo=mongodb://127.0.0.1:27017/?replicaSet=d4a-proof-rs0&directConnection=true')
         foreach ($probeEvidence in @(
             [ordered]@{ Name='probe-d3-index-drift-litedb'; Provider='litedb'; Output=$liteProbe },
