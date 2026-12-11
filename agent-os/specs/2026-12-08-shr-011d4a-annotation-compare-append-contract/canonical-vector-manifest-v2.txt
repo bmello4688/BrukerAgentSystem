@@ -306,6 +306,9 @@ reject.key.append-operation.uppercase-head
 reject.key.append-operation.uppercase-d3-operation-id
 reject.key.append-operation.uppercase-request-fingerprint
 reject.key.append-operation.whitespace
+reject.key.retirement-operation.intent-fingerprint-substituted
+reject.key.retirement-operation.required-intent-key-uppercase
+reject.key.retirement-operation.reordered-input
 reject.key.checkpoint-transition.uppercase-provider-scope
 reject.key.checkpoint-transition.whitespace
 reject.key.checkpoint-transition.noncanonical-continuity-epoch

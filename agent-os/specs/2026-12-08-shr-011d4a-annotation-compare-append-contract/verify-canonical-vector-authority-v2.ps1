@@ -11,7 +11,7 @@ $storyPath = Join-Path $root 'story.md'
 $specsRoot = Split-Path -Parent $root
 $d4cStoryPath = Join-Path $specsRoot '2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md'
 
-$expectedManifestSha256 = '6ce36a9b36762da54b4de3ce97411e62cac5a7919a2ce681d8f1b2899a0acbeb'
+$expectedManifestSha256 = '015fab3e32c5e79bd4b0589d858dc151a7b2dc97540faba86b7af29dc47d2a3e'
 $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualManifestSha256 -cne $expectedManifestSha256) {
     throw "Vector matrix SHA-256 mismatch. Expected $expectedManifestSha256, got $actualManifestSha256."
@@ -24,7 +24,7 @@ $reject = @($lines | Where-Object { $_.StartsWith('reject.') })
 
 if ($accept.Count -ne 77) { throw "Expected 77 accepted fixtures, found $($accept.Count)." }
 if ($scenario.Count -ne 8) { throw "Expected 8 scenario fixtures, found $($scenario.Count)." }
-if ($reject.Count -ne 322) { throw "Expected 322 rejection fixtures, found $($reject.Count)." }
+if ($reject.Count -ne 325) { throw "Expected 325 rejection fixtures, found $($reject.Count)." }
 
 $fixtureNames = @($accept + $scenario + $reject)
 $duplicates = @($fixtureNames | Group-Object | Where-Object Count -ne 1)
@@ -96,6 +96,9 @@ foreach ($name in @(
     'reject.key.append-operation.uppercase-d3-operation-id',
     'reject.key.append-operation.uppercase-request-fingerprint',
     'reject.key.append-operation.whitespace',
+    'reject.key.retirement-operation.intent-fingerprint-substituted',
+    'reject.key.retirement-operation.required-intent-key-uppercase',
+    'reject.key.retirement-operation.reordered-input',
     'reject.key.checkpoint-transition.uppercase-provider-scope',
     'reject.key.checkpoint-transition.whitespace',
     'reject.key.checkpoint-transition.noncanonical-continuity-epoch',
@@ -115,10 +118,11 @@ foreach ($required in @(
     'Candidate `512` is rejected',
     'tag `09`',
     '77` accepted binary fixtures',
-    '322` explicit rejection fixtures',
-    '407` unique fixture names',
+    '325` explicit rejection fixtures',
+    '410` unique fixture names',
     'annotation-append-operation-v1',
     'AppendReserved` uses the append-operation recipe',
+    'RequiredIntentKey lowercase hex',
     'fdrs-retirement-checkpoint-transition-body-v1',
     'fdrs-retirement-checkpoint-cumulative-root-step-v1'
 )) {
