@@ -166,8 +166,8 @@ Additional exact negatives cover partial activation namespace; mutable activatio
 The normative generator is a standalone package-free .NET CLI committed beside the authority. It must not reference the production D4 codec or provider assemblies. It must:
 
 1. generate into a previously absent directory using create-new semantics;
-2. validate every generated accepted record with its own strict decoder;
-3. prove every negative fails at the manifest offset/category;
+2. validate every generated accepted key/record with its own strict decoder plus an independent semantic/conformance verifier;
+3. prove every negative fails at the manifest offset/category by executing that decoder/verifier against the emitted bytes; semantic category or offset may not be inferred from the fixture name or from a raw first-byte difference;
 4. emit deterministic binary files, sidecars, scenario JSON, and a completed manifest;
 5. support a read-only verify mode that regenerates in memory and checks every committed byte, sidecar, manifest row, unique path, and absence of extra files;
 6. include a field-mutation test proving every immutable field changes its owning fingerprint/root;

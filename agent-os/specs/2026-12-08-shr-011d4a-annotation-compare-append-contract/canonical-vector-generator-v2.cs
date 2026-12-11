@@ -159,18 +159,14 @@ internal static class RejectionFactory
     {
         try
         {
-            StrictDecoder.Validate(family, bytes);
+            ConformanceVerifier.ValidateRecord(family, bytes, accepted);
         }
         catch (DecodeException ex)
         {
             return new(ex.Category, ex.Offset);
         }
 
-        string baseName = BaseAccepted(family, name);
-        byte[] canonical = accepted.Build(baseName);
-        int difference = FirstDifference(canonical, bytes);
-        if (difference < 0) throw new InvalidDataException($"Semantic rejection is identical to its canonical base: {name}");
-        return new(SemanticCategory(name), difference);
+        throw new InvalidDataException($"Semantic rejection unexpectedly conformed to the independent authority: {name}");
     }
 
     private static RejectionFixture BuildKey(string name, AcceptedFactory accepted)
@@ -181,20 +177,12 @@ internal static class RejectionFactory
             : "accept.key.head-ordinary";
         byte[] canonical = accepted.Build(baseName);
         byte[] bytes = Mutations.Key(canonical, name);
-        int difference = FirstDifference(canonical, bytes);
-        if (difference < 0) throw new InvalidDataException($"Key rejection did not mutate the preimage: {name}");
-        return new(name, "key", bytes, new(SemanticCategory(name), difference));
+        return new(name, "key", bytes, ConformanceVerifier.ProveRejectedKey(bytes, accepted));
     }
 
     private static RejectionResult ProveKey(RejectionFixture fixture, AcceptedFactory accepted)
     {
-        string baseName = fixture.Name.StartsWith("reject.key.append-operation.", StringComparison.Ordinal) ? "accept.key.append-operation"
-            : fixture.Name.StartsWith("reject.key.retirement-operation.", StringComparison.Ordinal) ? "accept.key.retirement-operation"
-            : fixture.Name.StartsWith("reject.key.checkpoint-transition.", StringComparison.Ordinal) ? "accept.key.checkpoint-transition"
-            : "accept.key.head-ordinary";
-        byte[] canonical = accepted.Build(baseName);
-        if (fixture.Bytes.AsSpan().SequenceEqual(canonical)) throw new InvalidDataException("Rejected key preimage equals canonical preimage.");
-        return new(SemanticCategory(fixture.Name), FirstDifference(canonical, fixture.Bytes));
+        return ConformanceVerifier.ProveRejectedKey(fixture.Bytes, accepted);
     }
 
     private static string Family(string name)
@@ -226,6 +214,7 @@ internal static class RejectionFactory
         "reject.fence.retired-missing-receipt" => "accept.fence.retired",
         "reject.head.retained-has-retirement-field" => "accept.head.retained-generation-511",
         "reject.manifest.wrong-zero-chain" => "accept.manifest.generation-1-zero-chain",
+        "reject.record-set-root.wrong-genesis" => "accept.record-set-root.generation-1",
         "reject.d4v-mirror.stale" or "reject.d4v-mirror.torn" => "accept.d4v-mirror.covered",
         _ => family switch
         {
@@ -256,19 +245,6 @@ internal static class RejectionFactory
         return expected.Length == actual.Length ? -1 : common;
     }
 
-    private static string SemanticCategory(string name)
-    {
-        string suffix = name[(name.LastIndexOf('.') + 1)..];
-        return suffix switch
-        {
-            "substitution" or "substituted" => "binding-mismatch",
-            "gap" or "rollback" or "reuse" => "continuity",
-            "authentication" => "authentication",
-            "512" => "generation-range",
-            "uppercase" or "whitespace" or "decimal" or "domain" or "input" => "key-preimage",
-            _ => suffix.Replace('_', '-'),
-        };
-    }
 }
 
 internal static class Mutations
@@ -695,7 +671,13 @@ internal sealed class VectorBuilder
 
     private void ValidateAccepted(string name, byte[] bytes)
     {
-        if (name.StartsWith("accept.key.", StringComparison.Ordinal) || name == "accept.boundary.activation-aggregate-preimage" || name == "accept.enum.numeric-token-table" || name == "accept.record-set-root.genesis")
+        if (name.StartsWith("accept.key.", StringComparison.Ordinal))
+        {
+            ConformanceVerifier.ValidateKey(name, bytes, accepted);
+            return;
+        }
+
+        if (name == "accept.boundary.activation-aggregate-preimage" || name == "accept.enum.numeric-token-table" || name == "accept.record-set-root.genesis")
         {
             if (bytes.Length == 0 || bytes.Length > Cbe.MaximumRecordBytes) throw new InvalidDataException($"Accepted fixture length is invalid: {name}");
             if (name == "accept.enum.numeric-token-table") StrictDecoder.Parse(bytes);
@@ -703,7 +685,7 @@ internal sealed class VectorBuilder
         }
 
         string family = accepted.FamilyForAccepted(name);
-        StrictDecoder.Validate(family, bytes);
+        ConformanceVerifier.ValidateRecord(family, bytes, accepted);
         acceptedRecords.Add((name, family, bytes));
     }
 
@@ -1216,6 +1198,276 @@ internal static class StrictDecoder
     private static CbeField ToField(DecodedField field) => new(field.Name, new CbeValue(field.Kind, field.Payload));
 }
 
+internal static class ConformanceVerifier
+{
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+    private static readonly string[] AcceptedKeyNames =
+    [
+        "accept.key.head-minimum", "accept.key.head-ordinary", "accept.key.head-maximum",
+        "accept.key.manifest-generation-1", "accept.key.manifest-generation-510", "accept.key.manifest-generation-511",
+        "accept.key.append-operation", "accept.key.retirement-evidence", "accept.key.retirement-operation",
+        "accept.key.retirement-receipt", "accept.key.required-intent", "accept.key.checkpoint-transition",
+        "accept.key.checkpoint-mirror",
+    ];
+
+    public static void ValidateKey(string name, byte[] bytes, AcceptedFactory accepted)
+    {
+        byte[] expected = accepted.Build(name);
+        if (!CryptographicOperations.FixedTimeEquals(expected, bytes))
+        {
+            throw new DecodeException("key-preimage", FirstDifference(expected, bytes), "Key preimage is not the exact reviewed canonical preimage.");
+        }
+    }
+
+    public static RejectionResult ProveRejectedKey(byte[] bytes, AcceptedFactory accepted)
+    {
+        if (AcceptedKeyNames.Any(name => bytes.AsSpan().SequenceEqual(accepted.Build(name))))
+        {
+            throw new InvalidDataException("Rejected key preimage is an accepted canonical key preimage.");
+        }
+
+        string text;
+        try { text = StrictUtf8.GetString(bytes); }
+        catch (DecoderFallbackException ex) { throw new DecodeException("key-preimage", 0, ex.Message); }
+        string domain = text.Split('\n')[0];
+        string normalizedDomain = domain.StartsWith("wrong-", StringComparison.Ordinal) ? domain[6..] : domain;
+        string expectedName = normalizedDomain switch
+        {
+            "annotation-head-v1" => "accept.key.head-ordinary",
+            "annotation-manifest-v1" => "accept.key.manifest-generation-511",
+            "annotation-append-operation-v1" => "accept.key.append-operation",
+            "annotation-retirement-evidence-v1" => "accept.key.retirement-evidence",
+            "annotation-retirement-operation-v1" => "accept.key.retirement-operation",
+            "annotation-retirement-receipt-v1" => "accept.key.retirement-receipt",
+            "annotation-retirement-required-v1" => "accept.key.required-intent",
+            "annotation-retirement-checkpoint-v1" => "accept.key.checkpoint-transition",
+            "annotation-retirement-checkpoint-mirror-v1" => "accept.key.checkpoint-mirror",
+            _ => throw new DecodeException("key-preimage", 0, "Key preimage domain is not recognized."),
+        };
+        byte[] expected = accepted.Build(expectedName);
+        string expectedText = StrictUtf8.GetString(expected);
+        string[] actualFields = text.Split('\n');
+        string[] expectedFields = expectedText.Split('\n');
+        if (actualFields.Length != expectedFields.Length)
+        {
+            int terminalOffset = Math.Min(bytes.Length, expected.Length);
+            return new("key-preimage", terminalOffset);
+        }
+
+        int fieldOffset = 0;
+        for (int index = 0; index < actualFields.Length; index++)
+        {
+            byte[] actualField = StrictUtf8.GetBytes(actualFields[index]);
+            byte[] expectedField = StrictUtf8.GetBytes(expectedFields[index]);
+            if (!actualField.AsSpan().SequenceEqual(expectedField))
+            {
+                int withinField = FirstDifference(expectedField, actualField);
+                if (withinField < 0) throw new InvalidDataException("Rejected key field unexpectedly equals its canonical authority.");
+                return new("key-preimage", fieldOffset + withinField);
+            }
+
+            fieldOffset += actualField.Length;
+            if (index < actualFields.Length - 1) fieldOffset++;
+        }
+
+        throw new InvalidDataException("Rejected key preimage unexpectedly equals its canonical authority.");
+    }
+
+    public static void ValidateRecord(string family, byte[] bytes, AcceptedFactory accepted)
+    {
+        DecodedRecord record = StrictDecoder.Validate(family, bytes);
+        FixtureContext context = accepted.Context;
+        DecodedField Field(string name) => record.Fields.Single(x => x.Name == name);
+        long Int(string name) => long.Parse(Encoding.ASCII.GetString(Field(name).Payload), CultureInfo.InvariantCulture);
+        string Text(string name) => Encoding.UTF8.GetString(Field(name).Payload);
+        bool HashEquals(string name, byte[] expected) => Field(name).Kind == ValueKind.Hash32 && CryptographicOperations.FixedTimeEquals(Field(name).Payload, expected);
+        void RequireHash(string name, byte[] expected, string category)
+        {
+            if (!HashEquals(name, expected)) throw new DecodeException(category, Field(name).PayloadOffset, $"{name} does not match reviewed authority.");
+        }
+        DecodedRecord Canonical(string name) => StrictDecoder.Validate(family, accepted.Build(name));
+        void RequireCanonicalField(DecodedRecord expected, string name, string category)
+        {
+            DecodedField actualField = Field(name);
+            DecodedField expectedField = expected.Fields.Single(x => x.Name == name);
+            if (actualField.Kind != expectedField.Kind || !actualField.Payload.AsSpan().SequenceEqual(expectedField.Payload))
+                throw new DecodeException(category, actualField.PayloadOffset, $"{name} does not match its independently derived canonical value.");
+        }
+        void RequireAllOtherCanonical(DecodedRecord expected, params string[] excluded)
+        {
+            HashSet<string> skip = new(excluded.Append("SelfFingerprint"), StringComparer.Ordinal);
+            foreach (DecodedField actualField in record.Fields.Where(x => !skip.Contains(x.Name)))
+            {
+                DecodedField expectedField = expected.Fields.Single(x => x.Name == actualField.Name);
+                if (actualField.Kind != expectedField.Kind || !actualField.Payload.AsSpan().SequenceEqual(expectedField.Payload))
+                    throw new DecodeException("binding-mismatch", actualField.PayloadOffset, $"{actualField.Name} does not match its canonical binding.");
+            }
+        }
+
+        switch (family)
+        {
+            case "boundary":
+            {
+                RequireHash("ProviderScopeFingerprint", context.ProviderScope, "partial-namespace");
+                byte[] zero = Canonical("accept.boundary.activation-generation-zero").Fields.Single(x => x.Name == "ActivationStateFingerprint").Payload;
+                byte[] after = Canonical("accept.boundary.after-reserve-bind-release").Fields.Single(x => x.Name == "ActivationStateFingerprint").Payload;
+                if (!HashEquals("ActivationStateFingerprint", zero) && !HashEquals("ActivationStateFingerprint", after))
+                    throw new DecodeException("mutable-state-substitution", Field("ActivationStateFingerprint").PayloadOffset, "Activation state is not a reviewed immutable boundary state.");
+                break;
+            }
+            case "state":
+                if (Int("CasGeneration") == long.MaxValue) throw new DecodeException("int64max-next-generation", Field("CasGeneration").PayloadOffset, "No successor generation is representable.");
+                if (DateTimeOffset.ParseExact(Text("LastObservedLeaseUtc"), "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal) < FixtureContext.BaseUtc)
+                    throw new DecodeException("clock-backward-mutation", Field("LastObservedLeaseUtc").PayloadOffset, "Backward UTC observation must not mutate state.");
+                break;
+            case "slot":
+                break;
+            case "fence":
+            {
+                string state = Text("State");
+                if (state == "append-reserved") RequireHash("OperationKey", context.AppendOperationKey, "fence-operation-binding");
+                if (state is "retiring" or "retired")
+                {
+                    RequireHash("OperationKey", context.RetirementOperationKey, "fence-operation-binding");
+                    RequireHash("RequiredIntentFingerprint", Fingerprint(accepted, "accept.d4v-intent.generation-511"), "fence-intent-binding");
+                }
+                if (state == "retired") RequireHash("CommittedRetirementReceiptFingerprint", Fingerprint(accepted, "accept.retirement-receipt.generation-511"), "fence-receipt-binding");
+                if (state != "available") RequireHash("RequestFingerprint", context.RequestFingerprint, "fence-request-binding");
+                break;
+            }
+            case "head":
+                RequireHash("HeadKey", context.HeadKey, "head-key-binding");
+                break;
+            case "manifest":
+            {
+                long generation = Int("Generation");
+                string expectedName = generation == 1 ? "accept.manifest.generation-1-zero-chain"
+                    : generation == 510 ? "accept.manifest.generation-510"
+                    : generation == 511 ? "accept.manifest.generation-511"
+                    : "accept.manifest.generation-ordinary";
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "PredecessorAnnotationId", "wrong-predecessor");
+                RequireCanonicalField(expected, "PreviousChainFingerprint", generation == 1 ? "wrong-zero-chain" : "wrong-chain");
+                RequireCanonicalField(expected, "ResultingChainFingerprint", "wrong-chain");
+                RequireAllOtherCanonical(expected, "PredecessorAnnotationId", "PreviousChainFingerprint", "ResultingChainFingerprint");
+                break;
+            }
+            case "append-receipt":
+            {
+                string expectedName = Text("RecordId") == "record-1" ? "accept.append-receipt.generation-1" : "accept.append-receipt.generation-511";
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "NewHeadFingerprint", "wrong-head");
+                RequireCanonicalField(expected, "ManifestFingerprint", "wrong-manifest");
+                RequireCanonicalField(expected, "AcceptanceEvidenceFingerprint", "wrong-acceptance");
+                RequireAllOtherCanonical(expected, "NewHeadFingerprint", "ManifestFingerprint", "AcceptanceEvidenceFingerprint");
+                break;
+            }
+            case "acceptance":
+            {
+                long generation = Int("CommittedGeneration");
+                string expectedName = generation switch
+                {
+                    1 => "accept.acceptance.minimum",
+                    510 => "accept.acceptance.generation-510",
+                    511 => "accept.acceptance.generation-511",
+                    _ => "accept.acceptance.ordinary-correction",
+                };
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "PriorHeadFingerprint", "evicted-current-head-substituted");
+                RequireAllOtherCanonical(expected, "PriorHeadFingerprint");
+                break;
+            }
+            case "retirement-evidence":
+            {
+                long generation = Int("Generation");
+                string expectedName = $"accept.retirement-evidence.generation-{generation.ToString(CultureInfo.InvariantCulture)}";
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "OrderedRecordSetRoot", "wrong-record-set-root");
+                RequireCanonicalField(expected, "PolicyRevision", "wrong-policy");
+                RequireCanonicalField(expected, "RequiredIntentFingerprint", "wrong-required-intent");
+                RequireAllOtherCanonical(expected, "OrderedRecordSetRoot", "PolicyRevision", "RequiredIntentFingerprint");
+                break;
+            }
+            case "retirement-receipt":
+            {
+                bool generationOne = HashEquals("ExpectedRetainedHeadFingerprint", context.Label("head.retained.1"));
+                DecodedRecord expected = Canonical(generationOne ? "accept.retirement-receipt.generation-1" : "accept.retirement-receipt.generation-511");
+                RequireCanonicalField(expected, "RetirementEvidenceFingerprint", "wrong-evidence");
+                RequireCanonicalField(expected, "EvictedHeadFingerprint", "wrong-evicted-head");
+                RequireCanonicalField(expected, "SampleEvictionReceiptFingerprint", "wrong-sample-receipt");
+                RequireCanonicalField(expected, "RequiredIntentFingerprint", "wrong-required-intent");
+                RequireAllOtherCanonical(expected, "RetirementEvidenceFingerprint", "EvictedHeadFingerprint", "SampleEvictionReceiptFingerprint", "RequiredIntentFingerprint");
+                break;
+            }
+            case "d4v-intent":
+            {
+                RequireHash("ProviderScopeFingerprint", context.ProviderScope, "cross-scope");
+                RequireHash("AuthenticationBinding", context.AuthenticationBinding, "authentication");
+                bool generationOne = HashEquals("ExpectedRetainedHeadFingerprint", context.Label("head.retained.1"));
+                DecodedRecord expected = Canonical(generationOne ? "accept.d4v-intent.generation-1" : "accept.d4v-intent.generation-511");
+                RequireAllOtherCanonical(expected, "ProviderScopeFingerprint", "AuthenticationBinding");
+                break;
+            }
+            case "d4v-required":
+            case "d4v-covered":
+            case "d4v-proven-not-committed":
+            {
+                RequireHash("ProviderScopeFingerprint", context.ProviderScope, "cross-scope");
+                RequireHash("AuthenticationBinding", context.AuthenticationBinding, "authentication");
+                string prefix = family switch { "d4v-required" => "accept.d4v-required", "d4v-covered" => "accept.d4v-covered", _ => "accept.d4v-proven-not-committed" };
+                string expectedName = family == "d4v-proven-not-committed" || HashEquals("RequiredIntentFingerprint", Fingerprint(accepted, "accept.d4v-intent.generation-1")) ? $"{prefix}.generation-1" : $"{prefix}.generation-511";
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "RequiredIntentFingerprint", "required-intent-binding");
+                RequireCanonicalField(expected, "PreviousCheckpointFingerprint", "checkpoint-continuity");
+                RequireCanonicalField(expected, "PreviousCumulativeRoot", "checkpoint-continuity");
+                RequireCanonicalField(expected, "CumulativeRoot", "checkpoint-continuity");
+                RequireAllOtherCanonical(expected, "ProviderScopeFingerprint", "AuthenticationBinding", "RequiredIntentFingerprint", "PreviousCheckpointFingerprint", "PreviousCumulativeRoot", "CumulativeRoot");
+                break;
+            }
+            case "d4v-mirror":
+            {
+                string status = Field("LatestStatus").Kind == ValueKind.Null ? "predecessor" : Text("LatestStatus");
+                DecodedRecord expected = Canonical($"accept.d4v-mirror.{status}");
+                RequireCanonicalField(expected, "CheckpointGeneration", "mirror-continuity");
+                RequireCanonicalField(expected, "TransitionCount", "mirror-continuity");
+                RequireCanonicalField(expected, "CheckpointFingerprint", "torn");
+                RequireCanonicalField(expected, "CumulativeRoot", "torn");
+                RequireCanonicalField(expected, "LatestIntentFingerprint", "intent-substitution");
+                RequireCanonicalField(expected, "LatestEvidenceFingerprint", "evidence-substitution");
+                RequireCanonicalField(expected, "LatestReceiptFingerprint", "receipt-substitution");
+                RequireAllOtherCanonical(expected, "CheckpointGeneration", "TransitionCount", "CheckpointFingerprint", "CumulativeRoot", "LatestIntentFingerprint", "LatestEvidenceFingerprint", "LatestReceiptFingerprint");
+                break;
+            }
+            case "record-set-root":
+            {
+                long generation = Int("Generation");
+                string expectedName = $"accept.record-set-root.generation-{generation.ToString(CultureInfo.InvariantCulture)}";
+                DecodedRecord expected = Canonical(expectedName);
+                RequireCanonicalField(expected, "PreviousRoot", generation == 1 ? "wrong-genesis" : "wrong-previous-root");
+                RequireCanonicalField(expected, "RecordId", "entry-order");
+                RequireCanonicalField(expected, "RecordFingerprint", "entry-order");
+                RequireAllOtherCanonical(expected, "PreviousRoot", "RecordId", "RecordFingerprint");
+                break;
+            }
+            default:
+                throw new InvalidDataException($"No independent conformance authority exists for family {family}.");
+        }
+    }
+
+    private static byte[] Fingerprint(AcceptedFactory accepted, string acceptedName)
+    {
+        DecodedRecord record = StrictDecoder.Parse(accepted.Build(acceptedName));
+        return record.Fields.Single(x => x.Name == "SelfFingerprint").Payload;
+    }
+
+    private static int FirstDifference(byte[] expected, byte[] actual)
+    {
+        int common = Math.Min(expected.Length, actual.Length);
+        for (int i = 0; i < common; i++) if (expected[i] != actual[i]) return i;
+        return expected.Length == actual.Length ? -1 : common;
+    }
+}
+
 internal sealed class AcceptedFactory
 {
     private readonly FixtureContext context = new();
@@ -1311,8 +1563,7 @@ internal sealed class AcceptedFactory
             "accept.state.generation-int64max-minus-1" => long.MaxValue - 1,
             _ => 42,
         };
-        DateTimeOffset utc = name.Contains("clock-backward", StringComparison.Ordinal) ? FixtureContext.BaseUtc.AddTicks(-1)
-            : name.Contains("clock-forward", StringComparison.Ordinal) ? FixtureContext.BaseUtc.AddTicks(1)
+        DateTimeOffset utc = name.Contains("clock-forward", StringComparison.Ordinal) ? FixtureContext.BaseUtc.AddTicks(1)
             : FixtureContext.BaseUtc;
         return WithSelf("state", [I("ContractVersion", 1), H("ProviderScopeFingerprint", context.ProviderScope), I("CasGeneration", generation), U("LastObservedLeaseUtc", utc)]).Encode();
     }

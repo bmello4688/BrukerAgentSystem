@@ -8,13 +8,13 @@
 
 - Published matrix authority base: `24d4b71250f2c1401d9af8557c34472d9cd88f6a`.
 - Matrix-only manifest: [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt), SHA-256 `0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d`.
-- Byte authority: [`canonical-vector-authority-v2.md`](canonical-vector-authority-v2.md), SHA-256 `053e246fe4f5b31765a24b819dbd841f940e15a12826b88243c468ee3bcc1986`.
-- Package-free generator source: [`canonical-vector-generator-v2.cs`](canonical-vector-generator-v2.cs), SHA-256 `7a9574d36c7314db8d65783710432140cb2c7a4bad566701c1803f128d42b2ad`.
+- Byte authority: [`canonical-vector-authority-v2.md`](canonical-vector-authority-v2.md), SHA-256 `ceed1c848943d64e127203412823f08682f06ef0d5488c5f31fac9d90581d20b`.
+- Package-free generator source: [`canonical-vector-generator-v2.cs`](canonical-vector-generator-v2.cs), SHA-256 `d66908b9d7bdf2484a2eeff3eea54ff86f9c0812ec028c346356abea4a91c1d2`.
 - Generator project: [`canonical-vector-generator-v2.csproj`](canonical-vector-generator-v2.csproj), SHA-256 `0c1e6ca28f0307dcab8882ddeca7c01133f2ae18c8947a3ce59845730a1fe0cf`.
-- Generated package: [`canonical-vectors-v2/`](canonical-vectors-v2/), exactly `494` files / `580,144` bytes.
-- Completed manifest: [`canonical-vector-manifest-v2.completed.txt`](canonical-vectors-v2/canonical-vector-manifest-v2.completed.txt), SHA-256 `75b3d0d101b276664f40eb9c1ce7326be9ab325e770805c654478d4ef9964464`.
-- Package descriptor: [`package.json`](canonical-vectors-v2/package.json), SHA-256 `ae3229426cde2068ba944fec6afd7d448500a1ea8018971f65f851f816fcebbc`.
-- Sorted inventory SHA-256: `62c92ddcc480aff5a5a31decd6396a5504597faa972045881a0fdda5a42320d2`, over UTF-8 rows `relative/path<TAB>length<TAB>lowercase-sha256<LF>` in ordinal path order.
+- Generated package: [`canonical-vectors-v2/`](canonical-vectors-v2/), exactly `494` files / `579,989` bytes.
+- Completed manifest: [`canonical-vector-manifest-v2.completed.txt`](canonical-vectors-v2/canonical-vector-manifest-v2.completed.txt), SHA-256 `69ea849188502099679d2d0a64e2a3864807fecc77fb23d6c4feb1c83561c596`.
+- Package descriptor: [`package.json`](canonical-vectors-v2/package.json), SHA-256 `a0211d2d9d8fb24b15e1b288e2ae9402078f7ef38f6c5e180ac86b1d12630d87`.
+- Sorted inventory SHA-256: `6de6ce2cb1b748dab9f95a283e78cfceace12f720de756ab76869ec21c1136e0`, over UTF-8 rows `relative/path<TAB>length<TAB>lowercase-sha256<LF>` in ordinal path order.
 
 The completed package accounts for `78` accepted fixtures and their `78` sidecars, `8` scenarios, `328` rejected fixtures, one completed manifest, and one package descriptor: `156 + 8 + 328 + 2 = 494` files. Matrix fixture-name uniqueness remains `78 + 8 + 328 = 414`.
 
@@ -36,13 +36,13 @@ Results:
 - Create-once generation: PASS into a previously absent directory.
 - Read-only verification: PASS across every path and byte; missing or extra files fail closed.
 - Field-mutation sensitivity: PASS for every immutable field in every accepted named record.
-- Every accepted record is strict-decoded independently of production/provider assemblies.
-- Every rejection is regenerated and re-proven at the completed-manifest category and zero-based offset.
+- Every accepted key/record is checked by the package-free strict decoder and an independent semantic/conformance verifier, without production/provider assemblies.
+- Every rejection is regenerated and re-proven at the completed-manifest category and zero-based offset. Structural negatives must fail strict decoding; key and cross-record semantic negatives that strict-decode must fail the independent conformance verifier. That verifier receives only the family, emitted bytes, and immutable authority—not the fixture name—and derives category/offset from the violated field invariant rather than a raw first-byte difference.
 - The record-set-root final step remains fixed at `252` bytes; every named record remains at or below `16,384` bytes, while each family-specific oversized negative is exactly `16,385` bytes.
 
 ## Independent deterministic reproduction
 
-A second invocation generated into a different previously absent directory and ran read-only verification there. Independent sorted inventories matched on all `494` relative paths, lengths, and SHA-256 values. The reproduced completed-manifest SHA-256 was the exact `75b3d0d…`; the inventory SHA-256 was the exact `62c92ddc…`.
+A second invocation generated into a different previously absent directory and ran read-only verification there. Independent sorted inventories matched on all `494` relative paths, lengths, and SHA-256 values. The reproduced completed-manifest SHA-256 was the exact `69ea849188502099679d2d0a64e2a3864807fecc77fb23d6c4feb1c83561c596`; the inventory SHA-256 was the exact `6de6ce2cb1b748dab9f95a283e78cfceace12f720de756ab76869ec21c1136e0`.
 
 Negative stress also passed:
 
@@ -52,12 +52,12 @@ Negative stress also passed:
 
 ## Fixture audit
 
-- All `328` rejected names materialize non-canonical bytes and fail proof; the only repeated rejected byte sequence is the deliberate alias pair `reject.d4v-required.future-version` and `reject.d4v.future-version`, which names the same Required-family future-version defect at two matrix levels.
+- All `328` rejected names materialize non-canonical bytes and fail executed decoder/conformance proof; no rejected byte equals an accepted byte. The only repeated rejected byte sequence is the deliberate alias pair `reject.d4v-required.future-version` and `reject.d4v.future-version`, which names the same Required-family future-version defect at two matrix levels.
 - Family-specific `16 KiB + 1` negatives are byte-distinct.
 - ProvenNotCommitted mirror negatives independently mutate missing evidence, illegal receipt, proof-in-receipt, proof substitution, and intent substitution.
 - Slot transfer fixtures encode proofs `2..6`, monotonically advanced fencing generations, immutable first-acquired/deadline authority, and bounded expiries; transfer `6`, proof `7`, after-deadline, and stale-fence negatives are distinct.
 - The exact future-version representation is frozen in the byte authority: `ContractVersion=2` where that field exists, and record-set-root discriminator `-v2` where it intentionally does not.
-- Accepted byte aliases are limited to deliberately equivalent boundaries: state ordinary/clock-equal, reserved ordinary/explicit bound-fields-null, acceptance minimum/virgin-first, and acceptance generation-511/maximum-controlled generation.
+- Accepted byte aliases are limited to deliberately equivalent boundaries: state ordinary/clock-equal/backward-clock-zero-mutation, reserved ordinary/explicit bound-fields-null, acceptance minimum/virgin-first, and acceptance generation-511/maximum-controlled generation. The backward-clock accepted fixture is unchanged state; only the rejected backward-clock mutation carries earlier UTC bytes.
 
 ## Acceptance boundary
 
