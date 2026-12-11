@@ -13,6 +13,20 @@
 - Aggregate: absent
 - Terminal status: `failed`
 
+## Frozen terminal evidence
+
+| Evidence | Bytes | SHA-256 |
+|---|---:|---|
+| `run.json` | 1,289 | `f7f54f1179277b0d7a9d5f40f0df8f7b7419927d8926bb2ecc8d347e281c68a4` |
+| `preflight/phase.json` | 1,791 | `8f6e310ce4bf888ea98705ac8f09482841470ba5915a9d9a7a5af79046323a20` |
+| `warm-litedb/phase.json` | 10,730 | `4e7c2a244865d63e4306b7d45a19c2a8c8a15c6f0408d438c827d62b621ccfb5` |
+| `warm-mongodb/phase.json` | 10,851 | `85df5726c74fc611d8ab427e967f5bcfd5dd284ac76aacf117932b26a9219613` |
+| `restart-litedb/phase.json` | 11,453 | `b6bea1613f780c5e2fedd299b9bcdc3da13ec255abe615d5b2c5368a73c771f8` |
+| `restart-mongodb/phase.json` | 5,231 | `fddc68b8a44b28cde83f4c6d7aefdf551b5d6136834a25b98d4b84220e9529e8` |
+| `restart-mongodb/proofs/retire-0-r2.restore.json` | 761 | `25549b395edec2d9dab18f6db99f6cf4e1f40e7d1e54eb967d2f02dbb5a07508` |
+
+Call 83 failed after the recoverable restore proof but before measured-worker evidence was admitted. Therefore `restart-mongodb/raw/retire-0-r2.log` and `restart-mongodb/proofs/retire-0-r2.json` are absent, and the run has no `aggregate.json`.
+
 ## Exact failure
 
 The first three phases passed `24/24` each. MongoDB `local-restart-verified` calls `73..82` also passed. Call `83/96` was `restart-mongodb | retire | 0 | repetition 2` and failed before measurement with:

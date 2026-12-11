@@ -1,6 +1,6 @@
 {
   "contract": "d4a-cache-config-v1",
-  "matrix_controller_sha256": "7b1cc27e2217b2a77a03d6c70c8373064f28c21f65e65a41766f0d81bdf64824",
+  "matrix_controller_sha256": "bb241992439b7ac50b567375c2317507b4597bb07398291293b2e9689f004464",
   "matrix_run_id_pattern": "(?-i)\\Ad4a-[a-z0-9]{8,48}\\z",
   "matrix_phase_sequence": ["preflight", "warm-litedb", "warm-mongodb", "restart-litedb", "restart-mongodb"],
   "matrix_preflight_check_count": 4,
@@ -48,5 +48,5 @@
   "mongodb_local_restart_service_rule": "The runner verifies the exact reviewed stopped Windows service deployment before any directory mutation; the reviewed local restore step supplies and fully verifies the exact synthetic seeded data directory and pinned ACL while preserving the prior directory as a recoverable backup; the runner re-attests the stopped deployment after the swap, creates the restart-handoff marker, starts that service, verifies its exclusive localhost listener, executes the read-only topology attestor, binds the exact topology digest, then directly launches the measured worker. No VM, empty-OS-cache, first-file-access, or first-database-command claim is made.",
   "mongodb_docker_rule": "Docker or any container-hosted MongoDB is exploratory only and is forbidden as normative proof evidence",
   "retirement_d4v_rule": "Cache proof binds the exact externally durable predecessor-plus-Required log hash used by the measured retirement worker",
-  "state": "Renewed unpublished successor after invalidated calls 19 and 83: Covered remains 8 MiB; mirror acceptance is 76.8 MiB with an executable 96 MiB hard boundary; D3 uses the 76.8 MiB local-phase envelope; immutable seeded D4V Required logs are copied and verified per retirement repetition. Fresh calibrations, both-provider drift probes, and all 96 calls are required after exact-successor four-role approval."
+  "state": "Renewed unpublished successor after invalidated calls 19 and 83: Covered remains 8 MiB; mirror acceptance is 76.8 MiB with an executable 96 MiB hard boundary; D3 uses the 76.8 MiB local-phase envelope; immutable seeded D4V Required logs are copied and verified per retirement repetition and independently re-attested during final aggregation. Fresh calibrations, both-provider drift probes, and all 96 calls are required after exact-successor four-role approval."
 }

@@ -398,6 +398,15 @@ function New-FinalAggregate {
     $callKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $rawEvidencePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $proofEvidencePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $d4vWorkingCopyPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $d4vEvidenceCount = 0
+    $d4vFieldNames = @(
+        'd4v_seed_source_file',
+        'd4v_seed_source_sha256',
+        'd4v_working_copy_path',
+        'd4v_working_copy_initial_sha256',
+        'd4v_working_copy_final_sha256'
+    )
 
     foreach ($phaseName in $PhaseSequence) {
         $phaseDirectory = Get-StrictChildPath $EvidenceRoot $phaseName
@@ -485,14 +494,59 @@ function New-FinalAggregate {
                     (Get-FileSha256 $proofPath) -ne [string]$call.proof_sha256) {
                     throw "Measured call evidence hash mismatch: $expectedKey"
                 }
+                $isRestartMongoRetirement = $phaseName -eq 'restart-mongodb' -and $expectedCase.Name -eq 'retire'
+                $presentD4vFields = @($d4vFieldNames | Where-Object { $call.Contains($_) })
+                if ($isRestartMongoRetirement) {
+                    if ($presentD4vFields.Count -ne $d4vFieldNames.Count) {
+                        throw "Restart-Mongo retirement D4V evidence is incomplete: $expectedKey"
+                    }
+                    $manifestCase = Get-ManifestCase $expectedCase.Name $expectedCase.Count
+                    $expectedSeedFile = [string]$manifestCase.d4v_required_log.file
+                    $expectedSeedSha256 = ([string]$manifestCase.d4v_required_log.sha256).ToLowerInvariant()
+                    $expectedSeedLength = [long]$manifestCase.d4v_required_log.length
+                    if ([string]$call.d4v_seed_source_file -ne $expectedSeedFile -or
+                        [string]$call.d4v_seed_source_sha256 -ne $expectedSeedSha256 -or
+                        [string]$call.d4v_working_copy_initial_sha256 -ne $expectedSeedSha256) {
+                        throw "Restart-Mongo retirement D4V seed identity mismatch: $expectedKey"
+                    }
+                    $seedDirectory = Get-StrictChildPath $SeedRoot 'd4v'
+                    $seedPath = Get-StrictChildPath $seedDirectory $expectedSeedFile
+                    $seedItem = Get-Item -LiteralPath $seedPath -Force
+                    if (($seedItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+                        [long]$seedItem.Length -ne $expectedSeedLength -or
+                        (Get-FileSha256 $seedPath) -ne $expectedSeedSha256) {
+                        throw "Restart-Mongo retirement D4V seed source changed before aggregate PASS: $expectedKey"
+                    }
+                    $workingRelativePath = [string]$call.d4v_working_copy_path
+                    $workingPath = Resolve-EvidenceRelativePath $workingRelativePath
+                    $stateDirectory = Get-StrictChildPath $phaseDirectory 'state'
+                    $expectedSlug = '{0}-{1}-r{2}' -f $expectedCase.Name,$expectedCase.Count,$expectedRepetition
+                    $expectedWorkingPath = Get-StrictChildPath $stateDirectory ($expectedSlug + '.d4v.log')
+                    if (-not $workingPath.Equals($expectedWorkingPath, [System.StringComparison]::OrdinalIgnoreCase) -or
+                        -not $d4vWorkingCopyPaths.Add($workingRelativePath)) {
+                        throw "Restart-Mongo retirement D4V working-copy path is unexpected or reused: $expectedKey"
+                    }
+                    $workingItem = Get-Item -LiteralPath $workingPath -Force
+                    $finalSha256 = [string]$call.d4v_working_copy_final_sha256
+                    if (($workingItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+                        $finalSha256 -cnotmatch '^[0-9a-f]{64}$' -or
+                        (Get-FileSha256 $workingPath) -ne $finalSha256) {
+                        throw "Restart-Mongo retirement D4V working-copy final evidence mismatch: $expectedKey"
+                    }
+                    $d4vEvidenceCount++
+                }
+                elseif ($presentD4vFields.Count -ne 0) {
+                    throw "Unexpected D4V working-copy evidence on non-restart-Mongo-retirement call: $expectedKey"
+                }
                 $allCalls += $call
             }
         }
     }
 
     if ($preflightChecks.Count -ne 4 -or $allCalls.Count -ne 96 -or $callKeys.Count -ne 96 -or
-        $rawEvidencePaths.Count -ne 96 -or $proofEvidencePaths.Count -ne 96) {
-        throw 'Final aggregate completeness failed: expected four preflight checks and 96 unique measured calls/raw records/proofs.'
+        $rawEvidencePaths.Count -ne 96 -or $proofEvidencePaths.Count -ne 96 -or
+        $d4vEvidenceCount -ne 15 -or $d4vWorkingCopyPaths.Count -ne 15) {
+        throw 'Final aggregate completeness failed: expected four preflight checks, 96 unique measured calls/raw records/proofs, and 15 unique restart-Mongo retirement D4V copies.'
     }
 
     return [ordered]@{
@@ -513,6 +567,8 @@ function New-FinalAggregate {
         unique_measured_call_count = 96
         unique_raw_record_count = 96
         unique_proof_record_count = 96
+        restart_mongodb_retirement_d4v_copy_count = 15
+        unique_restart_mongodb_retirement_d4v_copy_count = 15
         preflight_checks = $preflightChecks
         calls = $allCalls
     }
@@ -809,8 +865,12 @@ try {
                 }
             }
             if ($null -ne $d4vSeedSource) {
-                $sourceAfter = Get-Item -LiteralPath $d4vSeedSource -Force
-                if ([long]$sourceAfter.Length -ne $d4vSeedLength -or (Get-FileSha256 $d4vSeedSource) -ne $d4vSeedSha256) {
+                $revalidatedSeedSource = Get-StrictChildPath $d4vSeedRoot $d4vSeedFile
+                $sourceAfter = Get-Item -LiteralPath $revalidatedSeedSource -Force
+                if (-not $revalidatedSeedSource.Equals($d4vSeedSource, [System.StringComparison]::OrdinalIgnoreCase) -or
+                    ($sourceAfter.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
+                    [long]$sourceAfter.Length -ne $d4vSeedLength -or
+                    (Get-FileSha256 $revalidatedSeedSource) -ne $d4vSeedSha256) {
                     throw "Immutable seeded D4V Required log changed during $slug"
                 }
             }
