@@ -136,7 +136,7 @@ Canonical enum bytes always use the exact lower-kebab token, never the numeric v
 
 ## Required accepted fixtures
 
-The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `d73951b0b5058926a377ccab9eb8c008c6aef9de440e3f4bd976ac6a51ad558e`: `74` accepted binary fixtures, `8` scenario/result fixtures, and `306` explicit rejection fixtures, for `388` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
+The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `a580aa054f61735cbe94a79772ff6321b3b27537dd134581f54144eb62597e35`: `75` accepted binary fixtures, `8` scenario/result fixtures, and `311` explicit rejection fixtures, for `394` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
 
 Accepted families cover:
 
@@ -145,7 +145,7 @@ Accepted families cover:
 - target fence Available, AppendReserved, Retiring, and Retired shapes;
 - head/manifest/append-receipt/acceptance/key boundaries at generation `1`, ordinary, `510`, and legal maximum `511`;
 - retirement evidence/receipt and ordered record-set roots at `1`, `510`, and `511`;
-- authenticated Required intent, distinct Required checkpoint transition, Covered, ProvenNotCommitted, predecessor/Required/Covered mirror states, ordered record-set roots, and cumulative checkpoint roots;
+- authenticated Required intent, distinct Required checkpoint transition, Covered, ProvenNotCommitted, predecessor/Required/Covered/ProvenNotCommitted mirror states, ordered record-set roots, and cumulative checkpoint roots;
 - exact enum numeric/token compatibility and closed semantic result tuples;
 - retained versus legally retired projection, exact replay, current restore, and same-intent pre-readiness recovery scenarios.
 
@@ -153,7 +153,7 @@ Accepted families cover:
 
 Every record family must include binary fixtures and sidecars for: wrong discriminator, one-bit self/fingerprint mutation, missing field, unknown field, reordered field, duplicate field, illegal null, wrong tag/length, invalid UTF-8 field name, noncanonical integer, generic noncanonical value, trailing byte, future version, and `16 KiB + 1` row. Every family that contains the relevant codec additionally has its own explicit `noncanonical-id`, `noncanonical-utc`, and `noncanonical-enum` fixture; these are not represented by one generic substitute. The completed manifest records exact SHA-256, length, zero-based rejection offset, and category for every negative.
 
-Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; and key case/whitespace/decimal ambiguity.
+Additional exact negatives cover partial activation namespace; mutable activation-boundary substitution; state generation overflow/backward clock; illegal slot tuple/proof `7`/transfer `6`/deadline/stale fence; illegal target-fence tuple; generation `512`; wrong zero-chain/predecessor/chain/head/key link; Evicted head missing any retirement/eviction binding; Retained head carrying one; acceptance using current Evicted head instead of historical append-time head; changed ordered record-set root/policy/Required intent; retirement receipt evidence/head/sample/intent mismatch; D4V gap/reuse/rollback/cross-scope/authentication/future-version/contradictory status; stale/torn checkpoint mirror; ProvenNotCommitted mirror missing `LatestEvidenceFingerprint`, carrying a non-null `LatestReceiptFingerprint`, placing the proof in the receipt field, substituting the proof/evidence fingerprint, or substituting the Required-intent fingerprint; and key case/whitespace/decimal ambiguity.
 
 ## Generator and review rule
 

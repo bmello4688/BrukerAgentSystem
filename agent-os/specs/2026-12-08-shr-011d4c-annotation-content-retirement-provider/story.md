@@ -2,7 +2,7 @@
 
 ## State
 
-**Blocked on signed posture-B authority and accepted/published D4A vectors, D4B, and D4V.** Product, Domain, UX/Security, and Architecture accepted the direct-row lower-maximum lane with permanent operator maximum `511`; candidate `512` is rejected and D4P is inactive. Exact candidate-511 full-shape LiteDB/live-Mongo proof passed and is accepted, but D4C cannot implement until the replacement D4A named-field CBE/vector package, D4B provider, and named D4V external-authority boundary publish. D4C pins all applicable predecessor SHAs and the unchanged Common.DataService dependency.
+**Implementation is blocked on accepted/published D4A vectors plus published D4B and a named compatible D4V external-authority boundary; signed posture-B authority remains an activation/release gate, not an implementation blocker.** Product, Domain, UX/Security, and Architecture accepted the direct-row lower-maximum lane with permanent operator maximum `511`; candidate `512` is rejected and D4P is inactive. Exact candidate-511 full-shape LiteDB/live-Mongo proof passed and is accepted. D4C may implement only after the replacement D4A named-field CBE/vector package, D4B provider, and named compatible D4V authority publish; activation/release additionally requires the signed posture-B authority and exact downstream product repins. D4C pins all applicable predecessor SHAs and the unchanged Common.DataService dependency.
 
 ## Outcome
 

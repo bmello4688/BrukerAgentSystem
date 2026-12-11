@@ -64,6 +64,7 @@ accept.d4v-proven-not-committed.generation-1
 accept.d4v-mirror.predecessor
 accept.d4v-mirror.required
 accept.d4v-mirror.covered
+accept.d4v-mirror.proven-not-committed
 accept.key.head-minimum
 accept.key.head-ordinary
 accept.key.head-maximum
@@ -241,6 +242,11 @@ reject.d4v-mirror.noncanonical-value
 reject.d4v-mirror.trailing-byte
 reject.d4v-mirror.future-version
 reject.d4v-mirror.row-16kib-plus-1
+reject.d4v-mirror.proven-not-committed.missing-latest-evidence
+reject.d4v-mirror.proven-not-committed.nonnull-latest-receipt
+reject.d4v-mirror.proven-not-committed.proof-in-latest-receipt
+reject.d4v-mirror.proven-not-committed.evidence-substitution
+reject.d4v-mirror.proven-not-committed.intent-substitution
 reject.boundary.partial-namespace
 reject.boundary.mutable-state-substitution
 reject.state.int64max-next-generation

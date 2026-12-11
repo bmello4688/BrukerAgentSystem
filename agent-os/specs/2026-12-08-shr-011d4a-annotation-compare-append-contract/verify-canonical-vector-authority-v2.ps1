@@ -8,8 +8,10 @@ $root = Split-Path -Parent $PSCommandPath
 $manifestPath = Join-Path $root 'canonical-vector-manifest-v2.txt'
 $authorityPath = Join-Path $root 'canonical-vector-authority-v2.md'
 $storyPath = Join-Path $root 'story.md'
+$specsRoot = Split-Path -Parent $root
+$d4cStoryPath = Join-Path $specsRoot '2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md'
 
-$expectedManifestSha256 = 'd73951b0b5058926a377ccab9eb8c008c6aef9de440e3f4bd976ac6a51ad558e'
+$expectedManifestSha256 = 'a580aa054f61735cbe94a79772ff6321b3b27537dd134581f54144eb62597e35'
 $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualManifestSha256 -cne $expectedManifestSha256) {
     throw "Vector matrix SHA-256 mismatch. Expected $expectedManifestSha256, got $actualManifestSha256."
@@ -20,9 +22,9 @@ $accept = @($lines | Where-Object { $_.StartsWith('accept.') })
 $scenario = @($lines | Where-Object { $_.StartsWith('scenario.') })
 $reject = @($lines | Where-Object { $_.StartsWith('reject.') })
 
-if ($accept.Count -ne 74) { throw "Expected 74 accepted fixtures, found $($accept.Count)." }
+if ($accept.Count -ne 75) { throw "Expected 75 accepted fixtures, found $($accept.Count)." }
 if ($scenario.Count -ne 8) { throw "Expected 8 scenario fixtures, found $($scenario.Count)." }
-if ($reject.Count -ne 306) { throw "Expected 306 rejection fixtures, found $($reject.Count)." }
+if ($reject.Count -ne 311) { throw "Expected 311 rejection fixtures, found $($reject.Count)." }
 
 $fixtureNames = @($accept + $scenario + $reject)
 $duplicates = @($fixtureNames | Group-Object | Where-Object Count -ne 1)
@@ -72,6 +74,7 @@ foreach ($failure in $typedFailures.Keys) {
 foreach ($name in @(
     'accept.d4v-intent.generation-1',
     'accept.d4v-required.generation-1',
+    'accept.d4v-mirror.proven-not-committed',
     'accept.record-set-root.generation-511',
     'reject.head.evicted-missing-retirement-evidence-key',
     'reject.head.evicted-missing-retirement-evidence-fingerprint',
@@ -79,22 +82,28 @@ foreach ($name in @(
     'reject.head.evicted-missing-final-record-fingerprint',
     'reject.head.evicted-missing-last-append-fingerprint',
     'reject.key.hash32-rendered-text',
-    'reject.d4v-required.wrong-genesis'
+    'reject.d4v-required.wrong-genesis',
+    'reject.d4v-mirror.proven-not-committed.missing-latest-evidence',
+    'reject.d4v-mirror.proven-not-committed.nonnull-latest-receipt',
+    'reject.d4v-mirror.proven-not-committed.proof-in-latest-receipt',
+    'reject.d4v-mirror.proven-not-committed.evidence-substitution',
+    'reject.d4v-mirror.proven-not-committed.intent-substitution'
 )) {
     if ($fixtureNames -cnotcontains $name) { throw "Missing required fixture $name." }
 }
 
 $authority = Get-Content -LiteralPath $authorityPath -Raw
 $story = Get-Content -LiteralPath $storyPath -Raw
+$d4cStory = Get-Content -LiteralPath $d4cStoryPath -Raw
 foreach ($required in @(
     $expectedManifestSha256,
     '80,530,636',
     '100,663,296',
     'Candidate `512` is rejected',
     'tag `09`',
-    '74` accepted binary fixtures',
-    '306` explicit rejection fixtures',
-    '388` unique fixture names',
+    '75` accepted binary fixtures',
+    '311` explicit rejection fixtures',
+    '394` unique fixture names',
     'fdrs-retirement-checkpoint-transition-body-v1',
     'fdrs-retirement-checkpoint-cumulative-root-step-v1'
 )) {
@@ -108,6 +117,12 @@ foreach ($required in @(
     '100,663,296'
 )) {
     if (-not $story.Contains($required)) { throw "Story is missing exact text: $required" }
+}
+foreach ($required in @(
+    'D4A vectors plus published D4B and a named compatible D4V external-authority boundary',
+    'signed posture-B authority remains an activation/release gate, not an implementation blocker'
+)) {
+    if (-not $d4cStory.Contains($required)) { throw "D4C story is missing exact dependency text: $required" }
 }
 
 [pscustomobject]@{
