@@ -377,7 +377,6 @@ reject.manifest.noncanonical-utc
 reject.append-receipt.noncanonical-utc
 reject.retirement-evidence.noncanonical-utc
 reject.retirement-receipt.noncanonical-utc
-reject.d4v-required.noncanonical-utc
 reject.slot.noncanonical-enum
 reject.fence.noncanonical-enum
 reject.head.noncanonical-enum

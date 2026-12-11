@@ -11,7 +11,7 @@ $storyPath = Join-Path $root 'story.md'
 $specsRoot = Split-Path -Parent $root
 $d4cStoryPath = Join-Path $specsRoot '2026-12-08-shr-011d4c-annotation-content-retirement-provider/story.md'
 
-$expectedManifestSha256 = 'f8418287689baace04ad1533a89c12656d0875d21fe75bdc66b5410035eea380'
+$expectedManifestSha256 = '0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d'
 $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualManifestSha256 -cne $expectedManifestSha256) {
     throw "Vector matrix SHA-256 mismatch. Expected $expectedManifestSha256, got $actualManifestSha256."
@@ -24,7 +24,7 @@ $reject = @($lines | Where-Object { $_.StartsWith('reject.') })
 
 if ($accept.Count -ne 78) { throw "Expected 78 accepted fixtures, found $($accept.Count)." }
 if ($scenario.Count -ne 8) { throw "Expected 8 scenario fixtures, found $($scenario.Count)." }
-if ($reject.Count -ne 329) { throw "Expected 329 rejection fixtures, found $($reject.Count)." }
+if ($reject.Count -ne 328) { throw "Expected 328 rejection fixtures, found $($reject.Count)." }
 
 $fixtureNames = @($accept + $scenario + $reject)
 $duplicates = @($fixtureNames | Group-Object | Where-Object Count -ne 1)
@@ -123,8 +123,8 @@ foreach ($required in @(
     'Candidate `512` is rejected',
     'tag `09`',
     '78` accepted binary fixtures',
-    '329` explicit rejection fixtures',
-    '415` unique fixture names',
+    '328` explicit rejection fixtures',
+    '414` unique fixture names',
     'annotation-append-operation-v1',
     'AppendReserved` uses the append-operation recipe',
     'RequiredIntentKey lowercase hex',

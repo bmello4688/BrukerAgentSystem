@@ -138,7 +138,7 @@ Canonical enum bytes always use the exact lower-kebab token, never the numeric v
 
 ## Required accepted fixtures
 
-The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `f8418287689baace04ad1533a89c12656d0875d21fe75bdc66b5410035eea380`: `78` accepted binary fixtures, `8` scenario/result fixtures, and `329` explicit rejection fixtures, for `415` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
+The proposed [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt) freezes every fixture name. Its matrix-only SHA-256 is `0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d`: `78` accepted binary fixtures, `8` scenario/result fixtures, and `328` explicit rejection fixtures, for `414` unique fixture names. The completed publication must provide each `accept.*` canonical `.bin` preimage plus a lowercase one-line `<64 hex>  <filename>` `.sha256` sidecar. It must also provide deterministic scenario/result JSON for every `scenario.*` row.
 
 Accepted families cover:
 
