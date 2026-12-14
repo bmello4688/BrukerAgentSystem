@@ -2,7 +2,7 @@
 
 ## State
 
-**Contract-first predecessor; D4R semantics/lower-maximum lane accepted, blocked on the named external authority.** The named deployment/operations checkpoint authority must still identify the controlled system of record, authentication mechanism, replication/DR behavior, rollback detection, and credential rotation. The proposed D4A canonical vector authority v2 freezes only the product-neutral Required/Covered/ProvenNotCommitted and local-mirror byte bindings using synthetic fixture identities; it does not select a deployment authority. D4V is independently publishable and must not depend on later DHS 0C2.
+**D4A byte authority published; D4V remains blocked on the named external authority.** D4V pins Agent OS publication `7f2b8984f91f201d75f99a6ab5d95f78a0bf9352`, package tree `992f0ee9cb1a60808d97b7cd7da1865b7a695799`, and completed-manifest SHA-256 `69ea849188502099679d2d0a64e2a3864807fecc77fb23d6c4feb1c83561c596` for the product-neutral Required/Covered/ProvenNotCommitted and local-mirror byte bindings. The named deployment/operations checkpoint authority must still identify the controlled system of record, authentication mechanism, replication/DR behavior, rollback detection, and credential rotation; synthetic D4A fixture identities do not select that authority. D4V is independently publishable, must not depend on later DHS 0C2, and remains Development NO-GO until the named authority and this exact repin receive independent acceptance.
 
 ## Outcome
 
