@@ -2,7 +2,7 @@
 
 ## State
 
-**Focused independent-reproduction successor; not yet published or normative.** Exact package `dd44fc1712bda09139c5f0df68ff5e5e15f3b17e` remains byte-frozen with UX/Security and Architecture Structural GO, but Domain correctly rejected its same-generator “independent” reproduction claim. D4B/D4C/D4V repins and Development remain blocked until an independent reviewer reproduces the package from the new self-contained input appendix without invoking/importing the canonical generator and Product, Domain, UX/Security, and Architecture accept the exact immutable successor.
+**Independent Domain reproduction PASS; final immutable successor review pending.** Exact package bytes remain unchanged from `dd44fc1712bda09139c5f0df68ff5e5e15f3b17e`. The self-contained input-authority successor `66a91d7078c3289e30a74329ac92e0f82d601b5c` passed an independent Domain implementation that did not execute/import the generator or recover semantic input from the package. The signed result is [`canonical-vector-independent-domain-reproduction-v2.md`](canonical-vector-independent-domain-reproduction-v2.md). D4B/D4C/D4V repins and Development remain blocked until Product, UX/Security, and Architecture accept and publish the exact immutable successor.
 
 ## Authority and scope
 
@@ -10,6 +10,7 @@
 - Matrix-only manifest: [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt), SHA-256 `0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d`.
 - Byte authority: [`canonical-vector-authority-v2.md`](canonical-vector-authority-v2.md), SHA-256 `e96be1f62fec6b6b9d830690a575da60dddb65b9130a4bff2974f3dd35312f38`.
 - Self-contained fixture-input authority: [`canonical-vector-inputs-v2.json`](canonical-vector-inputs-v2.json), SHA-256 `7d1ee9ef2933c50f09cd05e1c5456802931e00e13a1a075c0b84a17e36617896`; `78` complete accepted inputs plus `17` selected exact rejection mutations, one per rejection family.
+- Independent Domain reproduction record: [`canonical-vector-independent-domain-reproduction-v2.md`](canonical-vector-independent-domain-reproduction-v2.md), SHA-256 `847cebfee2597c7d492f9fafbc7cf71bd351e93e89a2f68b873806546b451396`.
 - Package-free generator source: [`canonical-vector-generator-v2.cs`](canonical-vector-generator-v2.cs), SHA-256 `c9ac1abf15cc78435cf75631e1e13582f03446f0b93f0ed810f613eeb26ba06d`.
 - Generator project: [`canonical-vector-generator-v2.csproj`](canonical-vector-generator-v2.csproj), SHA-256 `0c1e6ca28f0307dcab8882ddeca7c01133f2ae18c8947a3ce59845730a1fe0cf`.
 - Generated package: [`canonical-vectors-v2/`](canonical-vectors-v2/), exactly `494` files / `579,989` bytes.
@@ -50,7 +51,7 @@ A second invocation generated into a different previously absent directory and r
 
 The new input appendix removes every generator-private fixture input: it enumerates exact UUIDs/controlled IDs, all ASCII hash labels and fixed hashes, every canonical UTC value, complete ordered typed values for all `78` accepted fixtures, and exact mutations/category/offset expectations for `17` selected rejects covering every rejection family. The appendix explicitly prohibits using the generator or package as semantic input.
 
-A Product-owned disposable PowerShell spike, written separately and stored outside the Git worktree review scope, consumed only the Markdown/matrix/input appendix, independently implemented CBE/key/aggregate encoding and selected conformance rules, and reproduced all `78` accepted bytes plus all `17` selected rejects byte-identically with exact selected category/offset. It did not compile, execute, import, reflect over, or copy code from the C# generator. This validates appendix feasibility but does not substitute for the required immutable Domain reviewer reproduction record. Domain must independently repeat the authority-only reproduction against the frozen successor; the resulting record must be bound into an immutable successor before final triad acceptance.
+A Product-owned disposable PowerShell spike first validated appendix feasibility. Domain then independently repeated the authority-only reproduction against exact `66a91d7078c3289e30a74329ac92e0f82d601b5c` using CPython standard-library code written without generator/package semantic input. The reviewer reproduced all `78` accepted fixtures and `17` selected rejects byte-for-byte, including exact rejection category and zero-based offset. [`canonical-vector-independent-domain-reproduction-v2.md`](canonical-vector-independent-domain-reproduction-v2.md) binds the reviewer method, isolation conditions, exact hashes, counts, and results.
 
 Negative stress also passed:
 
