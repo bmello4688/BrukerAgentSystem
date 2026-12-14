@@ -71,4 +71,3 @@ All `78` accepted fixture identities are fixed by the completed manifest and inp
 ## Boundary
 
 This record closes the independent-reproduction requirement only. It does not authorize vector publication, downstream repins, provider or product implementation, posture-B activation, or Development. Final Product, UX/Security, and Architecture acceptance of the immutable successor remains required.
-

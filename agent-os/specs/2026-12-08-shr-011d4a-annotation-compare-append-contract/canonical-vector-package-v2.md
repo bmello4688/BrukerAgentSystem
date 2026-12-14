@@ -10,7 +10,7 @@
 - Matrix-only manifest: [`canonical-vector-manifest-v2.txt`](canonical-vector-manifest-v2.txt), SHA-256 `0760512cd15f8629f3b01fa4de7445d3e9fdb0fc43d6582377f3ed2b28f71f0d`.
 - Byte authority: [`canonical-vector-authority-v2.md`](canonical-vector-authority-v2.md), SHA-256 `e96be1f62fec6b6b9d830690a575da60dddb65b9130a4bff2974f3dd35312f38`.
 - Self-contained fixture-input authority: [`canonical-vector-inputs-v2.json`](canonical-vector-inputs-v2.json), SHA-256 `7d1ee9ef2933c50f09cd05e1c5456802931e00e13a1a075c0b84a17e36617896`; `78` complete accepted inputs plus `17` selected exact rejection mutations, one per rejection family.
-- Independent Domain reproduction record: [`canonical-vector-independent-domain-reproduction-v2.md`](canonical-vector-independent-domain-reproduction-v2.md), SHA-256 `847cebfee2597c7d492f9fafbc7cf71bd351e93e89a2f68b873806546b451396`.
+- Independent Domain reproduction record: [`canonical-vector-independent-domain-reproduction-v2.md`](canonical-vector-independent-domain-reproduction-v2.md), SHA-256 `ebbb888a2529e448614863b56986fdd2b42ff96e9be5bc478da2a18da7a9be52`.
 - Package-free generator source: [`canonical-vector-generator-v2.cs`](canonical-vector-generator-v2.cs), SHA-256 `c9ac1abf15cc78435cf75631e1e13582f03446f0b93f0ed810f613eeb26ba06d`.
 - Generator project: [`canonical-vector-generator-v2.csproj`](canonical-vector-generator-v2.csproj), SHA-256 `0c1e6ca28f0307dcab8882ddeca7c01133f2ae18c8947a3ce59845730a1fe0cf`.
 - Generated package: [`canonical-vectors-v2/`](canonical-vectors-v2/), exactly `494` files / `579,989` bytes.
