@@ -63,6 +63,7 @@ if ($authority.schemaRegistration.lifecycleVersion -ne 1 -or
     $authority.schemaRegistration.transition -ne 'uninitialized-to-sealed-atomic-v1' -or
     -not $authority.schemaRegistration.persistedSealRequired -or
     $authority.schemaRegistration.runtimeRegistrationSurface) { throw 'schema-registration' }
+if ($authority.fingerprintDomains.executionTrace -ne 'storage-sealed-admission-execution-trace-v1') { throw 'execution-trace-domain' }
 
 function ConvertTo-LengthPrefixedUtf8([string]$value) {
     $length = [Text.Encoding]::UTF8.GetByteCount($value)
@@ -116,12 +117,13 @@ $parsed = foreach ($row in $rows) {
     [pscustomobject]@{ Outcome = $parts[0]; Name = $parts[1]; Category = $parts[2]; Detail = $parts[3] }
 }
 if (($parsed.Name | Select-Object -Unique).Count -ne $parsed.Count) { throw 'matrix-duplicate-name' }
-if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 30) { throw 'matrix-accept-count' }
+if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 32) { throw 'matrix-accept-count' }
 if (($parsed | Where-Object Outcome -eq 'reject').Count -ne 93) { throw 'matrix-reject-count' }
 
 $requiredNames = @(
     'single-partition.compatibility', 'multi-partition.two-declarations',
     'capability.virgin-all-empty', 'capability.all-four-match',
+    'capability.record-predicate-nonmatch', 'capability.physical-id-order',
     'declaration.reversed', 'route.undeclared-query', 'guard.int64-max',
     'ambiguous.observation-substitution', 'registration.mutated-restart',
     'registration.unauthorized-composer', 'registration.concurrent-different-descriptor',
@@ -138,10 +140,25 @@ foreach ($name in $requiredNames) {
 }
 
 $modelResult = & $modelVerifierPath | ConvertFrom-Json
-if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 30 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 123) {
+if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 32 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 125) {
     throw 'model-verifier'
 }
 $vectors = Get-Content -LiteralPath $vectorsPath -Raw | ConvertFrom-Json
+$capabilityCases = @($vectors.cases | Where-Object { $_.input.invocation.enabled })
+foreach ($case in $capabilityCases) {
+    $executionNames = @($case.input.execution.PSObject.Properties.Name)
+    foreach ($forbidden in @('existingEvidence','matchedSeekOrdinals','selectedPhysicalIds')) {
+        if ($forbidden -in $executionNames) { throw "trusted-execution-input:$($case.name):$forbidden" }
+    }
+    $usageNames = @($case.input.usage.PSObject.Properties.Name)
+    foreach ($forbidden in @('queries','projectedRows','projectedPayloadBytes')) {
+        if ($forbidden -in $usageNames) { throw "trusted-usage-input:$($case.name):$forbidden" }
+    }
+    if ($null -ne $case.expected.executionTrace -and
+        [string]$case.expected.executionTrace.fingerprint -notmatch '^[0-9a-f]{64}$') {
+        throw "execution-trace-fingerprint:$($case.name)"
+    }
+}
 $inputHashes = foreach ($case in $vectors.cases) {
     $canonical = [ordered]@{ input = $case.input; preState = $case.preState; injection = $case.injection } | ConvertTo-Json -Depth 100 -Compress
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -154,26 +171,57 @@ function Get-Vector([string]$name) {
     if ($matches.Count -ne 1) { throw "vector-name:$name" }
     $matches[0]
 }
+$nonmatch = Get-Vector 'capability.record-predicate-nonmatch'
+$nonmatchDocuments = @((@($nonmatch.preState.partitions | Where-Object key -eq 'provider/a'))[0].documents)
+if ($nonmatchDocuments.Count -ne 1 -or
+    $nonmatchDocuments[0].collection -ne 'fdrs_records_v1' -or
+    $nonmatchDocuments[0].fields.payloadKind -ne 'event-other' -or
+    $nonmatch.expected.existingEvidence -ne $false -or
+    $nonmatch.expected.executionTrace.queries -ne 4 -or
+    @($nonmatch.expected.executionTrace.selectedPhysicalIds).Count -ne 0) { throw 'predicate-nonmatch-vector' }
+
+$physicalOrder = Get-Vector 'capability.physical-id-order'
+$physicalDocuments = @((@($physicalOrder.preState.partitions | Where-Object key -eq 'provider/a'))[0].documents)
+if ($physicalDocuments.Count -ne 2 -or
+    @($physicalOrder.expected.executionTrace.selectedPhysicalIds).Count -ne 1 -or
+    $physicalOrder.expected.executionTrace.selectedPhysicalIds[0] -ne 'record-a' -or
+    $physicalOrder.expected.executionTrace.queries -ne 4 -or
+    $physicalOrder.expected.executionTrace.projectedRows -ne 1) { throw 'physical-id-order-vector' }
+
+$allFour = Get-Vector 'capability.all-four-match'
+if (($allFour.expected.executionTrace.matchedSeekOrdinals -join ',') -ne '1,2,3,4' -or
+    ($allFour.expected.executionTrace.selectedPhysicalIds -join ',') -ne 'record-001,receipt-001,head-001,manifest-001' -or
+    $allFour.expected.executionTrace.queries -ne 4 -or
+    $allFour.expected.executionTrace.projectedRows -ne 4 -or
+    $allFour.expected.executionTrace.projectedPayloadBytes -ne 0 -or
+    $allFour.expected.executionTrace.earlyExit) { throw 'all-four-derived-trace' }
+
+$earlyExit = Get-Vector 'seek.early-exit'
+if (-not $earlyExit.expected.executionTrace.earlyExit -or
+    $earlyExit.expected.executionTrace.queries -ne 1 -or
+    $earlyExit.expected.category -ne 'Corruption' -or
+    -not $earlyExit.expected.zeroMutation) { throw 'early-exit-derived-trace' }
+
 $boundaryPairs = @(
-    @('multi-partition.two-declarations','request.partitions',2,'declaration.third','request.partitions',3),
-    @('boundary.provisional-materialized-row-1585','usage.materializedRows',1585,'provisional-limit.materialized-row-1586','usage.materializedRows',1586),
-    @('boundary.provisional-provider-query-16','usage.providerQueries',16,'provisional-limit.provider-query-17','usage.providerQueries',17),
-    @('boundary.provisional-decoded-byte-67108864','usage.decodedDocumentBytes',67108864,'provisional-limit.decoded-byte-67108865','usage.decodedDocumentBytes',67108865),
-    @('boundary.provisional-transaction-byte-16777216','usage.transactionMaterialBytes',16777216,'provisional-limit.transaction-byte-16777217','usage.transactionMaterialBytes',16777217),
-    @('boundary.provisional-memory-acceptance-80530636','usage.workingMemoryAcceptanceBytes',80530636,'provisional-limit.memory-acceptance-byte-80530637','usage.workingMemoryAcceptanceBytes',80530637),
-    @('boundary.provisional-memory-hard-100663296','usage.workingMemoryHardBytes',100663296,'provisional-limit.memory-hard-byte-100663297','usage.workingMemoryHardBytes',100663297),
-    @('boundary.provisional-deadline-acceptance-24000ms','usage.operationAcceptanceMilliseconds',24000,'provisional-limit.deadline-acceptance-after-24000ms','usage.operationAcceptanceMilliseconds',24001),
-    @('boundary.provisional-deadline-hard-30000ms','usage.operationHardMilliseconds',30000,'provisional-limit.deadline-hard-after-30000ms','usage.operationHardMilliseconds',30001),
-    @('capability.virgin-all-empty','usage.queries',4,'seek.query-five','usage.queries',5),
-    @('capability.all-four-match','usage.projectedRows',4,'seek.row-five','usage.projectedRows',5),
-    @('capability.virgin-all-empty','usage.projectedPayloadBytes',0,'seek.payload-byte-one','usage.projectedPayloadBytes',1),
-    @('boundary.seek-memory-1048576','usage.workingMemoryBytes',1048576,'seek.memory-byte-1048577','usage.workingMemoryBytes',1048577),
-    @('boundary.seek-deadline-5000ms','usage.elapsedMilliseconds',5000,'seek.deadline-after-5000ms','usage.elapsedMilliseconds',5001)
+    @('multi-partition.two-declarations','input.request.partitions',2,'declaration.third','input.request.partitions',3),
+    @('boundary.provisional-materialized-row-1585','input.usage.materializedRows',1585,'provisional-limit.materialized-row-1586','input.usage.materializedRows',1586),
+    @('boundary.provisional-provider-query-16','input.usage.providerQueries',16,'provisional-limit.provider-query-17','input.usage.providerQueries',17),
+    @('boundary.provisional-decoded-byte-67108864','input.usage.decodedDocumentBytes',67108864,'provisional-limit.decoded-byte-67108865','input.usage.decodedDocumentBytes',67108865),
+    @('boundary.provisional-transaction-byte-16777216','input.usage.transactionMaterialBytes',16777216,'provisional-limit.transaction-byte-16777217','input.usage.transactionMaterialBytes',16777217),
+    @('boundary.provisional-memory-acceptance-80530636','input.usage.workingMemoryAcceptanceBytes',80530636,'provisional-limit.memory-acceptance-byte-80530637','input.usage.workingMemoryAcceptanceBytes',80530637),
+    @('boundary.provisional-memory-hard-100663296','input.usage.workingMemoryHardBytes',100663296,'provisional-limit.memory-hard-byte-100663297','input.usage.workingMemoryHardBytes',100663297),
+    @('boundary.provisional-deadline-acceptance-24000ms','input.usage.operationAcceptanceMilliseconds',24000,'provisional-limit.deadline-acceptance-after-24000ms','input.usage.operationAcceptanceMilliseconds',24001),
+    @('boundary.provisional-deadline-hard-30000ms','input.usage.operationHardMilliseconds',30000,'provisional-limit.deadline-hard-after-30000ms','input.usage.operationHardMilliseconds',30001),
+    @('capability.virgin-all-empty','expected.executionTrace.queries',4,'seek.query-five','expected.executionTrace.queries',5),
+    @('capability.all-four-match','expected.executionTrace.projectedRows',4,'seek.row-five','expected.executionTrace.projectedRows',5),
+    @('capability.virgin-all-empty','expected.executionTrace.projectedPayloadBytes',0,'seek.payload-byte-one','expected.executionTrace.projectedPayloadBytes',1),
+    @('boundary.seek-memory-1048576','input.usage.workingMemoryBytes',1048576,'seek.memory-byte-1048577','input.usage.workingMemoryBytes',1048577),
+    @('boundary.seek-deadline-5000ms','input.usage.elapsedMilliseconds',5000,'seek.deadline-after-5000ms','input.usage.elapsedMilliseconds',5001)
 )
 foreach ($pair in $boundaryPairs) {
     $acceptedCase = Get-Vector $pair[0]; $rejectedCase = Get-Vector $pair[3]
-    $acceptedValue = $acceptedCase.input; foreach ($part in $pair[1].Split('.')) { $acceptedValue = $acceptedValue.$part }
-    $rejectedValue = $rejectedCase.input; foreach ($part in $pair[4].Split('.')) { $rejectedValue = $rejectedValue.$part }
+    $acceptedValue = $acceptedCase; foreach ($part in $pair[1].Split('.')) { $acceptedValue = $acceptedValue.$part }
+    $rejectedValue = $rejectedCase; foreach ($part in $pair[4].Split('.')) { $rejectedValue = $rejectedValue.$part }
     if ($acceptedValue -is [array]) { $acceptedValue = $acceptedValue.Count }
     if ($rejectedValue -is [array]) { $rejectedValue = $rejectedValue.Count }
     if ([long]$acceptedValue -ne [long]$pair[2] -or [long]$rejectedValue -ne [long]$pair[5]) { throw "boundary:$($pair[0])" }
@@ -183,11 +231,12 @@ $contract = Get-Content -LiteralPath $contractPath -Raw
 $feasibility = Get-Content -LiteralPath $feasibilityPath -Raw
 foreach ($needle in @('ExecuteMultiPartitionV1Async', 'ExecuteSealedAdmissionCapabilityV1Async',
     'StringComparer.Ordinal', 'storage-sealed-admission-descriptor-v1',
+    'storage-sealed-admission-execution-trace-v1', 'model evidence only',
     'No shadow projection', '9c61836c7b7e2df72a0b577403b999e6722d1239')) {
     if ($contract.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "contract-missing:$needle" }
 }
 foreach ($needle in @('LiteDatabase.BeginTrans', 'native snapshot/majority transaction',
-    'four seeks', 'zero partial visibility', 'e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5')) {
+    'four seeks', 'no supplied result', 'zero partial visibility', 'e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5')) {
     if ($feasibility.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "feasibility-missing:$needle" }
 }
 
@@ -204,9 +253,9 @@ foreach ($entry in $hashes.GetEnumerator()) {
 
 [pscustomobject]@{
     Result = 'PASS'
-    Accepted = 30
+    Accepted = 32
     Rejected = 93
-    Total = 123
+    Total = 125
     VectorSha256 = $modelResult.VectorSha256
     Hashes = $hashes
 } | ConvertTo-Json -Depth 4

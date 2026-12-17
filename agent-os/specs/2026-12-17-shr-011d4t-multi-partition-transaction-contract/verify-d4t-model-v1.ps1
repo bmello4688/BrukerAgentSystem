@@ -99,14 +99,72 @@ function Get-StateRoot($state) {
             $lines.Add("partition.$i.document.$j.collection=$(ConvertTo-Lp ([string]$d.collection))")
             $lines.Add("partition.$i.document.$j.id=$(ConvertTo-Lp ([string]$d.id))")
             $lines.Add("partition.$i.document.$j.payloadHash=$($d.payloadHash)")
+            $fields=@($d.fields.psobject.Properties | Sort-Object Name)
+            $lines.Add("partition.$i.document.$j.fieldCount=$($fields.Count)")
+            for ($k=0; $k -lt $fields.Count; $k++) {
+                $lines.Add("partition.$i.document.$j.field.$k.name=$(ConvertTo-Lp ([string]$fields[$k].Name))")
+                $lines.Add("partition.$i.document.$j.field.$k.value=$(ConvertTo-Lp ([string]$fields[$k].Value))")
+            }
         }
     }
     Get-Utf8Hash (($lines -join "`n") + "`n")
+}
+
+function Invoke-SealedAdmissionSeeks($case) {
+    $provider=@($case.preState.partitions | Where-Object key -eq 'provider/a')[0]
+    $matched=[Collections.Generic.List[int]]::new()
+    $queries=0
+    $projectedRows=0
+    $selectedPhysicalIds=[Collections.Generic.List[string]]::new()
+    $earlyExit=$false
+    foreach ($seek in @($case.input.schema.descriptor.seeks | Sort-Object ordinal)) {
+        $queries++
+        $candidates=@($provider.documents | Where-Object collection -eq $seek.collection)
+        if ($null -ne $seek.predicate) {
+            $field=[string]$seek.predicate.field
+            $value=[string]$seek.predicate.value.canonicalValue
+            $candidates=@($candidates | Where-Object { $null -ne $_.fields -and [string]$_.fields.$field -eq $value })
+        }
+        $match=@($candidates | Sort-Object id | Select-Object -First ([int]$seek.limit))
+        if ($match.Count -gt 0) {
+            $matched.Add([int]$seek.ordinal)
+            $projectedRows += $match.Count
+            foreach ($document in $match) { $selectedPhysicalIds.Add([string]$document.id) }
+            if ($case.injection.boundary -eq 'early-exit-after-first-match') { $earlyExit=$true; break }
+        }
+    }
+    $queries += [int]$case.injection.extraQueries
+    $projectedRows += [int]$case.injection.extraProjectedRows
+    [pscustomobject]@{
+        Queries=$queries
+        ProjectedRows=$projectedRows
+        ProjectedPayloadBytes=[int]$case.injection.extraProjectedPayloadBytes
+        MatchedSeekOrdinals=@($matched)
+        SelectedPhysicalIds=@($selectedPhysicalIds)
+        ExistingEvidence=($matched.Count -gt 0)
+        EarlyExit=$earlyExit
+    }
+}
+
+function Get-ExecutionTraceFingerprint($case, $trace) {
+    $text=@(
+        'storage-sealed-admission-execution-trace-v1',
+        [string]$case.input.schema.descriptor.descriptorFingerprint,
+        (Get-StateRoot $case.preState),
+        [string]$trace.Queries,
+        ((@($trace.MatchedSeekOrdinals) -join ',')),
+        ((@($trace.SelectedPhysicalIds) | ForEach-Object { ConvertTo-Lp $_ }) -join ','),
+        [string]$trace.ProjectedRows,
+        [string]$trace.ProjectedPayloadBytes,
+        $(if ($trace.EarlyExit) { '1' } else { '0' })
+    ) -join "`n"
+    Get-Utf8Hash ($text + "`n")
 }
 function New-Result([string]$category, [string]$diagnostic, $postState, $case) {
     [pscustomobject]@{
         Category=$category; Diagnostic=$diagnostic; PostState=$postState
         ExistingEvidence=$null; InvocationFingerprint=$null; ObservationFingerprint=$null
+        ExecutionTrace=$null
         CommittedVersions=@()
     }
 }
@@ -222,8 +280,10 @@ function Invoke-Model($case) {
             return Reject 'Conflict' 'multi-partition-guard-conflict-v1' $case
         }
         if (-not (Test-DescriptorExact $input.schema.descriptor)) { return Reject 'Corruption' 'sealed-capability-mismatch-v1' $case }
-        if ([long]$u.queries -gt [long]$b.maximumQueries -or [long]$u.projectedRows -gt [long]$b.maximumProjectedRows -or
-            [long]$u.projectedPayloadBytes -gt [long]$b.maximumProjectedPayloadBytes -or
+        $trace=Invoke-SealedAdmissionSeeks $case
+        if ($trace.EarlyExit) { return Reject 'Corruption' 'sealed-capability-mismatch-v1' $case }
+        if ([long]$trace.Queries -gt [long]$b.maximumQueries -or [long]$trace.ProjectedRows -gt [long]$b.maximumProjectedRows -or
+            [long]$trace.ProjectedPayloadBytes -gt [long]$b.maximumProjectedPayloadBytes -or
             [long]$u.workingMemoryBytes -gt [long]$b.maximumWorkingMemoryBytes -or
             [long]$u.elapsedMilliseconds -gt [long]$b.maximumOperationMilliseconds) {
             return Reject 'CapabilityNotSupported' 'sealed-capability-resource-limit-v1' $case
@@ -231,7 +291,7 @@ function Invoke-Model($case) {
         if (@($input.execution.disclosureFields).Count -ne 0) { return Reject 'Corruption' 'sealed-capability-invocation-invalid-v1' $case }
         if ($input.execution.proofAuthorityUsed) { return Reject 'CapabilityNotSupported' 'sealed-capability-invocation-invalid-v1' $case }
         $invFp=Get-InvocationFingerprint $inv $requestFingerprint
-        $obsFp=Get-ObservationFingerprint $invFp ([bool]$input.execution.existingEvidence)
+        $obsFp=Get-ObservationFingerprint $invFp $trace.ExistingEvidence
         if ($inv.suppliedInvocationFingerprint -ne $invFp -or $inv.suppliedObservationFingerprint -ne $obsFp) {
             return Reject 'Corruption' 'multi-partition-commit-ambiguous-v1' $case
         }
@@ -243,7 +303,18 @@ function Invoke-Model($case) {
     $post=Copy-Json $pre
     $result=New-Result 'Success' 'success-v1' $post $case
     $result.InvocationFingerprint=$invFp; $result.ObservationFingerprint=$obsFp
-    if ($input.invocation.enabled) { $result.ExistingEvidence=[bool]$input.execution.existingEvidence }
+    if ($input.invocation.enabled) { $result.ExistingEvidence=$trace.ExistingEvidence }
+    if ($input.invocation.enabled) {
+        $result.ExecutionTrace=[pscustomobject]@{
+            queries=$trace.Queries
+            matchedSeekOrdinals=@($trace.MatchedSeekOrdinals)
+            selectedPhysicalIds=@($trace.SelectedPhysicalIds)
+            projectedRows=$trace.ProjectedRows
+            projectedPayloadBytes=$trace.ProjectedPayloadBytes
+            earlyExit=$trace.EarlyExit
+            fingerprint=(Get-ExecutionTraceFingerprint $case $trace)
+        }
+    }
     if ($input.execution.commitIntent) {
         foreach ($statePartition in $post.partitions) {
             if ($statePartition.key -in $keys) { $statePartition.guardVersion=[long]$statePartition.guardVersion+1 }
@@ -284,6 +355,9 @@ foreach ($case in $package.cases) {
         if ($case.expected.existingEvidence -ne $actual.ExistingEvidence) { throw "existing-evidence:$($case.name)" }
         if ($case.expected.invocationFingerprint -ne $actual.InvocationFingerprint) { throw "invocation-fingerprint:$($case.name)" }
         if ($case.expected.observationFingerprint -ne $actual.ObservationFingerprint) { throw "observation-fingerprint:$($case.name)" }
+        if ((ConvertTo-CompactJson $case.expected.executionTrace) -ne (ConvertTo-CompactJson $actual.ExecutionTrace)) {
+            throw "execution-trace:$($case.name):expected=$(ConvertTo-CompactJson $case.expected.executionTrace):actual=$(ConvertTo-CompactJson $actual.ExecutionTrace)"
+        }
         if ((ConvertTo-CompactJson $case.expected.committedVersions) -ne (ConvertTo-CompactJson $actual.CommittedVersions)) { throw "committed-versions:$($case.name)" }
     }
 }

@@ -17,7 +17,9 @@ accept|capability.receipt-match|Success|existing-evidence-true
 accept|capability.head-match|Success|existing-evidence-true
 accept|capability.manifest-match|Success|existing-evidence-true
 accept|capability.all-four-match|Success|four-seeks-one-bit
-accept|capability.guard-conflict-retry|Success|eight-total-seeks
+accept|capability.record-predicate-nonmatch|Success|existing-evidence-false
+accept|capability.physical-id-order|Success|existing-evidence-true
+accept|capability.guard-conflict-retry|Success|retry-fresh-four-seeks
 accept|capability.observation-bound-ambiguity|Success|exact-observation
 accept|boundary.provisional-materialized-row-1585|Success|maximum-materialized-rows
 accept|boundary.provisional-provider-query-16|Success|maximum-provider-queries

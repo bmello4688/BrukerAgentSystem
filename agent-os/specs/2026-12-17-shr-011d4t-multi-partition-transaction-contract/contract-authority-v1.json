@@ -94,7 +94,8 @@
     "descriptor": "storage-sealed-admission-descriptor-v1",
     "registry": "storage-sealed-admission-registry-v1",
     "invocation": "storage-sealed-admission-invocation-v1",
-    "observation": "storage-sealed-admission-observation-v1"
+    "observation": "storage-sealed-admission-observation-v1",
+    "executionTrace": "storage-sealed-admission-execution-trace-v1"
   },
   "diagnostics": [
     "multi-partition-request-invalid-v1",
