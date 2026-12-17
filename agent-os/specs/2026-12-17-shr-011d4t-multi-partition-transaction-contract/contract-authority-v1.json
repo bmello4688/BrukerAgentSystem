@@ -16,62 +16,85 @@
   "sealedAdmission": {
     "contractVersion": 1,
     "capabilityId": "fdrs-annotation-activation-admission-v1",
-    "descriptorFingerprint": "8590a9bf0017330d5b0a5731d00a91676498af41b208a67c554a094ac8af1c8c",
+    "descriptorFingerprint": "a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd",
     "purposeId": "fdrs-annotation-activation-v1",
     "declarationRule": "provider-partition-only-v1",
-    "executionRule": "four-seeks-no-early-exit-or-v1",
-    "resultProjection": "existing-evidence-bit-only-v1",
-    "maximumQueries": 4,
-    "maximumProjectedRows": 4,
-    "maximumProjectedPayloadBytes": 0,
-    "maximumWorkingMemoryBytes": 1048576,
-    "maximumOperationMilliseconds": 5000,
+    "noEarlyExit": true,
+    "reduction": 1,
+    "bounds": {
+      "maximumQueries": 4,
+      "maximumProjectedRows": 4,
+      "maximumProjectedPayloadBytes": 0,
+      "maximumWorkingMemoryBytes": 1048576,
+      "maximumOperationMilliseconds": 5000
+    },
     "seeks": [
       {
         "ordinal": 1,
         "collection": "fdrs_records_v1",
         "index": "records-by-payload-kind-id-v1",
-        "filterField": "payloadKind",
-        "filterComparison": "Equal",
-        "filterValue": "event-annotation-added",
-        "sort": "physical-id-ascending-v1",
+        "predicate": {
+          "field": "payloadKind",
+          "comparison": 1,
+          "value": {
+            "kind": 1,
+            "canonicalValue": "event-annotation-added"
+          }
+        },
+        "sort": 1,
         "limit": 1,
-        "projection": "physical-id-only-v1"
+        "projection": 1
       },
       {
         "ordinal": 2,
         "collection": "fdrs_append_receipts_v1",
         "index": "append-receipts-by-payload-kind-id-v1",
-        "filterField": "payloadKind",
-        "filterComparison": "Equal",
-        "filterValue": "event-annotation-added",
-        "sort": "physical-id-ascending-v1",
+        "predicate": {
+          "field": "payloadKind",
+          "comparison": 1,
+          "value": {
+            "kind": 1,
+            "canonicalValue": "event-annotation-added"
+          }
+        },
+        "sort": 1,
         "limit": 1,
-        "projection": "physical-id-only-v1"
+        "projection": 1
       },
       {
         "ordinal": 3,
         "collection": "fdrs_annotation_heads_v1",
         "index": "annotation-heads-by-id-v1",
-        "filterField": null,
-        "filterComparison": null,
-        "filterValue": null,
-        "sort": "physical-id-ascending-v1",
+        "predicate": null,
+        "sort": 1,
         "limit": 1,
-        "projection": "physical-id-only-v1"
+        "projection": 1
       },
       {
         "ordinal": 4,
         "collection": "fdrs_annotation_manifest_v1",
         "index": "annotation-manifest-by-id-v1",
-        "filterField": null,
-        "filterComparison": null,
-        "filterValue": null,
-        "sort": "physical-id-ascending-v1",
+        "predicate": null,
+        "sort": 1,
         "limit": 1,
-        "projection": "physical-id-only-v1"
+        "projection": 1
       }
     ]
+  },
+  "schemaRegistration": {
+    "lifecycleVersion": 1,
+    "registryId": "sealed-admission-registry-v1",
+    "authorityKind": "host-issued-schema-composition-v1",
+    "transition": "uninitialized-to-sealed-atomic-v1",
+    "persistedSealRequired": true,
+    "runtimeRegistrationSurface": false,
+    "rollbackPolicy": "fail-closed-corruption-v1"
+  },
+  "fingerprintDomains": {
+    "descriptor": "storage-sealed-admission-descriptor-v1",
+    "registry": "storage-sealed-admission-registry-v1",
+    "invocation": "storage-sealed-admission-invocation-v1",
+    "observation": "storage-sealed-admission-observation-v1"
   },
   "diagnostics": [
     "multi-partition-request-invalid-v1",

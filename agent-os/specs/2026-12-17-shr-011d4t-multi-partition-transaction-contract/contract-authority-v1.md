@@ -33,6 +33,7 @@ public sealed record StorageMultiPartitionAmbiguousContextV1(
     byte[]? ProviderScopeFingerprint,
     byte[]? StorageDeploymentFingerprint,
     byte[]? AdmissionContextFingerprint,
+    byte[]? InvocationFingerprint,
     byte[]? ObservationFingerprint);
 
 public sealed record StorageMultiPartitionTransactionRequestV1<T>(
@@ -50,6 +51,7 @@ public sealed record StorageMultiPartitionCommitV1<T>(
     IReadOnlyList<StoragePartitionCommitVersionV1> PartitionVersions,
     byte[] RequestFingerprint,
     byte[]? RegisteredCapabilityFingerprint,
+    byte[]? InvocationFingerprint,
     byte[]? ObservationFingerprint);
 
 public interface IMultiPartitionStorageTransactionV1
@@ -74,28 +76,56 @@ public interface IMultiPartitionStorageTransactionV1
 
 public interface ITransactionalDocumentStoreV1 : ITransactionalDocumentStore
 {
-    ValueTask<StorageResult<IReadOnlyList<RegisteredSealedAdmissionCapabilityV1>>>
-        EnsureSealedAdmissionCapabilitiesV1Async(
-            IReadOnlyList<SealedAdmissionCapabilityDescriptorV1> descriptors,
-            CancellationToken cancellationToken = default);
     ValueTask<StorageResult<StorageMultiPartitionCommitV1<T>>>
         ExecuteMultiPartitionV1Async<T>(
             StorageMultiPartitionTransactionRequestV1<T> request,
             CancellationToken cancellationToken = default);
 }
+
+public sealed class StorageSchemaCompositionAuthorityV1
+{
+    internal StorageSchemaCompositionAuthorityV1();
+}
+
+public sealed record SealedAdmissionRegistrySealV1(
+    int LifecycleVersion,
+    byte[] StorageDeploymentFingerprint,
+    string ProviderKind,
+    byte[] SchemaCompositionFingerprint,
+    byte[] DescriptorRegistryFingerprint,
+    long SealGeneration,
+    byte[] SealFingerprint);
+
+public interface ITransactionalDocumentStoreSchemaV1
+{
+    ValueTask<StorageResult<SealedAdmissionRegistrySealV1>>
+        ComposeAndSealAdmissionRegistryV1Async(
+            StorageSchemaCompositionAuthorityV1 authority,
+            byte[] storageDeploymentFingerprint,
+            string providerKind,
+            byte[] schemaCompositionFingerprint,
+            IReadOnlyList<SealedAdmissionCapabilityDescriptorV1> descriptors,
+            CancellationToken cancellationToken = default);
+}
 ```
 
-The additive interface may instead be exposed by a capability interface implemented by the same store; the type names and behavior remain exact. Existing callers neither reference nor observe it.
+The runtime and schema-composition interfaces are distinct and MUST NOT be combined. `ITransactionalDocumentStoreV1` contains no registration, mutation, unseal, or deletion method. `StorageSchemaCompositionAuthorityV1` is host-issued, has no public constructor or deserialization path, is unavailable from runtime dependency injection, and is accepted only while composing provider schema before the runtime store is published. Existing callers neither reference nor observe either additive interface.
 
 ### Sealed-capability DTOs
 
 ```csharp
+public enum SealedAdmissionScalarKindV1 { Utf8String = 1 }
+public enum SealedAdmissionComparisonV1 { Equal = 1 }
 public enum SealedAdmissionProjectionV1 { PhysicalIdOnly = 1 }
 public enum SealedAdmissionReductionV1 { AnyMatch = 1 }
 public enum SealedAdmissionSortV1 { PhysicalIdAscending = 1 }
 
+public sealed record SealedAdmissionScalarV1(
+    SealedAdmissionScalarKindV1 Kind, string CanonicalValue);
+
 public sealed record SealedAdmissionPredicateV1(
-    string Field, StorageComparison Comparison, StorageScalar Value);
+    string Field, SealedAdmissionComparisonV1 Comparison,
+    SealedAdmissionScalarV1 Value);
 
 public sealed record SealedAdmissionSeekV1(
     int Ordinal, string Collection, string Index,
@@ -128,7 +158,9 @@ public sealed record SealedAdmissionInvocationV1(
     int AttemptOrdinal);
 
 public sealed record SealedAdmissionObservationV1(
-    bool ExistingEvidence, byte[] ObservationFingerprint);
+    bool ExistingEvidence,
+    byte[] InvocationFingerprint,
+    byte[] ObservationFingerprint);
 ```
 
 All fingerprint fields are exactly 32 raw SHA-256 bytes. They are never rendered text in provider documents or API DTOs.
@@ -159,26 +191,32 @@ Attempt ordinal is deliberately outside the logical request fingerprint and is b
 
 Cancellation before provider commit begins returns `Canceled` / `multi-partition-canceled-v1` with zero mutation. Once commit has begun, cancellation or lost acknowledgement is `AmbiguousCommit` / `multi-partition-commit-ambiguous-v1`; it is never reported as canceled. The resolver receives the complete context shown above and resolves the transaction set as one unit. It cannot resolve one partition independently or re-execute mutation. `Resolved`, `NotCommitted`, and `Unavailable` retain their published meanings.
 
-## Immutable registration and fingerprints
+## Immutable schema registration, persisted seal, and fingerprints
 
-Common.Reports owns the exact descriptor in the JSON authority. Common.DataService contains no FDRS name or predicate. Registration occurs only through schema composition, before runtime transactions:
+Common.Reports owns the exact descriptor in the JSON authority. Common.DataService contains no FDRS name or predicate. Registration occurs only through `ITransactionalDocumentStoreSchemaV1` during privileged schema composition, before the runtime store is published:
 
-- a registration batch has unique capability IDs;
-- exact byte-identical re-attestation after restart is idempotent;
-- the same capability ID with different descriptor bytes/fingerprint is corruption;
-- runtime callers cannot register, mutate, unregister, or substitute a descriptor;
-- every collection/index named by a descriptor must already exist in the same reviewed schema composition.
+- `StorageSchemaCompositionAuthorityV1` is authenticated and host-issued; absent, forged, serialized, replayed from another deployment, or runtime-obtained authority is rejected before registry I/O;
+- descriptor creation, every collection/index validation, registry fingerprint creation, and the persisted registry transition from `Uninitialized` to `Sealed` occur in one provider-native schema-composition transaction;
+- a registration batch has unique capability IDs and every collection/index named by a descriptor already exists in that same reviewed composition;
+- runtime transactions are unavailable until the persisted seal commits; `ITransactionalDocumentStoreV1` exposes execution only and has no registration surface;
+- exact byte-identical re-attestation after restart is read-only and idempotent;
+- the same capability ID with different descriptor bytes/fingerprint, a missing/unsealed registry after prior seal, lower seal generation, rollback, descriptor-only partial state, seal-only partial state, or registry/seal mismatch is corruption;
+- concurrent composition races are serialized by the persisted `Uninitialized -> Sealed` transition: one exact composition may win, an exact loser re-attests, and a differing loser fails closed with zero mutation;
+- there is no unseal, descriptor add/remove/replace, registry delete, or repair path in v1.
 
-Descriptor canonical bytes use this product-neutral encoding. Every assignment below is one ASCII line; strings use `<UTF-8-byte-length decimal>:<UTF-8 bytes>`; null is literal `null`; integers are invariant unsigned decimal; and the final line has one LF. The exact line order is:
+`SealedAdmissionRegistrySealV1` is persisted outside domain collections and binds lifecycle version `1`, the exact raw `StorageDeploymentFingerprint`, provider kind (`litedb` or `mongodb`), exact schema-composition fingerprint, descriptor-registry fingerprint, strictly positive seal generation, and its self-fingerprint. The seal and descriptor registry are read in one snapshot on every runtime store open. A missing or changed seal never falls back to an empty registry.
+
+Descriptor canonical bytes use this product-neutral encoding. The JSON `sealedAdmission` object is an exact representation of every `SealedAdmissionCapabilityDescriptorV1` field: `descriptorFingerprint` represents `SelfFingerprint` and is excluded from its own preimage. Every assignment below is one ASCII line; strings use `<UTF-8-byte-length decimal>:<UTF-8 bytes>`; null is literal `null`; booleans are `0` or `1`; enums are their invariant unsigned decimal values; scalar values encode both kind and canonical value; integers are invariant unsigned decimal; and the final line has one LF. The exact line order is:
 
 1. domain `storage-sealed-admission-descriptor-v1`;
-2. `contractVersion`, `capabilityId`, `purposeId`, `declarationRule`, `executionRule`, `resultProjection`;
-3. for each seek in ascending ordinal: `seek.<n>.ordinal`, `.collection`, `.index`, `.filterField`, `.filterComparison`, `.filterValue`, `.sort`, `.limit`, `.projection`;
-4. `bounds.maximumQueries`, `.maximumProjectedRows`, `.maximumProjectedPayloadBytes`, `.maximumWorkingMemoryBytes`, `.maximumOperationMilliseconds`.
+2. `contractVersion`, `capabilityId`, `purposeId`, `declarationRule`;
+3. for each seek in ascending ordinal: `seek.<n>.ordinal`, `.collection`, `.index`, `.predicate.field`, `.predicate.comparison`, `.predicate.value.kind`, `.predicate.value.canonicalValue`, `.sort`, `.limit`, `.projection`; all four predicate fields are literal `null` when the predicate is null;
+4. `noEarlyExit`, `reduction`;
+5. `bounds.maximumQueries`, `.maximumProjectedRows`, `.maximumProjectedPayloadBytes`, `.maximumWorkingMemoryBytes`, `.maximumOperationMilliseconds`.
 
 Each non-domain line is `<field-name>=<encoded-value>`. There is no whitespace around `=` and no BOM or CR.
 
-`DescriptorFingerprint = SHA256(canonical descriptor bytes excluding descriptorFingerprint/SelfFingerprint)`. For the exact descriptor it is `8590a9bf0017330d5b0a5731d00a91676498af41b208a67c554a094ac8af1c8c`.
+`DescriptorFingerprint = SHA256(canonical descriptor bytes excluding descriptorFingerprint/SelfFingerprint)`. For the exact descriptor it is `a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd`.
 
 `RegisteredCapabilityFingerprint` is SHA-256 over this exact UTF-8 line preimage with final LF:
 
@@ -191,7 +229,59 @@ storage-registered-sealed-admission-capability-v1
 
 The fingerprint is provider-kind-specific and binds the exact D4U commit at publication; D4T vectors use the all-zero 40-hex implementation placeholder and are proof-only. Production activation rejects placeholder/proof fingerprints.
 
-`ObservationFingerprint` is SHA-256 over domain `storage-sealed-admission-observation-v1`, registered-capability raw hash, request raw hash, admission-context raw hash, provider start-version invariant decimal, and one byte `00` or `01`, encoded as domain LF then lowercase hash text/decimal lines and final LF. It reveals no seek identity or count.
+`DescriptorRegistryFingerprint` is SHA-256 over this exact UTF-8 line preimage with final LF. Descriptors are ordered by `CapabilityId` under `StringComparer.Ordinal`:
+
+```text
+storage-sealed-admission-registry-v1
+<lifecycle version invariant decimal>
+<lowercase storage-deployment fingerprint hex>
+<provider kind: litedb or mongodb>
+<lowercase schema-composition fingerprint hex>
+<descriptor count invariant decimal>
+<lowercase descriptor fingerprint hex, one line per descriptor>
+```
+
+`SealFingerprint` is SHA-256 over this exact UTF-8 line preimage with final LF:
+
+```text
+storage-sealed-admission-registry-seal-v1
+<lifecycle version invariant decimal>
+<lowercase storage-deployment fingerprint hex>
+<provider kind: litedb or mongodb>
+<lowercase schema-composition fingerprint hex>
+<lowercase descriptor-registry fingerprint hex>
+<seal generation invariant decimal>
+```
+
+`InvocationFingerprint` is SHA-256 over this exact UTF-8 line preimage with final LF and no CR:
+
+```text
+storage-sealed-admission-invocation-v1
+<contract version invariant decimal>
+<capability ID UTF-8 byte length decimal>:<capability ID>
+<purpose ID UTF-8 byte length decimal>:<purpose ID>
+<lowercase registered-capability fingerprint hex>
+<lowercase request fingerprint hex>
+<lowercase provider-scope fingerprint hex>
+<lowercase storage-deployment fingerprint hex>
+<expected provider guard version invariant decimal>
+<provider start guard version invariant decimal>
+<lowercase admission-context fingerprint hex>
+<logical operation ID UTF-8 byte length decimal>:<logical operation ID>
+<attempt ordinal invariant decimal>
+```
+
+The provider computes it only after acquiring and reading the provider guard. Every invocation field plus the actual start guard is therefore bound. `InvocationFingerprint` is returned in `SealedAdmissionObservationV1`, `StorageMultiPartitionCommitV1<T>`, and `StorageMultiPartitionAmbiguousContextV1`. A cross-deployment, cross-attempt, cross-guard, cross-scope, or cross-operation replay cannot reproduce it.
+
+`ObservationFingerprint` is SHA-256 over this exact UTF-8 line preimage with final LF and no CR:
+
+```text
+storage-sealed-admission-observation-v1
+<lowercase invocation fingerprint hex>
+<result byte: 00 or 01>
+```
+
+It reveals no seek identity or count. Commit and ambiguity evidence bind both fingerprints; an observation without its matching invocation fingerprint is corruption.
 
 ## Exact Common.Reports-owned descriptor
 

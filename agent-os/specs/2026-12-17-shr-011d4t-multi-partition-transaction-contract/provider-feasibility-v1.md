@@ -47,7 +47,8 @@ The result is one OR bit. Physical IDs are transient provider-internal projectio
 - Existing single-partition interface and provider path are unchanged and remain the default.
 - Existing physical IDs, guards, schemas, documents, and collection names are unchanged.
 - A one-partition V1 request uses the additive path and is not silently substituted for an existing request.
-- Exact descriptor re-attestation after restart is idempotent; mutable registration is corruption.
+- Registration is feasible only through a distinct host-issued schema-composition authority. Descriptor/index validation, registry creation, and persisted `Uninitialized -> Sealed` transition must share one provider-native schema transaction; the runtime store interface exposes execution only. Exact descriptor/seal re-attestation after restart is read-only and idempotent; partial state, mutation, rollback, or missing seal is corruption.
+- Invocation identity must be computed after provider-guard acquisition and bind request, scope, deployment, expected/start guard, admission context, logical operation, and attempt. Observation, commit, and ambiguous-resolution evidence carry that invocation fingerprint, preventing cross-deployment and cross-attempt replay.
 - No migration, dual read, projection, repair, repartition, or historical scan is authorized.
 
 ## D4U mandatory proof matrix
@@ -55,10 +56,11 @@ The result is one OR bit. Physical IDs are transient provider-internal projectio
 1. Full existing Common.DataService conformance on LiteDB and live MongoDB.
 2. One/two-partition success, guard conflict, reversed declarations, undeclared access, overflow, retry, cancellation, process interruption, and whole-set ambiguous resolution.
 3. Failure injection at every read, query, document write, guard CAS, commit, acknowledgement, and resolver boundary with zero partial visibility.
-4. Descriptor registration/restart immutability, four fixed no-early-exit seeks, one-bit disclosure, all N/N+1 resource boundaries, and runtime selector absence.
-5. Concurrent requests presenting the same pair in opposite caller order: reversed input is rejected before I/O; canonical requests produce one winner without deadlock.
-6. Raw provider inspection after calls proves existing machine-partition FDRS bytes remain unchanged unless the single native transaction committed.
-7. Release build, format, vulnerability, source/API compatibility, performance, and clean-package checks.
+4. Authenticated schema registration, atomic persisted seal, concurrent registration race, restart/rollback immutability, four fixed no-early-exit seeks, one-bit disclosure, all N/N+1 resource boundaries, runtime selector absence, and cross-deployment/cross-attempt replay rejection.
+5. Execute the package-free model vectors independently of provider code and prove exact request/descriptor/invocation/observation fingerprints, categories, diagnostics, committed versions, state roots, and zero mutation for every rejection before provider integration tests begin.
+6. Concurrent requests presenting the same pair in opposite caller order: reversed input is rejected before I/O; canonical requests produce one winner without deadlock.
+7. Raw provider inspection after calls proves existing machine-partition FDRS bytes remain unchanged unless the single native transaction committed.
+8. Release build, format, vulnerability, source/API compatibility, performance, and clean-package checks.
 
 ## Verdict
 
