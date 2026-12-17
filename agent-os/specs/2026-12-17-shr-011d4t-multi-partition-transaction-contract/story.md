@@ -2,11 +2,23 @@
 
 ## State
 
-**Triad remediation active; contract-first; Development NO-GO.** D4B provider implementation proved that the published single-partition `ITransactionalDocumentStore` cannot atomically re-attest the D4 provider namespace and mutate existing machine-partition FDRS evidence. Exact successor `f705e9fa55c676f6394ad7adf23ae74e9c7c57bd` was rejected because its global probe was reusable as a query oracle and it did not exclude legacy machine-only writers. Exact successor `ca0e834f4a18d20b3d77cd217ba01204abcad281` closed those findings but was rejected because it required one impossible cross-collection index, placed FDRS policy in Common.DataService, and made renewed D4A proof depend on a final D4B commit that D4A itself blocked. This successor freezes an additive bounded transaction boundary plus one product-neutral sealed registered-admission capability. Common.Reports owns the immutable D4 descriptor and proof-capability fingerprint; final mixed-version writer exclusion remains a post-D4B deployment/activation prerequisite, not D4U policy. D4B remains stopped at validated Common.Reports codec checkpoint `9c61836c7b7e2df72a0b577403b999e6722d1239`; its provider prototype is non-normative and must not be committed.
+**Contract authority authored; exact-SHA review pending; Development NO-GO.** D4B provider implementation proved that the published single-partition `ITransactionalDocumentStore` cannot atomically re-attest the D4 provider namespace and mutate existing machine-partition FDRS evidence. Exact successor `f705e9fa55c676f6394ad7adf23ae74e9c7c57bd` was rejected because its global probe was reusable as a query oracle and it did not exclude legacy machine-only writers. Exact successor `ca0e834f4a18d20b3d77cd217ba01204abcad281` closed those findings but was rejected because it required one impossible cross-collection index, placed FDRS policy in Common.DataService, and made renewed D4A proof depend on a final D4B commit that D4A itself blocked. Reviewed planning authority `29fa0f2cb623b9135967e2db168ee82353372e7c` selected an additive bounded transaction boundary plus one product-neutral sealed registered-admission capability. This story now freezes that contract in [immutable authority](contract-authority-v1.md), [machine-readable values](contract-authority-v1.json), [conformance matrix](conformance-matrix-v1.txt), and [provider feasibility evidence](provider-feasibility-v1.md), with a package-free [verifier](verify-d4t-authority-v1.ps1). Common.Reports owns the immutable D4 descriptor and proof-capability fingerprint; final mixed-version writer exclusion remains a post-D4B deployment/activation prerequisite, not D4U policy. D4B remains stopped at validated Common.Reports codec checkpoint `9c61836c7b7e2df72a0b577403b999e6722d1239`; its provider prototype is non-normative and must not be committed.
 
 ## Stakeholder goal and product outcome
 
 Provide one reusable storage primitive that can atomically transact over the D4 provider partition and one target machine partition without moving existing data, weakening single-partition callers, or introducing a crash window. This enables D4 activation, generic annotation append serialization, and later D4 mutation topology while preserving existing FDRS physical identities.
+
+## Immutable artifact pins
+
+| Artifact | SHA-256 |
+|---|---|
+| `contract-authority-v1.json` | `4a2eea5832672562eb6ed6993c3067f253eea050462c84abf62bce75584c1d0a` |
+| `contract-authority-v1.md` | `2de0adc0d34e45d638cafc83e387e3e3161de0341e56dfef4669a7786c769f46` |
+| `conformance-matrix-v1.txt` | `144b94d98d23487a0e2c96aeda83824d697873144b0913eaa41b1612e1f5824b` |
+| `provider-feasibility-v1.md` | `014e2bc1876dc764d226189acc4f2c0d8c746617fa202985197fd246eb56fb94` |
+| `verify-d4t-authority-v1.ps1` | `de628f610dce6307e75f1ba67d09809dbd8f72b7abdafaeeb79fe1f482440de8` |
+
+The verifier must reproduce these pins, the descriptor fingerprint `8590a9bf0017330d5b0a5731d00a91676498af41b208a67c554a094ac8af1c8c`, and exactly `20` accepted plus `78` rejected unique conformance cases.
 
 ## Acceptance criteria
 
