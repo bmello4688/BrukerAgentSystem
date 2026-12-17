@@ -9,7 +9,7 @@
                       "admissionContextFingerprint":  "4444444444444444444444444444444444444444444444444444444444444444",
                       "registryFingerprint":  "56d6fab8c840927d184d98b7d46fa287bb3fe170703abde778f1bdd97a92b664",
                       "sealFingerprint":  "87294a79c4e4ee4810557a5778fe6d9f8fa5a742d3c41d5115d3eaf56ea24d34",
-                      "accepted":  32,
+                      "accepted":  34,
                       "rejected":  93
                   },
     "cases":  [
@@ -4467,6 +4467,473 @@
                                                              ],
                                        "preStateRoot":  "a8d0757f11e6d3da75f872f1ecd84a54fa660c55326bfbb2f01cb8293987b02f",
                                        "postStateRoot":  "a8d0757f11e6d3da75f872f1ecd84a54fa660c55326bfbb2f01cb8293987b02f",
+                                       "zeroMutation":  true
+                                   }
+                  },
+                  {
+                      "name":  "capability.record-predicate-case-distinct",
+                      "outcome":  "accept",
+                      "input":  {
+                                    "apiSurface":  "multi-partition-v1",
+                                    "mode":  "runtime",
+                                    "request":  {
+                                                    "partitions":  [
+                                                                       {
+                                                                           "key":  "provider/a",
+                                                                           "expectedVersion":  7
+                                                                       }
+                                                                   ],
+                                                    "correlationId":  "corr-d4t-001",
+                                                    "logicalOperationId":  "activation-op-001",
+                                                    "transactionPurposeId":  "fdrs-annotation-activation-v1",
+                                                    "maximumAttempts":  3,
+                                                    "requestFingerprint":  "fb9803a82b815e150023b038cd3dc4ad5b379dee2d2dc9c3cd58be2e12dc23aa"
+                                                },
+                                    "schema":  {
+                                                   "authorityValid":  true,
+                                                   "authorityDeploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                   "lifecycleVersion":  1,
+                                                   "descriptorIds":  [
+                                                                         "fdrs-annotation-activation-admission-v1"
+                                                                     ],
+                                                   "descriptor":  {
+                                                                      "contractVersion":  1,
+                                                                      "capabilityId":  "fdrs-annotation-activation-admission-v1",
+                                                                      "descriptorFingerprint":  "a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd",
+                                                                      "purposeId":  "fdrs-annotation-activation-v1",
+                                                                      "declarationRule":  "provider-partition-only-v1",
+                                                                      "noEarlyExit":  true,
+                                                                      "reduction":  1,
+                                                                      "bounds":  {
+                                                                                     "maximumQueries":  4,
+                                                                                     "maximumProjectedRows":  4,
+                                                                                     "maximumProjectedPayloadBytes":  0,
+                                                                                     "maximumWorkingMemoryBytes":  1048576,
+                                                                                     "maximumOperationMilliseconds":  5000
+                                                                                 },
+                                                                      "seeks":  [
+                                                                                    {
+                                                                                        "ordinal":  1,
+                                                                                        "collection":  "fdrs_records_v1",
+                                                                                        "index":  "records-by-payload-kind-id-v1",
+                                                                                        "predicate":  {
+                                                                                                          "field":  "payloadKind",
+                                                                                                          "comparison":  1,
+                                                                                                          "value":  {
+                                                                                                                        "kind":  1,
+                                                                                                                        "canonicalValue":  "event-annotation-added"
+                                                                                                                    }
+                                                                                                      },
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  2,
+                                                                                        "collection":  "fdrs_append_receipts_v1",
+                                                                                        "index":  "append-receipts-by-payload-kind-id-v1",
+                                                                                        "predicate":  {
+                                                                                                          "field":  "payloadKind",
+                                                                                                          "comparison":  1,
+                                                                                                          "value":  {
+                                                                                                                        "kind":  1,
+                                                                                                                        "canonicalValue":  "event-annotation-added"
+                                                                                                                    }
+                                                                                                      },
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  3,
+                                                                                        "collection":  "fdrs_annotation_heads_v1",
+                                                                                        "index":  "annotation-heads-by-id-v1",
+                                                                                        "predicate":  null,
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  4,
+                                                                                        "collection":  "fdrs_annotation_manifest_v1",
+                                                                                        "index":  "annotation-manifest-by-id-v1",
+                                                                                        "predicate":  null,
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    }
+                                                                                ]
+                                                                  },
+                                                   "concurrentDescriptorFingerprint":  null,
+                                                   "runtimeAction":  "none"
+                                               },
+                                    "invocation":  {
+                                                       "enabled":  true,
+                                                       "contractVersion":  1,
+                                                       "capabilityId":  "fdrs-annotation-activation-admission-v1",
+                                                       "purposeId":  "fdrs-annotation-activation-v1",
+                                                       "registeredCapabilityFingerprint":  "4d2e5948804fb15526fc79158f8fc01797ce9834781703a4487c6707edc899e5",
+                                                       "providerScopeFingerprint":  "1111111111111111111111111111111111111111111111111111111111111111",
+                                                       "storageDeploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                       "expectedProviderGuardVersion":  7,
+                                                       "providerStartGuardVersion":  7,
+                                                       "admissionContextFingerprint":  "4444444444444444444444444444444444444444444444444444444444444444",
+                                                       "logicalOperationId":  "activation-op-001",
+                                                       "attemptOrdinal":  1,
+                                                       "invocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                                       "suppliedInvocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                                       "suppliedObservationFingerprint":  "2a3861b49dc903043491eb6667dbea973b0d6a33cdc2ec1705437cd25369e7b6",
+                                                       "forbiddenSelectors":  [
+
+                                                                              ],
+                                                       "invocationCount":  1
+                                                   },
+                                    "routes":  [
+
+                                               ],
+                                    "usage":  {
+                                                  "workingMemoryBytes":  4096,
+                                                  "elapsedMilliseconds":  10,
+                                                  "materializedRows":  2,
+                                                  "providerQueries":  2,
+                                                  "decodedDocumentBytes":  1024,
+                                                  "transactionMaterialBytes":  512,
+                                                  "workingMemoryAcceptanceBytes":  4096,
+                                                  "workingMemoryHardBytes":  4096,
+                                                  "operationAcceptanceMilliseconds":  10,
+                                                  "operationHardMilliseconds":  10
+                                              },
+                                    "execution":  {
+                                                      "invocationCount":  1,
+                                                      "domainReadOrdinal":  1,
+                                                      "cancellationPoint":  "none",
+                                                      "ambiguousMode":  "none",
+                                                      "ambiguitySubstitution":  "none",
+                                                      "disclosureFields":  [
+
+                                                                           ],
+                                                      "proofAuthorityUsed":  false,
+                                                      "commitIntent":  true
+                                                  },
+                                    "operations":  {
+                                                       "partition":  "provider/a",
+                                                       "kind":  "insert",
+                                                       "collection":  "activation_v1",
+                                                       "id":  "activation-001",
+                                                       "payloadHash":  "6666666666666666666666666666666666666666666666666666666666666666"
+                                                   }
+                                },
+                      "preState":  {
+                                       "registry":  {
+                                                        "status":  "sealed",
+                                                        "deploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                        "schemaCompositionFingerprint":  "3333333333333333333333333333333333333333333333333333333333333333",
+                                                        "descriptorRegistryFingerprint":  "56d6fab8c840927d184d98b7d46fa287bb3fe170703abde778f1bdd97a92b664",
+                                                        "sealGeneration":  1,
+                                                        "sealFingerprint":  "87294a79c4e4ee4810557a5778fe6d9f8fa5a742d3c41d5115d3eaf56ea24d34"
+                                                    },
+                                       "partitions":  [
+                                                          {
+                                                              "key":  "machine/a",
+                                                              "guardVersion":  11,
+                                                              "guardStatus":  "valid",
+                                                              "documents":  [
+
+                                                                            ]
+                                                          },
+                                                          {
+                                                              "key":  "provider/a",
+                                                              "guardVersion":  7,
+                                                              "guardStatus":  "valid",
+                                                              "documents":  [
+                                                                                {
+                                                                                    "collection":  "fdrs_records_v1",
+                                                                                    "id":  "record-001",
+                                                                                    "payloadHash":  "7171717171717171717171717171717171717171717171717171717171717171",
+                                                                                    "fields":  {
+                                                                                                   "payloadKind":  "EVENT-ANNOTATION-ADDED"
+                                                                                               }
+                                                                                }
+                                                                            ]
+                                                          }
+                                                      ]
+                                   },
+                      "injection":  {
+                                        "boundary":  "none",
+                                        "ordinal":  0,
+                                        "extraQueries":  0,
+                                        "extraProjectedRows":  0,
+                                        "extraProjectedPayloadBytes":  0
+                                    },
+                      "expected":  {
+                                       "category":  "Success",
+                                       "diagnostic":  "ordinal-case-distinct-nonmatch",
+                                       "existingEvidence":  false,
+                                       "requestFingerprint":  "fb9803a82b815e150023b038cd3dc4ad5b379dee2d2dc9c3cd58be2e12dc23aa",
+                                       "invocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                       "observationFingerprint":  "2a3861b49dc903043491eb6667dbea973b0d6a33cdc2ec1705437cd25369e7b6",
+                                       "executionTrace":  {
+                                                              "queries":  4,
+                                                              "matchedSeekOrdinals":  [
+
+                                                                                      ],
+                                                              "selectedPhysicalIds":  [
+
+                                                                                      ],
+                                                              "projectedRows":  0,
+                                                              "projectedPayloadBytes":  0,
+                                                              "earlyExit":  false,
+                                                              "fingerprint":  "46b5f0830756b1992248fe768ddc3609d744b048bedd3e2e4512287e7ca6784c"
+                                                          },
+                                       "committedVersions":  [
+                                                                 {
+                                                                     "partition":  "provider/a",
+                                                                     "version":  8
+                                                                 }
+                                                             ],
+                                       "preStateRoot":  "6e9d2a39ef3a4d2e2a460c60a6f2cd4c7d3ca05b1241292f229cd3326d896253",
+                                       "postStateRoot":  "336b37f0e327b09eff80e632686ac508d4b486f3f746fce2a1c7410c8650e28f",
+                                       "zeroMutation":  false
+                                   }
+                  },
+                  {
+                      "name":  "capability.physical-id-ordinal-culture-distinct",
+                      "outcome":  "accept",
+                      "input":  {
+                                    "apiSurface":  "multi-partition-v1",
+                                    "mode":  "runtime",
+                                    "request":  {
+                                                    "partitions":  [
+                                                                       {
+                                                                           "key":  "provider/a",
+                                                                           "expectedVersion":  7
+                                                                       }
+                                                                   ],
+                                                    "correlationId":  "corr-d4t-001",
+                                                    "logicalOperationId":  "activation-op-001",
+                                                    "transactionPurposeId":  "fdrs-annotation-activation-v1",
+                                                    "maximumAttempts":  3,
+                                                    "requestFingerprint":  "fb9803a82b815e150023b038cd3dc4ad5b379dee2d2dc9c3cd58be2e12dc23aa"
+                                                },
+                                    "schema":  {
+                                                   "authorityValid":  true,
+                                                   "authorityDeploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                   "lifecycleVersion":  1,
+                                                   "descriptorIds":  [
+                                                                         "fdrs-annotation-activation-admission-v1"
+                                                                     ],
+                                                   "descriptor":  {
+                                                                      "contractVersion":  1,
+                                                                      "capabilityId":  "fdrs-annotation-activation-admission-v1",
+                                                                      "descriptorFingerprint":  "a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd",
+                                                                      "purposeId":  "fdrs-annotation-activation-v1",
+                                                                      "declarationRule":  "provider-partition-only-v1",
+                                                                      "noEarlyExit":  true,
+                                                                      "reduction":  1,
+                                                                      "bounds":  {
+                                                                                     "maximumQueries":  4,
+                                                                                     "maximumProjectedRows":  4,
+                                                                                     "maximumProjectedPayloadBytes":  0,
+                                                                                     "maximumWorkingMemoryBytes":  1048576,
+                                                                                     "maximumOperationMilliseconds":  5000
+                                                                                 },
+                                                                      "seeks":  [
+                                                                                    {
+                                                                                        "ordinal":  1,
+                                                                                        "collection":  "fdrs_records_v1",
+                                                                                        "index":  "records-by-payload-kind-id-v1",
+                                                                                        "predicate":  {
+                                                                                                          "field":  "payloadKind",
+                                                                                                          "comparison":  1,
+                                                                                                          "value":  {
+                                                                                                                        "kind":  1,
+                                                                                                                        "canonicalValue":  "event-annotation-added"
+                                                                                                                    }
+                                                                                                      },
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  2,
+                                                                                        "collection":  "fdrs_append_receipts_v1",
+                                                                                        "index":  "append-receipts-by-payload-kind-id-v1",
+                                                                                        "predicate":  {
+                                                                                                          "field":  "payloadKind",
+                                                                                                          "comparison":  1,
+                                                                                                          "value":  {
+                                                                                                                        "kind":  1,
+                                                                                                                        "canonicalValue":  "event-annotation-added"
+                                                                                                                    }
+                                                                                                      },
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  3,
+                                                                                        "collection":  "fdrs_annotation_heads_v1",
+                                                                                        "index":  "annotation-heads-by-id-v1",
+                                                                                        "predicate":  null,
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    },
+                                                                                    {
+                                                                                        "ordinal":  4,
+                                                                                        "collection":  "fdrs_annotation_manifest_v1",
+                                                                                        "index":  "annotation-manifest-by-id-v1",
+                                                                                        "predicate":  null,
+                                                                                        "sort":  1,
+                                                                                        "limit":  1,
+                                                                                        "projection":  1
+                                                                                    }
+                                                                                ]
+                                                                  },
+                                                   "concurrentDescriptorFingerprint":  null,
+                                                   "runtimeAction":  "none"
+                                               },
+                                    "invocation":  {
+                                                       "enabled":  true,
+                                                       "contractVersion":  1,
+                                                       "capabilityId":  "fdrs-annotation-activation-admission-v1",
+                                                       "purposeId":  "fdrs-annotation-activation-v1",
+                                                       "registeredCapabilityFingerprint":  "4d2e5948804fb15526fc79158f8fc01797ce9834781703a4487c6707edc899e5",
+                                                       "providerScopeFingerprint":  "1111111111111111111111111111111111111111111111111111111111111111",
+                                                       "storageDeploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                       "expectedProviderGuardVersion":  7,
+                                                       "providerStartGuardVersion":  7,
+                                                       "admissionContextFingerprint":  "4444444444444444444444444444444444444444444444444444444444444444",
+                                                       "logicalOperationId":  "activation-op-001",
+                                                       "attemptOrdinal":  1,
+                                                       "invocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                                       "suppliedInvocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                                       "suppliedObservationFingerprint":  "fe2d0e52605f70e3dab57dcb39e90738d08840ab13c2b5b95ded76c949d054a5",
+                                                       "forbiddenSelectors":  [
+
+                                                                              ],
+                                                       "invocationCount":  1
+                                                   },
+                                    "routes":  [
+
+                                               ],
+                                    "usage":  {
+                                                  "workingMemoryBytes":  4096,
+                                                  "elapsedMilliseconds":  10,
+                                                  "materializedRows":  2,
+                                                  "providerQueries":  2,
+                                                  "decodedDocumentBytes":  1024,
+                                                  "transactionMaterialBytes":  512,
+                                                  "workingMemoryAcceptanceBytes":  4096,
+                                                  "workingMemoryHardBytes":  4096,
+                                                  "operationAcceptanceMilliseconds":  10,
+                                                  "operationHardMilliseconds":  10
+                                              },
+                                    "execution":  {
+                                                      "invocationCount":  1,
+                                                      "domainReadOrdinal":  1,
+                                                      "cancellationPoint":  "none",
+                                                      "ambiguousMode":  "none",
+                                                      "ambiguitySubstitution":  "none",
+                                                      "disclosureFields":  [
+
+                                                                           ],
+                                                      "proofAuthorityUsed":  false,
+                                                      "commitIntent":  false
+                                                  },
+                                    "operations":  null
+                                },
+                      "preState":  {
+                                       "registry":  {
+                                                        "status":  "sealed",
+                                                        "deploymentFingerprint":  "2222222222222222222222222222222222222222222222222222222222222222",
+                                                        "schemaCompositionFingerprint":  "3333333333333333333333333333333333333333333333333333333333333333",
+                                                        "descriptorRegistryFingerprint":  "56d6fab8c840927d184d98b7d46fa287bb3fe170703abde778f1bdd97a92b664",
+                                                        "sealGeneration":  1,
+                                                        "sealFingerprint":  "87294a79c4e4ee4810557a5778fe6d9f8fa5a742d3c41d5115d3eaf56ea24d34"
+                                                    },
+                                       "partitions":  [
+                                                          {
+                                                              "key":  "machine/a",
+                                                              "guardVersion":  11,
+                                                              "guardStatus":  "valid",
+                                                              "documents":  [
+
+                                                                            ]
+                                                          },
+                                                          {
+                                                              "key":  "provider/a",
+                                                              "guardVersion":  7,
+                                                              "guardStatus":  "valid",
+                                                              "documents":  [
+                                                                                {
+                                                                                    "collection":  "fdrs_records_v1",
+                                                                                    "id":  "record-a",
+                                                                                    "payloadHash":  "7171717171717171717171717171717171717171717171717171717171717171",
+                                                                                    "fields":  {
+                                                                                                   "payloadKind":  "event-annotation-added"
+                                                                                               }
+                                                                                },
+                                                                                {
+                                                                                    "collection":  "fdrs_records_v1",
+                                                                                    "id":  "record-\u00e4",
+                                                                                    "payloadHash":  "7171717171717171717171717171717171717171717171717171717171717171",
+                                                                                    "fields":  {
+                                                                                                   "payloadKind":  "event-annotation-added"
+                                                                                               }
+                                                                                },
+                                                                                {
+                                                                                    "collection":  "fdrs_records_v1",
+                                                                                    "id":  "record-B",
+                                                                                    "payloadHash":  "7171717171717171717171717171717171717171717171717171717171717171",
+                                                                                    "fields":  {
+                                                                                                   "payloadKind":  "event-annotation-added"
+                                                                                               }
+                                                                                },
+                                                                                {
+                                                                                    "collection":  "fdrs_records_v1",
+                                                                                    "id":  "record-z",
+                                                                                    "payloadHash":  "7171717171717171717171717171717171717171717171717171717171717171",
+                                                                                    "fields":  {
+                                                                                                   "payloadKind":  "event-annotation-added"
+                                                                                               }
+                                                                                }
+                                                                            ]
+                                                          }
+                                                      ]
+                                   },
+                      "injection":  {
+                                        "boundary":  "none",
+                                        "ordinal":  0,
+                                        "extraQueries":  0,
+                                        "extraProjectedRows":  0,
+                                        "extraProjectedPayloadBytes":  0
+                                    },
+                      "expected":  {
+                                       "category":  "Success",
+                                       "diagnostic":  "ordinal-culture-distinct-order",
+                                       "existingEvidence":  true,
+                                       "requestFingerprint":  "fb9803a82b815e150023b038cd3dc4ad5b379dee2d2dc9c3cd58be2e12dc23aa",
+                                       "invocationFingerprint":  "e632cb60d6ec5b8b7a94365c50a878f7490e3adb2fee38a8b34379a181f473f5",
+                                       "observationFingerprint":  "fe2d0e52605f70e3dab57dcb39e90738d08840ab13c2b5b95ded76c949d054a5",
+                                       "executionTrace":  {
+                                                              "queries":  4,
+                                                              "matchedSeekOrdinals":  [
+                                                                                          1
+                                                                                      ],
+                                                              "selectedPhysicalIds":  [
+                                                                                          "record-B"
+                                                                                      ],
+                                                              "projectedRows":  1,
+                                                              "projectedPayloadBytes":  0,
+                                                              "earlyExit":  false,
+                                                              "fingerprint":  "1470ed20c097bf884f3c7f42d29c5a39738fd4f2728cd2f5b1ea60b0b651b4b9"
+                                                          },
+                                       "committedVersions":  [
+
+                                                             ],
+                                       "preStateRoot":  "cb32af5a0b781b1e6bc5f544535d74d42fc9ff79a05efe340967ee173e9aa2d9",
+                                       "postStateRoot":  "cb32af5a0b781b1e6bc5f544535d74d42fc9ff79a05efe340967ee173e9aa2d9",
                                        "zeroMutation":  true
                                    }
                   },

@@ -4,6 +4,8 @@
 
 **Contract successor in remediation; exact-SHA review pending; Development NO-GO.** D4B provider implementation proved that the published single-partition `ITransactionalDocumentStore` cannot atomically re-attest the D4 provider namespace and mutate existing machine-partition FDRS evidence. Exact successor `f705e9fa55c676f6394ad7adf23ae74e9c7c57bd` was rejected because its global probe was reusable as a query oracle and it did not exclude legacy machine-only writers. Exact successor `ca0e834f4a18d20b3d77cd217ba01204abcad281` closed those findings but was rejected because it required one impossible cross-collection index, placed FDRS policy in Common.DataService, and made renewed D4A proof depend on a final D4B commit that D4A itself blocked. Reviewed planning authority `29fa0f2cb623b9135967e2db168ee82353372e7c` selected an additive bounded transaction boundary plus one product-neutral sealed registered-admission capability. Exact D4T candidate `9e0321596b9ef000ada5ff774b75d658e88b5234` was rejected because invocation identity omitted deployment/attempt bindings, registration remained on the runtime surface, descriptor DTO/JSON/preimage were not isomorphic, and its 98-row case catalog was not executable conformance evidence. Exact successor `a2a2f8b86d80c9ec633061779e9e2434a7da6bd8` closed those findings but was rejected because its model trusted supplied seek outcomes and resource counts instead of executing the registered descriptor against published pre-state documents. This successor freezes the corrected contract in [immutable authority](contract-authority-v1.md), [machine-readable values](contract-authority-v1.json), [case catalog](conformance-matrix-v1.txt), [full executable vectors](conformance-vectors-v1.json), and [provider feasibility evidence](provider-feasibility-v1.md), with an independent package-free [model verifier](verify-d4t-model-v1.ps1) and [authority verifier](verify-d4t-authority-v1.ps1). Common.Reports owns the immutable D4 descriptor and proof-capability fingerprint; final mixed-version writer exclusion remains a post-D4B deployment/activation prerequisite, not D4U policy. D4B remains stopped at validated Common.Reports codec checkpoint `9c61836c7b7e2df72a0b577403b999e6722d1239`; its provider prototype is non-normative and must not be committed.
 
+Exact successor `1020f6b85374754cd7da4c9e90f7c518e946a9b7` closed executed-seek derivation but was rejected because its PowerShell model used culture-aware `Sort-Object` for physical IDs and case-insensitive `-eq` for string predicates. This successor invokes `.NET StringComparer.Ordinal` directly and adds executable case-distinct predicate and culture-distinct physical-ID vectors.
+
 ## Stakeholder goal and product outcome
 
 Provide one reusable storage primitive that can atomically transact over the D4 provider partition and one target machine partition without moving existing data, weakening single-partition callers, or introducing a crash window. This enables D4 activation, generic annotation append serialization, and later D4 mutation topology while preserving existing FDRS physical identities.
@@ -13,14 +15,14 @@ Provide one reusable storage primitive that can atomically transact over the D4 
 | Artifact | SHA-256 |
 |---|---|
 | `contract-authority-v1.json` | `1f32b8f688af34a1bf5e97b5abcb323e0ec3a8d7f9b0703f334cb507c17b5f7d` |
-| `contract-authority-v1.md` | `fb6c84d62e0871209ab874e9ba9ae2040bd7440583c883ea2ce60ecbe76abbf7` |
-| `conformance-matrix-v1.txt` | `a1366f4c4754d439ab0710703f1e92b360e7f91953675e708e544c46c1d17475` |
-| `conformance-vectors-v1.json` | `e9059524f0afae9b5f378b0f36d88e6f6770efd567f4fe05fd4b155dc9e6666f` |
+| `contract-authority-v1.md` | `13c9d498be68d9697e50f5f9d715993de8f94584106c72c51cbec9b91381f4aa` |
+| `conformance-matrix-v1.txt` | `ebc329e07b2bd3fa5066771060120e3d62a4f2a027d6fb890930d78555a334ab` |
+| `conformance-vectors-v1.json` | `3b25b6c68079d7b75c42870f1f4c1105aa5ac83635908f278a126ee7f4df4ff3` |
 | `provider-feasibility-v1.md` | `838a6f7d69d004d0c18efeb0a7fad7072a46538061ed0858a4767848ec5acc54` |
-| `verify-d4t-model-v1.ps1` | `fcacfa80bfa1b396fd187c51e0776f2c7a11eead9d2b926119d878e844b1ea78` |
-| `verify-d4t-authority-v1.ps1` | `87ef74251846d83ca5910aa32fd778d6feae9b19da23a5474780a1c071657a2a` |
+| `verify-d4t-model-v1.ps1` | `f9cc5a5c9fe06beb9cc0d604dd007b0cf92bcd5d864891854606b84a7417a7a5` |
+| `verify-d4t-authority-v1.ps1` | `bf538f546c2e1d23acd2bb683d46134738a07ea442d794e798e7f335f885f34a` |
 
-The verifier must reproduce these pins, descriptor fingerprint `a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd`, and exactly `32` accepted plus `93` rejected unique conformance vectors. The model verifier must execute all `125` cases without using case names to select outcomes, derive every sealed seek result and count from published pre-state documents plus the registered descriptor, and prove every rejection has identical pre/post state roots.
+The verifier must reproduce these pins, descriptor fingerprint `a4ec96069d9f849a5d84d03f0f1a4473ff6c60598a45add05eb5791dde5891dd`, and exactly `34` accepted plus `93` rejected unique conformance vectors. The model verifier must execute all `127` cases without using case names to select outcomes, derive every sealed seek result and count from published pre-state documents plus the registered descriptor, use `.NET StringComparer.Ordinal` for predicate string equality and physical-ID order, and prove every rejection has identical pre/post state roots.
 
 ## Acceptance criteria
 

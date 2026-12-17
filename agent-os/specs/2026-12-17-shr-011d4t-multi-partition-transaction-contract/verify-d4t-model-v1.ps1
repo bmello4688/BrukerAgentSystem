@@ -123,9 +123,19 @@ function Invoke-SealedAdmissionSeeks($case) {
         if ($null -ne $seek.predicate) {
             $field=[string]$seek.predicate.field
             $value=[string]$seek.predicate.value.canonicalValue
-            $candidates=@($candidates | Where-Object { $null -ne $_.fields -and [string]$_.fields.$field -eq $value })
+            $candidates=@($candidates | Where-Object {
+                $null -ne $_.fields -and
+                [StringComparer]::Ordinal.Equals([string]$_.fields.$field, $value)
+            })
         }
-        $match=@($candidates | Sort-Object id | Select-Object -First ([int]$seek.limit))
+        $orderedCandidates=[object[]]@($candidates)
+        $ordinalIdComparer=[Collections.Generic.Comparer[object]]::Create(
+            [Comparison[object]]{
+                param($left, $right)
+                [StringComparer]::Ordinal.Compare([string]$left.id, [string]$right.id)
+            })
+        [Array]::Sort($orderedCandidates, $ordinalIdComparer)
+        $match=@($orderedCandidates | Select-Object -First ([int]$seek.limit))
         if ($match.Count -gt 0) {
             $matched.Add([int]$seek.ordinal)
             $projectedRows += $match.Count

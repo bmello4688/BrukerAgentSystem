@@ -117,13 +117,14 @@ $parsed = foreach ($row in $rows) {
     [pscustomobject]@{ Outcome = $parts[0]; Name = $parts[1]; Category = $parts[2]; Detail = $parts[3] }
 }
 if (($parsed.Name | Select-Object -Unique).Count -ne $parsed.Count) { throw 'matrix-duplicate-name' }
-if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 32) { throw 'matrix-accept-count' }
+if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 34) { throw 'matrix-accept-count' }
 if (($parsed | Where-Object Outcome -eq 'reject').Count -ne 93) { throw 'matrix-reject-count' }
 
 $requiredNames = @(
     'single-partition.compatibility', 'multi-partition.two-declarations',
     'capability.virgin-all-empty', 'capability.all-four-match',
     'capability.record-predicate-nonmatch', 'capability.physical-id-order',
+    'capability.record-predicate-case-distinct', 'capability.physical-id-ordinal-culture-distinct',
     'declaration.reversed', 'route.undeclared-query', 'guard.int64-max',
     'ambiguous.observation-substitution', 'registration.mutated-restart',
     'registration.unauthorized-composer', 'registration.concurrent-different-descriptor',
@@ -140,7 +141,7 @@ foreach ($name in $requiredNames) {
 }
 
 $modelResult = & $modelVerifierPath | ConvertFrom-Json
-if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 32 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 125) {
+if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 34 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 127) {
     throw 'model-verifier'
 }
 $vectors = Get-Content -LiteralPath $vectorsPath -Raw | ConvertFrom-Json
@@ -187,6 +188,26 @@ if ($physicalDocuments.Count -ne 2 -or
     $physicalOrder.expected.executionTrace.selectedPhysicalIds[0] -ne 'record-a' -or
     $physicalOrder.expected.executionTrace.queries -ne 4 -or
     $physicalOrder.expected.executionTrace.projectedRows -ne 1) { throw 'physical-id-order-vector' }
+
+$caseDistinct = Get-Vector 'capability.record-predicate-case-distinct'
+$caseDistinctDocuments = @((@($caseDistinct.preState.partitions | Where-Object key -eq 'provider/a'))[0].documents)
+if ($caseDistinctDocuments.Count -ne 1 -or
+    $caseDistinctDocuments[0].fields.payloadKind -ne 'EVENT-ANNOTATION-ADDED' -or
+    $caseDistinct.expected.existingEvidence -ne $false -or
+    $caseDistinct.expected.executionTrace.queries -ne 4 -or
+    @($caseDistinct.expected.executionTrace.selectedPhysicalIds).Count -ne 0) { throw 'predicate-case-distinct-vector' }
+
+$cultureDistinct = Get-Vector 'capability.physical-id-ordinal-culture-distinct'
+$cultureDistinctDocuments = @((@($cultureDistinct.preState.partitions | Where-Object key -eq 'provider/a'))[0].documents)
+$cultureDistinctIds = @($cultureDistinctDocuments | ForEach-Object { [string]$_.id })
+foreach ($requiredId in @('record-B','record-a','record-z',('record-' + [string][char]0x00e4))) {
+    if ($requiredId -notin $cultureDistinctIds) { throw 'physical-id-culture-distinct-input' }
+}
+if ($cultureDistinctDocuments.Count -ne 4 -or
+    @($cultureDistinct.expected.executionTrace.selectedPhysicalIds).Count -ne 1 -or
+    $cultureDistinct.expected.executionTrace.selectedPhysicalIds[0] -ne 'record-B' -or
+    $cultureDistinct.expected.executionTrace.queries -ne 4 -or
+    $cultureDistinct.expected.executionTrace.projectedRows -ne 1) { throw 'physical-id-culture-distinct-vector' }
 
 $allFour = Get-Vector 'capability.all-four-match'
 if (($allFour.expected.executionTrace.matchedSeekOrdinals -join ',') -ne '1,2,3,4' -or
@@ -253,9 +274,9 @@ foreach ($entry in $hashes.GetEnumerator()) {
 
 [pscustomobject]@{
     Result = 'PASS'
-    Accepted = 32
+    Accepted = 34
     Rejected = 93
-    Total = 125
+    Total = 127
     VectorSha256 = $modelResult.VectorSha256
     Hashes = $hashes
 } | ConvertTo-Json -Depth 4
