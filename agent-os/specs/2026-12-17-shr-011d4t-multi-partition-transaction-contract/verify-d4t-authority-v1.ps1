@@ -117,7 +117,7 @@ $parsed = foreach ($row in $rows) {
     [pscustomobject]@{ Outcome = $parts[0]; Name = $parts[1]; Category = $parts[2]; Detail = $parts[3] }
 }
 if (($parsed.Name | Select-Object -Unique).Count -ne $parsed.Count) { throw 'matrix-duplicate-name' }
-if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 34) { throw 'matrix-accept-count' }
+if (($parsed | Where-Object Outcome -eq 'accept').Count -ne 39) { throw 'matrix-accept-count' }
 if (($parsed | Where-Object Outcome -eq 'reject').Count -ne 93) { throw 'matrix-reject-count' }
 
 $requiredNames = @(
@@ -125,6 +125,9 @@ $requiredNames = @(
     'capability.virgin-all-empty', 'capability.all-four-match',
     'capability.record-predicate-nonmatch', 'capability.physical-id-order',
     'capability.record-predicate-case-distinct', 'capability.physical-id-ordinal-culture-distinct',
+    'capability.collection-case-distinct', 'capability.field-name-case-distinct',
+    'capability.provider-partition-case-distinct', 'multi-partition.ordinal-culture-order',
+    'state-root.ordinal-culture-distinct',
     'declaration.reversed', 'route.undeclared-query', 'guard.int64-max',
     'ambiguous.observation-substitution', 'registration.mutated-restart',
     'registration.unauthorized-composer', 'registration.concurrent-different-descriptor',
@@ -141,7 +144,7 @@ foreach ($name in $requiredNames) {
 }
 
 $modelResult = & $modelVerifierPath | ConvertFrom-Json
-if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 34 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 127) {
+if ($modelResult.Result -ne 'PASS' -or $modelResult.Accepted -ne 39 -or $modelResult.Rejected -ne 93 -or $modelResult.Total -ne 132) {
     throw 'model-verifier'
 }
 $vectors = Get-Content -LiteralPath $vectorsPath -Raw | ConvertFrom-Json
@@ -209,6 +212,38 @@ if ($cultureDistinctDocuments.Count -ne 4 -or
     $cultureDistinct.expected.executionTrace.queries -ne 4 -or
     $cultureDistinct.expected.executionTrace.projectedRows -ne 1) { throw 'physical-id-culture-distinct-vector' }
 
+$collectionCase = Get-Vector 'capability.collection-case-distinct'
+$collectionCaseDocuments = @((@($collectionCase.preState.partitions | Where-Object { [StringComparer]::Ordinal.Equals([string]$_.key, 'provider/a') }))[0].documents)
+if ($collectionCaseDocuments.Count -ne 1 -or
+    -not ([StringComparer]::Ordinal.Equals([string]$collectionCaseDocuments[0].collection, 'FDRS_RECORDS_V1')) -or
+    $collectionCase.expected.existingEvidence -ne $false -or
+    @($collectionCase.expected.executionTrace.selectedPhysicalIds).Count -ne 0) { throw 'collection-case-distinct-vector' }
+
+$fieldCase = Get-Vector 'capability.field-name-case-distinct'
+$fieldCaseDocument = (@($fieldCase.preState.partitions | Where-Object { [StringComparer]::Ordinal.Equals([string]$_.key, 'provider/a') }))[0].documents[0]
+if (@($fieldCaseDocument.fields.PSObject.Properties.Name | Where-Object { [StringComparer]::Ordinal.Equals([string]$_, 'PayloadKind') }).Count -ne 1 -or
+    @($fieldCaseDocument.fields.PSObject.Properties.Name | Where-Object { [StringComparer]::Ordinal.Equals([string]$_, 'payloadKind') }).Count -ne 0 -or
+    $fieldCase.expected.existingEvidence -ne $false -or
+    @($fieldCase.expected.executionTrace.selectedPhysicalIds).Count -ne 0) { throw 'field-name-case-distinct-vector' }
+
+$providerCase = Get-Vector 'capability.provider-partition-case-distinct'
+$providerUpper = @($providerCase.preState.partitions | Where-Object { [StringComparer]::Ordinal.Equals([string]$_.key, 'provider/A') })
+if ($providerUpper.Count -ne 1 -or @($providerUpper[0].documents).Count -ne 1 -or
+    $providerCase.expected.existingEvidence -ne $false -or
+    @($providerCase.expected.executionTrace.selectedPhysicalIds).Count -ne 0) { throw 'provider-partition-case-distinct-vector' }
+
+$ordinalRequest = Get-Vector 'multi-partition.ordinal-culture-order'
+if ((@($ordinalRequest.input.request.partitions.key) -join ',') -ne 'provider/B,provider/a' -or
+    (@($ordinalRequest.expected.committedVersions.partition) -join ',') -ne 'provider/B,provider/a') { throw 'ordinal-request-commit-order-vector' }
+
+$ordinalRoot = Get-Vector 'state-root.ordinal-culture-distinct'
+$ordinalRootKeys = @($ordinalRoot.preState.partitions.key)
+foreach ($requiredKey in @('provider/B','provider/a','provider/z',('provider/' + [string][char]0x00e4))) {
+    if (-not (@($ordinalRootKeys | Where-Object { [StringComparer]::Ordinal.Equals([string]$_, $requiredKey) }).Count -eq 1)) { throw 'ordinal-state-root-input' }
+}
+if ([string]$ordinalRoot.expected.preStateRoot -notmatch '^[0-9a-f]{64}$' -or
+    [string]$ordinalRoot.expected.postStateRoot -notmatch '^[0-9a-f]{64}$') { throw 'ordinal-state-root-vector' }
+
 $allFour = Get-Vector 'capability.all-four-match'
 if (($allFour.expected.executionTrace.matchedSeekOrdinals -join ',') -ne '1,2,3,4' -or
     ($allFour.expected.executionTrace.selectedPhysicalIds -join ',') -ne 'record-001,receipt-001,head-001,manifest-001' -or
@@ -222,6 +257,14 @@ if (-not $earlyExit.expected.executionTrace.earlyExit -or
     $earlyExit.expected.executionTrace.queries -ne 1 -or
     $earlyExit.expected.category -ne 'Corruption' -or
     -not $earlyExit.expected.zeroMutation) { throw 'early-exit-derived-trace' }
+
+foreach ($traceName in @('seek.early-exit','seek.query-five','seek.row-five','seek.payload-byte-one')) {
+    $traceCase = Get-Vector $traceName
+    if ($null -eq $traceCase.expected.executionTrace -or
+        [string]$traceCase.expected.executionTrace.fingerprint -notmatch '^[0-9a-f]{64}$') {
+        throw "rejected-execution-trace:$traceName"
+    }
+}
 
 $boundaryPairs = @(
     @('multi-partition.two-declarations','input.request.partitions',2,'declaration.third','input.request.partitions',3),
@@ -274,9 +317,9 @@ foreach ($entry in $hashes.GetEnumerator()) {
 
 [pscustomobject]@{
     Result = 'PASS'
-    Accepted = 34
+    Accepted = 39
     Rejected = 93
-    Total = 127
+    Total = 132
     VectorSha256 = $modelResult.VectorSha256
     Hashes = $hashes
 } | ConvertTo-Json -Depth 4

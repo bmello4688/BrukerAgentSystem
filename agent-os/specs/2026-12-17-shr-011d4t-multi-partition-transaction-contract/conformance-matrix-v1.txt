@@ -21,6 +21,11 @@ accept|capability.record-predicate-nonmatch|Success|existing-evidence-false
 accept|capability.physical-id-order|Success|existing-evidence-true
 accept|capability.record-predicate-case-distinct|Success|ordinal-case-distinct-nonmatch
 accept|capability.physical-id-ordinal-culture-distinct|Success|ordinal-culture-distinct-order
+accept|capability.collection-case-distinct|Success|ordinal-collection-nonmatch
+accept|capability.field-name-case-distinct|Success|ordinal-field-name-nonmatch
+accept|capability.provider-partition-case-distinct|Success|ordinal-provider-partition-selection
+accept|multi-partition.ordinal-culture-order|Success|ordinal-request-and-commit-order
+accept|state-root.ordinal-culture-distinct|Success|ordinal-partition-document-field-order
 accept|capability.guard-conflict-retry|Success|retry-fresh-four-seeks
 accept|capability.observation-bound-ambiguity|Success|exact-observation
 accept|boundary.provisional-materialized-row-1585|Success|maximum-materialized-rows
