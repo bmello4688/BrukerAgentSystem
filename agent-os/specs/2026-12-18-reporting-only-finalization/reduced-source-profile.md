@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This profile is the mandatory REP-F0 predecessor for the reporting-only release. It does not assume that a contract implies a populated source. REP-F0 must publish exact source/version pins, producer and adapter implementations, forward-only cutover evidence, readiness evidence, and populated conformance fixtures before downstream report implementation begins.
+This profile is the mandatory REP-F0 predecessor for the reporting-only release. It does not assume that a contract implies a populated source. REP-F0A/F0B must first publish the bounded annotation-history query and provider. REP-F0 then publishes exact source/version pins, producer and adapter implementations, forward-only cutover evidence, readiness evidence, and populated conformance fixtures before downstream report implementation begins.
 
 Coverage is post-cutover only. Every preview, CSV, PDF, and print output states: **Only accepted reporting data committed on or after the bound reporting cutover is represented. Unavailable fields or report families are unavailable, not empty. Annotation history is read-only committed history returned for the exact Event query; an empty result does not prove that annotations never existed.**
 
@@ -15,7 +15,7 @@ Every family requires contract version, query kind, exact controlled `MachineId`
 | Family | Required populated source projection | Family-specific rule |
 |---|---|---|
 | Equipment | Terminal sample events: stable source identity, machine, positive event ID, terminal UTC, result, opaque user ID, stable session ID, encoded alarm reasons. Completed restart pairs: stable source identity, machine, start UTC, end UTC. | Zero rows is valid only after ready post-cutover source completion. Missing user/session, terminal, alarm mapping, restart correlation, profile, or cutover evidence makes Equipment unavailable. Annotation history is not part of this family. |
-| Event | Exactly one accepted terminal event with the Equipment event fields plus immutable annotation history items: committed record identity, target machine/event, annotation ID, optional predecessor annotation ID when present in the accepted record, opaque author user/session identity, controlled occurred UTC, and disclosure-safe committed content. | Absent event is typed not-found. Alarm reasons and annotation-history availability are mandatory mappings. Empty annotation history means only zero committed records returned for this exact ready query. No current-state, supersession winner, retirement, absence, or virginity inference is permitted. |
+| Event | Exactly one accepted terminal event with the Equipment event fields plus immutable annotation history returned through published REP-F0B. | Absent event is typed not-found. Alarm reasons and annotation-history availability are mandatory mappings. Empty annotation history is legal only after a completed full bounded snapshot for this exact ready query. No current-state, supersession winner, retirement, absence outside the query, or virginity inference is permitted. |
 | User | Completed/open/incomplete/denied lifecycle rows with stable source identity, machine, opaque user ID, stable session ID where legal, trusted start UTC, end UTC plus availability state, and events joined only by stable non-null session ID. Joined events use the Equipment event projection. | User lifecycle authority and adapter are mandatory. Unknown, corrupt, ambiguous, or unjoined identity blocks the page/family; it is never omitted or synthesized. Annotation history is not part of this family. |
 
 All three families are required for REP-F4. A family that cannot satisfy its complete reduced schema remains unavailable and blocks release acceptance. Downstream code must not retain the family name while silently removing a required field.
@@ -27,7 +27,7 @@ REP-F0 owns or obtains and binds all of the following before downstream implemen
 1. authoritative opaque User/session lifecycle, trusted UTC decision time, denial/incomplete semantics, and adapter;
 2. signed non-display alarm source-code/strength authority and deterministic mapper;
 3. controlled machine, reporting-zone, configuration, source-component, product/profile version, and injected-time context;
-4. producer hooks for terminal samples, restart pairs, User lifecycle, encoded alarm evidence, and existing committed `event-annotation-added` history;
+4. producer hooks for terminal samples, restart pairs, User lifecycle, and encoded alarm evidence, plus composition of the published REP-F0B read-only `event-annotation-added` history query;
 5. forward-only cutover, reconciliation, source readiness, release/rollback binding, snapshot paging, source-gap detection, and populated conformance evidence;
 6. view/export/print authorization integration and safe closed outcomes.
 

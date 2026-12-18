@@ -12,16 +12,30 @@ The first reporting release is read-only. It renders, views, exports, and prints
 2. No report code may call the invalidated provider-only activation capability or infer virgin/activated state.
 3. Report code may read and project accepted committed annotation records for the exact authorized machine and report range. It may not create, update, append, retire, reconcile, backfill, migrate, or infer missing annotation evidence.
 4. Reports use only accepted pre-D4 committed sources produced through REP-F0. Missing or unavailable required family data blocks that family and the release; it never falls back to legacy files, UI state, display text, or uncontrolled provider reads.
-5. Annotation sections are read-only and contain immutable committed history in deterministic order. Annotation controls are absent. An empty annotation section means only that no committed annotation record was returned for the exact authorized report query; it is never proof that no annotation has ever existed in the provider scope.
+5. Annotation sections are read-only and contain immutable committed history in deterministic order. Annotation controls are absent. An empty annotation section is legal only after the full bounded snapshot completes with zero rows for the exact authorized Event query; it is never proof that no annotation has ever existed in the provider scope or outside that query.
 6. D4W/D4X and all annotation activation/persistence work are deferred, preserved on their existing branches/worktrees, and are not release dependencies.
 7. Every preview, CSV, PDF, and print output carries the same coverage statement: only accepted post-cutover data beginning at the bound reporting cutover is represented; unavailable fields or families are unavailable, not empty; annotation history is read-only committed history returned for the exact Event query and an empty result does not prove historical absence.
 
 ## Prioritized stories
 
-### REP-F0 - Reduced report-source integration and readiness (13 points, contract-first predecessor)
+### REP-F0A - Bounded annotation-history query contract (3 points, contract-first)
+
+- Publish the fixed read-only contract in [annotation-history-query-contract.md](annotation-history-query-contract.md).
+- Bind every request to the authorized report caller, exact machine, positive event identity, accepted post-cutover source profile, snapshot, and request fingerprint.
+- Freeze deterministic ordering, snapshot/cursor semantics, field allowlists, disclosure rules, exact limits, closed results, and N/N+1 vectors.
+- Expose no collection, index, predicate, sort, partition, target-list, activation, current-state, retirement, or write selector.
+
+### REP-F0B - Bounded annotation-history query provider (5 points after F0A)
+
+- Implement the accepted contract over committed machine-partition `event-annotation-added` records without exposing persistence primitives or provider schemas.
+- Provide snapshot-consistent paging, exact authorization/profile binding, deterministic order, bound accounting, restart/cancellation behavior, and zero partial page on every non-completed outcome.
+- Prove LiteDB and MongoDB parity where both providers are release targets, zero writes, zero D4 calls, and exact N/N+1 rejection behavior.
+- Publish the provider and populated conformance fixtures before REP-F0 integrates the source.
+
+### REP-F0 - Reduced report-source integration and readiness (13 points after F0B, contract-first predecessor)
 
 - Publish the reduced source profile in [reduced-source-profile.md](reduced-source-profile.md).
-- Own the missing product source path: authoritative opaque User/session lifecycle and adapter; signed non-display alarm mapping and mapper; controlled machine/zone/configuration/time context; producer hooks; forward-only cutover, reconciliation, readiness, and release binding; and the committed annotation-history read mapping.
+- Own the missing product source path: authoritative opaque User/session lifecycle and adapter; signed non-display alarm mapping and mapper; controlled machine/zone/configuration/time context; producer hooks; forward-only cutover, reconciliation, readiness, and release binding; and composition of the published F0B annotation-history query.
 - Populate and prove the accepted post-cutover Equipment, Event, and User sources. A contract without populated conformance evidence does not satisfy this predecessor.
 - Preserve the existing D1/D2/D3 bounds, result taxonomy, stable identities, authorization, source-gap detection, snapshot paging, and no-legacy-fallback rules.
 - Make no annotation write, mutation, activation, migration, bootstrap, retirement, or D4 call.
@@ -43,11 +57,12 @@ The first reporting release is read-only. It renders, views, exports, and prints
 
 ### REP-F2A - Read-only annotation report projection (3 points)
 
-- Map accepted committed machine-partition `event-annotation-added` records into the Event report's immutable history projection.
-- Bind each projected item to its accepted record identity, machine scope, report range, canonical timestamp/order, and disclosure-safe fields.
+- Map only a completed REP-F0B result into the Event report's immutable history projection.
+- Bind each projected item to its accepted record identity, machine/event scope, completed snapshot, canonical timestamp/order, and disclosure-safe fields.
 - Preserve every returned committed item; do not collapse records into inferred current state and do not infer retirement or absence.
 - Apply the same authorized projection to preview, CSV, PDF, and print.
 - Perform zero writes and invoke no D4 activation, compare-and-append, retirement, latch, bootstrap, or migration capability.
+- A denied, unavailable, unsupported, bound-exceeded, canceled, expired-snapshot, or integrity-blocked query produces no annotation section, no empty-history claim, and no partial document.
 
 ### REP-F3 - TripleQuadUI report experience (5 points)
 
@@ -66,14 +81,14 @@ The first reporting release is read-only. It renders, views, exports, and prints
 
 ## Acceptance criteria
 
-1. REP-F0 is published with populated-source evidence for all three required families before REP-F1/F2/F2A/F3 begin implementation.
+1. REP-F0A/F0B and REP-F0 are published with provider parity and populated-source evidence for all three required families before REP-F1/F2/F2A/F3 begin implementation.
 2. Equipment, Event, and User reports can be viewed from already committed accepted post-cutover report-source data and conform to the exact reduced schemas in `reduced-source-profile.md`.
 3. Each report has deterministic ordering, paging, totals, filters, and empty-state behavior under its existing accepted calculation contract.
 4. Preview, CSV, PDF, and print contain the same authorized projection, the same coverage statement, and the approved SSI/disclosure rules.
 5. View, export, and print permissions are enforced separately; denial does not broaden or leak report content.
 6. Report workflows perform zero storage writes and never call D4W/D4X/D4A/D4B/D4V/D4C/D4Y APIs or the invalidated four-seek capability.
 7. Read-only annotation history contains only accepted committed records for the exact authorized machine/range, with deterministic ordering and disclosure-safe fields. It has no edit, append, retire, resolve, reapply, conflict, or activation action.
-8. An empty annotation result is scoped only to the exact Event query and is never displayed or logged as provider virginity, historical absence, or activation eligibility.
+8. An empty annotation result is legal only after REP-F0B completes the full bounded snapshot for the exact authorized Event query. It is never displayed or logged as provider virginity, evidence outside that query, historical absence, or activation eligibility. Every non-completed query yields no partial or empty document.
 9. A missing required source field, mapping, producer, profile, cutover, or readiness proof blocks that report family and REP-F4; it is never represented as empty or omitted under the same family identity.
 10. Cancellation, source failure, unsupported mapping, bound exceeded, and authorization loss produce the accepted closed behavior and no partial document.
 11. Focused project tests pass, the primary `MrmEtdMassSpecAnalyzer.slnx` build passes, and an independent review finds no release blocker.
@@ -88,20 +103,21 @@ The first reporting release is read-only. It renders, views, exports, and prints
 
 ## Blockers and dependency order
 
-The reporting-only dependency order is `REP-F0 -> REP-F1 -> REP-F2, REP-F2A, and REP-F3 -> REP-F4`. REP-F2, REP-F2A, and REP-F3 may run in parallel only after REP-F0 publishes populated-source evidence and REP-F1 publishes exact pins and schemas; REP-F3 integrates the accepted F2A projection before F4.
+The reporting-only dependency order is `REP-F0A -> REP-F0B -> REP-F0 -> REP-F1 -> REP-F2, REP-F2A, and REP-F3 -> REP-F4`. REP-F2, REP-F2A, and REP-F3 may run in parallel only after F0B publishes the bounded query provider, REP-F0 publishes populated-source evidence, and REP-F1 publishes exact pins and schemas; REP-F3 integrates the accepted F2A projection before F4.
 
 All three report families are required for this release. Each family is eligible only when every required field in `reduced-source-profile.md` has an accepted committed source, mapping, cutover/profile binding, and populated conformance evidence. Annotation history requires the accepted committed machine-partition record mapping. An unresolved required field blocks its family and REP-F4; it is not removed, inferred, or displayed as empty.
 
 ## Contract, hardware, and SME classification
 
-- **Contract-first:** REP-F0 and REP-F1.
+- **Contract-first:** REP-F0A, REP-F0, and REP-F1.
 - **Hardware-sensitive:** none.
 - **SME-dependent:** REP-F0 requires accountable User Management and alarm-domain authority. A missing required authority blocks its report family and the three-family release; it does not authorize a reduced output under the same family name.
 
 ## Suggested batch and capacity
 
-- Batch 1: Product, Domain, UX/Security, Architecture, User Management owner, and alarm-domain owner close REP-F0 authority and implementation (13 points, split only after exact ownership is accepted).
-- Batch 2: Product Owner + Domain + UX + Architecture review REP-F1 (2 points).
-- Batch 3: one Feature Engineer on composition/documents, one on the read-only annotation projection, and one on TripleQuadUI experience in parallel (13 points total), subject to integration capacity.
-- Batch 4: Reviewer Integration plus one Feature Engineer for fixes and release evidence (3 points).
+- Batch 1: Product, Domain, UX/Security, and Architecture publish REP-F0A (3 points), then one storage engineer implements REP-F0B (5 points) with independent review.
+- Batch 2: Product, Domain, UX/Security, Architecture, User Management owner, and alarm-domain owner close REP-F0 authority and implementation (13 points, split only after exact ownership is accepted).
+- Batch 3: Product Owner + Domain + UX + Architecture review REP-F1 (2 points).
+- Batch 4: one Feature Engineer on composition/documents, one on the read-only annotation projection, and one on TripleQuadUI experience in parallel (13 points total), subject to integration capacity.
+- Batch 5: Reviewer Integration plus one Feature Engineer for fixes and release evidence (3 points).
 - Capacity risk: REP-F0 owner decisions/populated producers and UI integration conflicts, not persistence or activation safety.
