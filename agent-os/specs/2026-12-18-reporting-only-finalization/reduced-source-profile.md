@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This profile is the mandatory REP-F0 predecessor for the reporting-only release. It does not assume that a contract implies a populated source. REP-F0A/F0B must first publish the bounded annotation-history query and provider. REP-F0 then publishes exact source/version pins, producer and adapter implementations, forward-only cutover evidence, readiness evidence, and populated conformance fixtures before downstream report implementation begins.
+This profile is the mandatory REP-F0G predecessor for the reporting-only release. It does not assume that a contract implies a populated source. REP-F0A/F0B must first publish the bounded annotation-history query and provider. REP-F0C..F0F then publish exact source/version pins, adapters, producer implementations, and forward-only cutover/readiness evidence. REP-F0G publishes the integrated populated conformance fixtures before downstream report implementation begins.
 
 Coverage is post-cutover only. Every preview, CSV, PDF, and print output states: **Only accepted reporting data committed on or after the bound reporting cutover is represented. Unavailable fields or report families are unavailable, not empty. Annotation history is read-only committed history returned for the exact Event query; an empty result does not prove that annotations never existed.**
 
@@ -20,18 +20,18 @@ Every family requires contract version, query kind, exact controlled `MachineId`
 
 All three families are required for REP-F4. A family that cannot satisfy its complete versioned reduced schema remains unavailable and blocks release acceptance. Downstream code must not retain the family name while silently removing a required field or vary the schema by deployment.
 
-## REP-F0 ownership
+## Split predecessor ownership
 
-REP-F0 owns or obtains and binds all of the following before downstream implementation:
+The predecessor ownership is exact and non-overlapping:
 
-1. authoritative opaque User/session lifecycle, trusted UTC decision time, denial/incomplete semantics, and adapter;
-2. signed non-display alarm source-code/strength authority and deterministic mapper;
-3. controlled machine, reporting-zone, configuration, source-component, product/profile version, and injected-time context;
-4. producer hooks for terminal samples, restart pairs, User lifecycle, and encoded alarm evidence, plus composition of the published REP-F0B read-only `event-annotation-added` history query;
-5. forward-only cutover, reconciliation, source readiness, release/rollback binding, snapshot paging, source-gap detection, and populated conformance evidence;
-6. view/export/print authorization integration and safe closed outcomes.
+1. REP-F0C owns authoritative opaque User/session lifecycle, trusted UTC decision time, denial/incomplete semantics, and the adapter in `Reports.Fdrs.Application/ReportingUserLifecycle*.cs` only.
+2. REP-F0D owns signed non-display alarm source-code/strength authority and deterministic mapper in `Reports.Fdrs.Application/ReportingAlarm*.cs` only.
+3. REP-F0E owns controlled machine/reporting-zone/configuration/source/profile/time context, view/export/print authorization, D3 cutover, reconciliation, readiness, release/rollback binding, paging, and source-gap outcomes in `Reports.ReportService.Contracts/ReportSourceControl*.cs` and `Reports.ReportService/ReportSourceControl*.cs` only.
+4. REP-F0F owns host producer hooks for terminal samples, restart pairs, User lifecycle, and encoded alarm evidence in `MrmEtdMassSpecAnalyzer.MicroServices.Host/Reporting/ReportSourceProducer*.cs` only.
+5. REP-F0G owns immutable integrated fixtures and populated conformance evidence only. It changes no production source.
+6. REP-F0B owns the read-only annotation-history provider in Common.Reports. F0C..F0G consume its published contracts and never access provider schema or persistence primitives.
 
-REP-F0 is explicitly authorized to write accepted non-D4 report-source terminal events, restart pairs, User lifecycle rows, encoded alarm evidence, durable receipts, and D3 control/cutover state through the published contracts. These writes are idempotent, reconciled, forward-only, and independently validated. REP-F0 performs no annotation creation, append, edit, retirement, migration, bootstrap, D4 activation, provider-wide absence check, or D4 call. It does not import or dual-read legacy history.
+REP-F0F is explicitly authorized to write accepted non-D4 report-source terminal events, restart pairs, User lifecycle rows, encoded alarm evidence, and durable receipts; REP-F0E is explicitly authorized to write D3 control/cutover state. These writes are idempotent, reconciled, forward-only, and independently validated. No other reporting story writes source/control state. F0C..F0G perform no annotation creation, append, edit, retirement, migration, bootstrap, D4 activation, provider-wide absence check, or D4 call. They do not import or dual-read legacy history.
 
 ## Acceptance evidence
 
@@ -40,6 +40,7 @@ REP-F0 is explicitly authorized to write accepted non-D4 report-source terminal 
 - forward-only cutover and restart/reconciliation proof;
 - identical coverage metadata for preview, CSV, PDF, and print;
 - deterministic ordering, paging, totals, alarm mapping, User/session joining, and annotation-history ordering;
-- negative proof for missing/unknown source profile, missing lifecycle/alarm authority, partial producer population, legacy fallback, UI/display inference, any D4 call, and any write outside the accepted REP-F0 producer/D3-control boundary;
-- exact positive/negative proof that only REP-F0 producer/D3-control paths write, while query/composition/document/UI paths perform zero writes;
-- independent review and fetch-verified publication before REP-F1/F2/F2A/F3 implementation.
+- negative proof for missing/unknown source profile, missing lifecycle/alarm authority, partial producer population, legacy fallback, UI/display inference, any D4 call, and any write outside the accepted REP-F0F producer or REP-F0E D3-control boundary;
+- exact positive/negative proof that only REP-F0F producer and REP-F0E D3-control paths write, while query/composition/document/UI paths perform zero writes;
+- exact proof that every eligible post-cutover Event annotation set is one complete linear correction chain and record `OccurredUtc` equals payload `CreatedUtc`; independent genesis, fork, or mismatch blocks Event readiness;
+- independent review and fetch-verified publication before REP-F1/F2/F3 implementation.
