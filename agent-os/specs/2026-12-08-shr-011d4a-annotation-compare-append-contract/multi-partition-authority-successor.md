@@ -2,7 +2,7 @@
 
 ## Decision
 
-**INVALIDATED by fresh LiteDB and live-Mongo proof on 2026-12-18.** The published provider-only sealed admission capability cannot observe authoritative evidence retained in machine partitions after either legacy or upgraded writes. It observes the evidence only when a provider-partition shadow is added, but this authority explicitly rejects that shadow. See [`renewed-storage-topology-proof-invalidation-2026-12-18.md`](renewed-storage-topology-proof-invalidation-2026-12-18.md). The selected topology is no longer eligible for renewed D4A proof or final D4B implementation; Product, Domain, UX/Security, and Architecture must select an exact reviewed successor.
+**Prior topology INVALIDATED; Product successor selected; four-role exact-SHA review required.** The published provider-only four-seek capability cannot observe authoritative machine-partition evidence. See [`renewed-storage-topology-proof-invalidation-2026-12-18.md`](renewed-storage-topology-proof-invalidation-2026-12-18.md). Product selects the bounded monotonic fact lane in [`successor-topology-product-selection-2026-12-18.md`](successor-topology-product-selection-2026-12-18.md): one provider-local non-disclosing evidence-presence fact, new/empty deployments only for the first release, and installed deployments fail-closed. This selection authorizes no Development until Product, Domain, UX/Security, and Architecture accept and publish the exact successor authority.
 
 Architecture selected a reviewed authority successor. D4B cannot implement the published atomicity and fencing rules through Common.DataService's current one-partition transaction boundary. The successor authorizes a separately reviewed additive bounded multi-partition predecessor: SHR-011D4T freezes the contract and SHR-011D4U implements/publishes it. D4A then renews its storage/topology proof and dependency pin before D4B resumes.
 
@@ -15,7 +15,7 @@ Architecture selected a reviewed authority successor. D4B cannot implement the p
 - D4 activation must serialize against ordinary generic annotation append. A provider-only activation transaction cannot prove virgin state in every machine partition; a machine-only append cannot CAS the provider fence. Exact `f705e9fa55c676f6394ad7adf23ae74e9c7c57bd` was rejected because its generic global probe was reusable as an existence oracle and because a legacy machine-only writer could bypass the provider guard.
 - D4B codec checkpoint `9c61836c7b7e2df72a0b577403b999e6722d1239` is provider-neutral and remains valid. The uncommitted provider prototype demonstrated the contradiction and is not a review candidate.
 
-## Selected topology
+## Invalidated topology
 
 1. **Provider partition:** boundary marker, provider state, four slots, target fence, head/control evidence, and later provider-local checkpoint mirror/manifest evidence where the renewed D4A contract assigns it.
 2. **Machine partition:** existing target evidence, canonical FDRS annotation record, append receipt, and other existing machine-scoped FDRS state.
@@ -23,6 +23,15 @@ Architecture selected a reviewed authority successor. D4B cannot implement the p
 4. **Generic append serialization:** after the predecessor publishes, D4-capable generic `event-annotation-added` append declares provider+machine partitions, advances the provider guard even when no D4 marker exists, and commits the existing machine bundle atomically.
 5. **Activation admission:** activation declares only the provider partition and invokes the product-neutral sealed registered-admission operation with Common.Reports-owned descriptor `FdrsAnnotationActivationAdmissionCapabilityV1`. Runtime callers cannot supply query/routing selectors. The immutable descriptor performs exactly four ordered transaction-snapshot `Limit=1` seeks without early exit over records, receipts, heads, and manifests and returns only their one-bit OR. Its descriptor/capability, scope/deployment/guard, opaque admission context, operation/attempt, and observation bindings participate in commit and ambiguous resolution.
 6. **D3:** remains the separate exact terminalization transaction already defined by D4A/D4B; the multi-partition predecessor does not merge D3 into the D4 mutation.
+
+## Proposed successor topology
+
+1. Machine partitions remain the sole content/history authority. No record, receipt, head, manifest, physical ID, or canonical byte moves or gains a provider copy.
+2. One fixed provider-local monotonic fact summarizes only whether committed annotation evidence has ever existed in the exact provider scope. It has semantic states `Uninitialized`, `ProvenNeverExisted`, and `EverExisted`; runtime may only perform `ProvenNeverExisted -> EverExisted` or idempotent `EverExisted -> EverExisted`.
+3. Every upgraded evidence-producing append commits the provider fact, provider guard, machine guard, and machine evidence in one published D4U provider+machine transaction. A legacy machine-only writer remains excluded by credential/writer-set authority; the fact does not make legacy writers safe.
+4. Activation uses a new immutable selector-free provider point-read capability and receives only readiness/one existence bit. The invalidated four-seek capability is rejected for production activation. No runtime selector, cross-partition scan, partition roster, count, identity, or timing discriminator is exposed.
+5. First-release `ProvenNeverExisted` is create-once at authenticated new/empty deployment genesis before any annotation-write credential. Existing/imported/restored deployments are ineligible and remain closed. Installed-base bootstrap is a separate D4Y authority story, not inferred work.
+6. Restore or recovery cannot recreate virgin eligibility from database state. External continuity/recovery and credential authority must dominate restored state; absent exact re-attestation, the provider remains `Uninitialized` or `EverExisted`.
 
 ## Proof capability and mixed-version writer exclusion authority
 
@@ -41,6 +50,7 @@ The provider guard serializes only upgraded writers. The proof sequence therefor
 
 - Repartitioning or migrating existing FDRS data: rejected because it changes published FDRS behavior and requires migration/dual-read/cutover authority that D4 forbids.
 - Provider-partition shadow/projection: rejected because it cannot re-attest authoritative machine evidence at the same commit point.
+- Installed-base zero-result bootstrap in the first release: rejected because current absence cannot prove evidence never existed when retention, purge, import, loss, inventory omission, or rollback is possible.
 - Two transactions with a reservation or repair step: rejected because crash/race windows cannot prove slot/fence and FDRS bundle share one atomic outcome.
 - A generic cross-partition existence API: rejected because variable selectors create a repeatable disclosure oracle and make declared-partition routing ambiguous.
 - Compatibility-by-convention for legacy writers: rejected because an old machine-only writer does not observe the provider guard. Exclusion requires externally enforced quiescence plus credential generation revocation and exact writer-set authority.
@@ -55,9 +65,10 @@ The provider guard serializes only upgraded writers. The proof sequence therefor
 
 ## Renewal gates
 
-1. D4T exact contract and feasibility Structural GO/publication.
-2. Common.Reports publishes the immutable D4 admission descriptor/capability fingerprint; D4U implements the product-neutral sealed mechanism, parity, failure-injection proof, Reviewer Integration GO, publication, and fetch verification.
-3. D4A successor repins the exact D4U SHA and capability fingerprint, freezes proof-evidence bytes and activation-admission binding, recalculates transaction/query/row/byte/memory/deadline bounds, and reruns fresh LiteDB/live-Mongo storage/topology and mixed-writer-capability proof. Prior storage-topology proof is not reusable; no deployment authority is issued or accepted.
-4. D4B repins the renewed D4A proof/capability, implements final deployment-authority verification plus upgraded generic append serialization, and resumes provider work from `9c61836`; the current provider prototype is discarded or rewritten, never grandfathered. D4B then requires normal exact-SHA review, acceptance, publication, and fetch verification.
-5. Only after the accepted D4B writer set is actually deployed may the controlled owner issue and mirror `AnnotationWriterExclusionAuthorityV1` bound to the exact final D4B/D4U commits and capability fingerprint. Separate post-D4B LiteDB/live-Mongo activation proof must verify the final authority and credential cutover. A proof, placeholder, or synthetic authority never authorizes activation.
-6. D4C/D4V/downstream product pins are reviewed after the applicable predecessor publications. Product activation remains NO-GO until the final deployment authority and all independent activation gates pass.
+1. Four-role exact-SHA acceptance/publication of the product topology and irreversible ever-existed semantic.
+2. D4W publishes the additive monotonic-fact contract, key/state machine, sealed point-read capability, canonical vectors, and result/resource rules without changing published bytes.
+3. D4X publishes the new/empty-deployment genesis and continuity authority. Installed-base backfill remains outside this lane.
+4. D4B repins D4W/D4X and produces an exact implementation candidate that atomically maintains the fact with every eligible append and rejects the invalidated capability for activation.
+5. D4A repins the exact D4W/D4X/D4B candidates, recalculates bounds, and runs fresh LiteDB/live-Mongo genesis/topology/race/rollback/restart/restore/mixed-writer proof. No deployment authority is issued or accepted from proof evidence.
+6. After D4B review, publication, controlled deployment, credential rotation, and new-deployment genesis, the controlled owner may issue the final activation-valid deployment/writer-exclusion authority. Separate post-deployment proof is mandatory.
+7. D4V/D4C/downstream product pins follow applicable predecessor publications. D4Y installed-base authority remains separately blocked and cannot weaken the new-deployment lane.
