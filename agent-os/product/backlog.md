@@ -648,13 +648,14 @@ Roles:
 
 Owner decision: finish read-only Equipment, Event, and User reporting, including immutable committed annotation history, while deferring the annotation persistence/activation program. The release has no annotation mutation controls and no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y.
 
-1. **REP-F1 (P0, 2, contract-first):** freeze exact non-annotation source/calculation/document/UI dependencies and remove D4 from the release graph.
-2. **REP-F2 (P0, 5 after F1):** finish read-only Equipment/Event/User composition, deterministic CSV, qualified PDF, and print projection.
-3. **REP-F2A (P0, 3 after F1, parallel with F2):** project accepted committed machine-partition annotation records as immutable report history with deterministic order, exact scope, disclosure-safe fields, and zero writes.
-4. **REP-F3 (P0, 5 after F1, parallel with F2/F2A):** finish TripleQuadUI report selection, preview, paging, read-only annotation history, export, print, authorization, accessibility, and closed states.
-5. **REP-F4 (P0, 3 after F2/F2A/F3):** independent release validation, zero-write/D4-call proof, primary solution build, and exact dependency record.
+1. **REP-F0 (P0, 13, contract-first predecessor):** publish and populate the reduced source profile, including User lifecycle/adapter, alarm authority/mapper, controlled context/profile/cutover/readiness, producer hooks, and committed annotation-history read mapping. All three required families must have populated conformance evidence.
+2. **REP-F1 (P0, 2 after F0, contract-first):** pin exact published source/calculation/document/UI dependencies, freeze reduced schemas and coverage disclosure, and remove D4 from the release graph.
+3. **REP-F2 (P0, 5 after F1):** finish read-only Equipment/Event/User composition, deterministic CSV, qualified PDF, and print projection.
+4. **REP-F2A (P0, 3 after F1, parallel with F2):** project accepted committed machine-partition annotation records into Event reports as immutable history with deterministic order, exact scope, disclosure-safe fields, and zero writes.
+5. **REP-F3 (P0, 5 after F1, parallel with F2/F2A):** finish TripleQuadUI report selection, preview, paging, read-only annotation history, export, print, authorization, accessibility, coverage disclosure, and closed states.
+6. **REP-F4 (P0, 3 after F2/F2A/F3):** independent release validation, zero-write/D4-call proof, primary solution build, exact dependency record, and proof that all three complete reduced families are available.
 
-The D4 annotation mutation/activation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Reporting may read accepted committed annotation records, but cannot infer provider virginity, historical absence, current annotation state, retirement, or eligibility. Missing source authority excludes that field or report family until resolved; it never authorizes legacy/UI/provider inference.
+The D4 annotation mutation/activation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Reporting may read accepted committed annotation records, but cannot infer provider virginity, historical absence, current annotation state, retirement, or eligibility. Missing required source authority blocks that family and the three-family release; it never authorizes silent omission, legacy/UI/provider inference, or a partial output under the same family name.
 # DHS reporting source readiness correction — 2026-12-08
 
 Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence and accountable owners. Execute:
