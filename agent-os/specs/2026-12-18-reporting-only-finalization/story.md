@@ -25,7 +25,7 @@ The operator-facing reporting surface and annotation-history query are read-only
 - Bind every request to the authorized report caller, exact machine, positive event identity, accepted post-cutover source profile, snapshot, and request fingerprint.
 - Freeze deterministic ordering, snapshot/cursor semantics, field allowlists, disclosure rules, exact limits, closed results, and N/N+1 vectors.
 - Freeze accepted-record/receipt binding and complete linear-history validation; orphan, duplicate, cycle, fork, cross-target, missing-content, unsupported, pre-cutover, or legally removed/incomplete history is closed and never rendered empty.
-- Distinguish intermediate accepted pages from terminal `AnnotationHistorySnapshotCompletedV1`; freeze its aggregate fingerprint/count/byte bindings and require complete-chain buffering with zero partial output.
+- Distinguish internal `AnnotationHistoryPageCompletedV1` from terminal receipt `AnnotationHistorySnapshotCompletedV1`; freeze ordered row roots, consecutive ordinals, complete Event-history coverage, count/work/byte bindings, and complete-chain buffering with zero partial output.
 - Expose no collection, index, predicate, sort, partition, target-list, activation, current-state, retirement, or write selector.
 
 ### REP-F0B - Bounded annotation-history query provider (5 points after F0A)
@@ -62,7 +62,7 @@ The operator-facing reporting surface and annotation-history query are read-only
 ### REP-F2A - Read-only annotation report projection (3 points)
 
 - Map only a completed REP-F0B result into the Event report's immutable history projection.
-- Accept only a verified terminal `AnnotationHistorySnapshotCompletedV1`; intermediate pages are never projectable.
+- Accept only a verified terminal receipt `AnnotationHistorySnapshotCompletedV1`; `AnnotationHistoryPageCompletedV1` values are never projectable.
 - Bind each projected item to its accepted record identity, machine/event scope, completed snapshot, canonical timestamp/order, and disclosure-safe fields.
 - Preserve every returned committed item; do not collapse records into inferred current state and do not infer retirement or absence.
 - Apply the same authorized projection to preview, CSV, PDF, and print.
