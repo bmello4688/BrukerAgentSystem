@@ -17,15 +17,30 @@ Runtime callers select only the exact report request: authorized caller context,
 
 ## Ordering and returned fields
 
+### Accepted committed history
+
+A record is eligible only when all of the following are true within the same immutable snapshot:
+
+1. it is a canonical, supported-version committed `event-annotation-added` record with a matching durable operation receipt;
+2. record identity and annotation identity are canonical and unique in the exact machine/event scope;
+3. the target machine and positive event identity match one accepted terminal Event source row and the request;
+4. opaque author user/session identity, controlled occurred UTC, normalized content, source profile/version, record fingerprint, and receipt binding are present and internally consistent;
+5. the annotation graph for that event is complete: exactly one genesis has no predecessor; every later predecessor names one earlier accepted record for the same target; predecessor time/order is earlier; and there is no orphan, duplicate, cycle, fork, cross-machine target, cross-event target, or unsupported record mixed into the snapshot;
+6. requested coverage begins at or after the bound forward-only cutover and all records needed to validate the event's history are retained and readable.
+
+Any malformed, duplicate, orphaned, cyclic, forked, cross-target, missing-receipt, missing-content, unsupported, or partially readable history returns `IntegrityBlocked / DiscontinuousSource / DoNotRetry` with no page. Coverage beginning before cutover, or legally removed/unavailable history that prevents complete immutable-history projection, returns `Unavailable / HistoryUnavailable / DoNotRetry` with no page. The read-only release does not reconstruct, truncate, repair, backfill, or label such a result empty.
+
+Only the Event report consumes annotation history. Equipment and User reports do not select annotations by date or joined Event membership. The Event request selects one exact authorized machine/event target; annotation timestamps do not broaden or narrow target membership.
+
 Committed records are ordered by:
 
 1. controlled `OccurredUtc` ascending;
 2. canonical `AnnotationId` ascending by lowercase ASCII representation;
 3. committed `RecordId` ascending with ordinal comparison.
 
-The internal report-source projection allowlist is: contract version, committed record identity, exact machine, positive event ID, annotation ID, optional predecessor annotation ID when present in the committed record, opaque author user ID, opaque author session ID, controlled occurred UTC, normalized committed annotation content, source profile/version, and request/snapshot metadata. No receipt, head, manifest, provider key, collection/index name, partition roster, fingerprint, query plan, exception, or storage topology is returned.
+The versioned internal `ReportSourceAnnotationHistoryItemV1` allowlist is: contract version, committed record identity, exact machine, positive event ID, annotation ID, optional predecessor annotation ID, opaque author user ID, opaque author session ID, controlled occurred UTC, normalized committed annotation content, source profile/version, and request/snapshot metadata. No receipt, head, manifest, provider key, collection/index name, partition roster, fingerprint, query plan, exception, or storage topology is returned.
 
-The delivered report allowlist is narrower: occurred UTC and normalized committed annotation content. Actor/session and record identities remain internal unless a separately published disclosure mapping explicitly authorizes a display value. All formats apply the same redaction.
+The versioned delivered `EventAnnotationHistoryRowV1` allowlist is exactly: occurred UTC and normalized committed annotation content. Actor/session, annotation, predecessor, record, receipt, machine, and event identities remain internal and are never displayed, exported, printed, or logged. A future display-author mapping requires a new reviewed schema version; v1 has none. Preview, CSV, PDF, and print apply the identical row schema, existing per-output authorization, SSI/security footer, redaction, and coverage statement.
 
 The query returns immutable history only. It does not collapse predecessors, select a current winner, infer supersession, retirement, deletion, absence outside the snapshot, or provider virginity.
 
@@ -42,6 +57,8 @@ Exactly N is accepted; N+1 returns the accepted bound-exceeded closed result wit
 
 Only `Completed` carries a page. A completed final snapshot with zero rows is the only legal empty history result. Denied, unavailable, unsupported profile/version, requested event not found, source gap, corrupt identity/evidence, inconsistent machine/event, invalid/tampered cursor, expired snapshot, bound exceeded, canceled, timeout, or internal/provider failure carries no page and produces no report document.
 
+The contract reuses the accepted D1 result taxonomy. In particular: pre-cutover or incomplete retained coverage is `Unavailable / HistoryUnavailable / DoNotRetry`; transient storage loss is `Unavailable / StorageUnavailable / RetryWhenReady`; deadline is `Unavailable / QueryTimeout / RetryWhenReady`; missing exact event is `NotFound / RequestedEventNotFound / CorrectInput`; malformed/incomplete history is `IntegrityBlocked / DiscontinuousSource / DoNotRetry`; unsupported profile/version is `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry`; and invalid/tampered/binding-mismatched cursor uses the corresponding accepted D1 rejected result. REP-F0A canonical vectors must freeze the exact accepted D1 tuple used for each remaining invalid input, authorization denial, cancellation, and resource-bound case rather than inventing product-local codes.
+
 Safe diagnostics expose only the accepted stable result/reason/action tuple and opaque support correlation. They do not disclose machine/event/actor/session/annotation/record identities, predicates, match counts, bounds consumed, partitions, paths, endpoints, cursor contents, or raw exception text.
 
 ## Provider acceptance
@@ -56,5 +73,6 @@ REP-F0B must prove:
 6. zero writes, zero D4 calls, zero mutation on all outcomes, and no direct provider/schema surface exposed to product code;
 7. identical completed projection and coverage metadata in preview, CSV, PDF, and print;
 8. negative vectors for selector substitution, cross-machine/event cursor use, partial provider failure, malformed committed data, and empty-result claims after non-completed execution.
+9. negative vectors for orphan, duplicate, cycle, fork, cross-machine/event target, missing receipt/content, unsupported record, retained-history gap, legally removed history, and pre-cutover coverage.
 
 Provider publication and independent review are mandatory before REP-F0 or REP-F2A implementation begins.

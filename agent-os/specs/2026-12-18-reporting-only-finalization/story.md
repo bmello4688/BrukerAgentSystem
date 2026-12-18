@@ -23,6 +23,7 @@ The first reporting release is read-only. It renders, views, exports, and prints
 - Publish the fixed read-only contract in [annotation-history-query-contract.md](annotation-history-query-contract.md).
 - Bind every request to the authorized report caller, exact machine, positive event identity, accepted post-cutover source profile, snapshot, and request fingerprint.
 - Freeze deterministic ordering, snapshot/cursor semantics, field allowlists, disclosure rules, exact limits, closed results, and N/N+1 vectors.
+- Freeze accepted-record/receipt binding and complete linear-history validation; orphan, duplicate, cycle, fork, cross-target, missing-content, unsupported, pre-cutover, or legally removed/incomplete history is closed and never rendered empty.
 - Expose no collection, index, predicate, sort, partition, target-list, activation, current-state, retirement, or write selector.
 
 ### REP-F0B - Bounded annotation-history query provider (5 points after F0A)
@@ -61,6 +62,7 @@ The first reporting release is read-only. It renders, views, exports, and prints
 - Bind each projected item to its accepted record identity, machine/event scope, completed snapshot, canonical timestamp/order, and disclosure-safe fields.
 - Preserve every returned committed item; do not collapse records into inferred current state and do not infer retirement or absence.
 - Apply the same authorized projection to preview, CSV, PDF, and print.
+- Render exactly `EventAnnotationHistoryRowV1` (occurred UTC and normalized committed content); no actor/session/annotation/predecessor/record/machine/event identity is displayed, exported, printed, or logged in v1.
 - Perform zero writes and invoke no D4 activation, compare-and-append, retirement, latch, bootstrap, or migration capability.
 - A denied, unavailable, unsupported, bound-exceeded, canceled, expired-snapshot, or integrity-blocked query produces no annotation section, no empty-history claim, and no partial document.
 
@@ -112,6 +114,7 @@ All three report families are required for this release. Each family is eligible
 - **Contract-first:** REP-F0A, REP-F0, and REP-F1.
 - **Hardware-sensitive:** none.
 - **SME-dependent:** REP-F0 requires accountable User Management and alarm-domain authority. A missing required authority blocks its report family and the three-family release; it does not authorize a reduced output under the same family name.
+- **Deferred predecessor:** the retained DHS-011B/0A/0B/0C/D4 chain remains historical planning and is not consumed by this release. REP-F0A/F0B/F0 must publish the exact reduced read-only replacement sources; no old blocked story is treated as implemented authority.
 
 ## Suggested batch and capacity
 

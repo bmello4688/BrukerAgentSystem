@@ -658,6 +658,8 @@ Owner decision: finish read-only Equipment, Event, and User reporting, including
 8. **REP-F4 (P0, 3 after F2/F2A/F3):** independent release validation, zero-write/D4-call proof, primary solution build, exact dependency record, and proof that all three complete reduced families are available.
 
 The D4 annotation mutation/activation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Reporting may read accepted committed annotation records, but cannot infer provider virginity, historical absence, current annotation state, retirement, or eligibility. Missing required source authority blocks that family and the three-family release; it never authorizes silent omission, legacy/UI/provider inference, or a partial output under the same family name.
+
+The older DHS-011B/0A/0B/0C/D4 dependency chain below is retained as historical planning but is deferred and not consumed by REP-F0A/F0B/F0-F4. It supplies no implicit source readiness. The reporting-only lane must publish its own exact reduced read-only authorities and populated evidence before implementation; D4 work remains separately preserved.
 # DHS reporting source readiness correction — 2026-12-08
 
 Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence and accountable owners. Execute:
