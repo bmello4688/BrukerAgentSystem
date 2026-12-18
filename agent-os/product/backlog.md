@@ -646,7 +646,7 @@ Roles:
 
 ## Reporting-only finalization - 2026-12-18
 
-Owner decision: finish read-only Equipment, Event, and User reporting, including immutable committed annotation history, while deferring the annotation persistence/activation program. The release has no annotation mutation controls and no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y.
+Owner decision: finish read-only Equipment, Event, and User reporting, including immutable committed annotation history, while deferring the annotation persistence/activation program. The release has no annotation mutation controls and no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y. Because no accepted populated report-source deployment exists, REP-F0 is explicitly authorized to implement non-D4 report-source producer writes and D3 cutover/readiness; every query, document, export, print, and annotation-history path remains zero-write.
 
 1. **REP-F0A (P0, 3, contract-first):** publish the selector-free bounded annotation-history query, exact snapshot/cursor/order/allowlist/authorization semantics, closed results, resource ceilings, and N/N+1 vectors.
 2. **REP-F0B (P0, 5 after F0A):** implement the read-only query provider with LiteDB/Mongo parity, snapshot consistency, zero writes/D4 calls, populated fixtures, and independent publication.
@@ -655,7 +655,7 @@ Owner decision: finish read-only Equipment, Event, and User reporting, including
 5. **REP-F2 (P0, 5 after F1):** finish read-only Equipment/Event/User composition, deterministic CSV, qualified PDF, and print projection.
 6. **REP-F2A (P0, 3 after F1, parallel with F2):** project only completed F0B results into Event reports as immutable history with deterministic order, exact scope, disclosure-safe fields, and zero writes.
 7. **REP-F3 (P0, 5 after F1, parallel with F2/F2A):** finish TripleQuadUI report selection, preview, paging, read-only annotation history, export, print, authorization, accessibility, coverage disclosure, and closed states.
-8. **REP-F4 (P0, 3 after F2/F2A/F3):** independent release validation, zero-write/D4-call proof, primary solution build, exact dependency record, and proof that all three complete reduced families are available.
+8. **REP-F4 (P0, 3 after F2/F2A/F3):** independent release validation, proof that only REP-F0 producer/D3-control boundaries write, zero-write query/document/UI and zero-D4-call proof, primary solution build, exact dependency record, and proof that all three complete reduced families are available.
 
 The D4 annotation mutation/activation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Reporting may read accepted committed annotation records, but cannot infer provider virginity, historical absence, current annotation state, retirement, or eligibility. Missing required source authority blocks that family and the three-family release; it never authorizes silent omission, legacy/UI/provider inference, or a partial output under the same family name.
 

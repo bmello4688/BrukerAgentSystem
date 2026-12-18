@@ -31,7 +31,7 @@ REP-F0 owns or obtains and binds all of the following before downstream implemen
 5. forward-only cutover, reconciliation, source readiness, release/rollback binding, snapshot paging, source-gap detection, and populated conformance evidence;
 6. view/export/print authorization integration and safe closed outcomes.
 
-REP-F0 performs no annotation creation, append, edit, retirement, migration, reconciliation, bootstrap, activation, provider-wide absence check, or D4 call. It does not import or dual-read legacy history.
+REP-F0 is explicitly authorized to write accepted non-D4 report-source terminal events, restart pairs, User lifecycle rows, encoded alarm evidence, durable receipts, and D3 control/cutover state through the published contracts. These writes are idempotent, reconciled, forward-only, and independently validated. REP-F0 performs no annotation creation, append, edit, retirement, migration, bootstrap, D4 activation, provider-wide absence check, or D4 call. It does not import or dual-read legacy history.
 
 ## Acceptance evidence
 
@@ -40,5 +40,6 @@ REP-F0 performs no annotation creation, append, edit, retirement, migration, rec
 - forward-only cutover and restart/reconciliation proof;
 - identical coverage metadata for preview, CSV, PDF, and print;
 - deterministic ordering, paging, totals, alarm mapping, User/session joining, and annotation-history ordering;
-- negative proof for missing/unknown source profile, missing lifecycle/alarm authority, partial producer population, legacy fallback, UI/display inference, and any D4 or write call;
+- negative proof for missing/unknown source profile, missing lifecycle/alarm authority, partial producer population, legacy fallback, UI/display inference, any D4 call, and any write outside the accepted REP-F0 producer/D3-control boundary;
+- exact positive/negative proof that only REP-F0 producer/D3-control paths write, while query/composition/document/UI paths perform zero writes;
 - independent review and fetch-verified publication before REP-F1/F2/F2A/F3 implementation.

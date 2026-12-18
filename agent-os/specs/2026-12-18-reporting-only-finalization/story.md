@@ -2,9 +2,9 @@
 
 ## Stakeholder goal and product outcome
 
-Finish the operator-facing reporting capability, including read-only annotation reporting, without taking a dependency on annotation compare-and-append, cross-partition persistence, report-source activation, installed-base bootstrap, or the D4W/D4X safety program.
+Finish the operator-facing reporting capability, including read-only annotation reporting, without taking a dependency on annotation compare-and-append, cross-partition persistence, D4 annotation activation, installed-base bootstrap, or the D4W/D4X safety program. The product source predecessor is explicitly authorized to implement non-D4 report-source producer writes and D3 cutover/readiness because no accepted populated deployment currently exists.
 
-The first reporting release is read-only. It renders, views, exports, and prints Equipment, Event, and User reports only after the reduced source-integration predecessor in this story publishes populated, accepted post-cutover sources for all three families. Existing committed machine-partition annotation records may be projected into the Event report as immutable history. Annotation creation, editing, append, retirement, activation, migration, and provider-wide annotation-state inference are excluded.
+The operator-facing reporting surface and annotation-history query are read-only. They render, view, export, and print Equipment, Event, and User reports only after the reduced source-integration predecessor publishes populated, accepted post-cutover sources for all three families. REP-F0 may write accepted non-D4 report-source terminal events, restart pairs, lifecycle rows, encoded alarm evidence, receipts, and D3 control/cutover state. Existing committed machine-partition annotation records may be projected into the Event report as immutable history. Annotation creation, editing, append, retirement, D4 activation, migration, and provider-wide annotation-state inference are excluded.
 
 ## Product decision
 
@@ -15,6 +15,7 @@ The first reporting release is read-only. It renders, views, exports, and prints
 5. Annotation sections are read-only and contain immutable committed history in deterministic order. Annotation controls are absent. An empty annotation section is legal only after the full bounded snapshot completes with zero rows for the exact authorized Event query; it is never proof that no annotation has ever existed in the provider scope or outside that query.
 6. D4W/D4X and all annotation activation/persistence work are deferred, preserved on their existing branches/worktrees, and are not release dependencies.
 7. Every preview, CSV, PDF, and print output carries the same coverage statement: only accepted post-cutover data beginning at the bound reporting cutover is represented; unavailable fields or families are unavailable, not empty; annotation history is read-only committed history returned for the exact Event query and an empty result does not prove historical absence.
+8. The zero-write rule applies to query, composition, preview, export, and print paths. REP-F0 producer and D3 control paths are the sole authorized write scope in this release and must use the published D1/D2/D3 contracts, receipts, idempotency, reconciliation, and forward-only cutover rules. They cannot write annotation records or call D4.
 
 ## Prioritized stories
 
@@ -39,7 +40,7 @@ The first reporting release is read-only. It renders, views, exports, and prints
 - Own the missing product source path: authoritative opaque User/session lifecycle and adapter; signed non-display alarm mapping and mapper; controlled machine/zone/configuration/time context; producer hooks; forward-only cutover, reconciliation, readiness, and release binding; and composition of the published F0B annotation-history query.
 - Populate and prove the accepted post-cutover Equipment, Event, and User sources. A contract without populated conformance evidence does not satisfy this predecessor.
 - Preserve the existing D1/D2/D3 bounds, result taxonomy, stable identities, authorization, source-gap detection, snapshot paging, and no-legacy-fallback rules.
-- Make no annotation write, mutation, activation, migration, bootstrap, retirement, or D4 call.
+- Implement only the accepted non-D4 report-source producer and D3 control writes required to populate the reduced schemas. Make no annotation write, mutation, D4 activation, migration, bootstrap, retirement, or D4 call.
 
 ### REP-F1 - Reporting-only boundary and dependency repin (2 points, contract-first)
 
@@ -88,7 +89,7 @@ The first reporting release is read-only. It renders, views, exports, and prints
 3. Each report has deterministic ordering, paging, totals, filters, and empty-state behavior under its existing accepted calculation contract.
 4. Preview, CSV, PDF, and print contain the same authorized projection, the same coverage statement, and the approved SSI/disclosure rules.
 5. View, export, and print permissions are enforced separately; denial does not broaden or leak report content.
-6. Report workflows perform zero storage writes and never call D4W/D4X/D4A/D4B/D4V/D4C/D4Y APIs or the invalidated four-seek capability.
+6. Report query, composition, preview, CSV, PDF, and print workflows perform zero storage writes and never call D4W/D4X/D4A/D4B/D4V/D4C/D4Y APIs or the invalidated four-seek capability. Only separately tested REP-F0 producer/D3-control boundaries may write accepted non-D4 report-source/control records.
 7. Read-only annotation history contains only accepted committed records for the exact authorized machine/range, with deterministic ordering and disclosure-safe fields. It has no edit, append, retire, resolve, reapply, conflict, or activation action.
 8. An empty annotation result is legal only after REP-F0B completes the full bounded snapshot for the exact authorized Event query. It is never displayed or logged as provider virginity, evidence outside that query, historical absence, or activation eligibility. Every non-completed query yields no partial or empty document.
 9. A missing required source field, mapping, producer, profile, cutover, or readiness proof blocks that report family and REP-F4; it is never represented as empty or omitted under the same family identity.
@@ -98,8 +99,9 @@ The first reporting release is read-only. It renders, views, exports, and prints
 ## Non-goals
 
 - Annotation creation, editing, append, retirement, conflict review/reapply, current-state reconciliation, or annotation-derived calculations.
-- Cross-partition transactions, provider activation, virgin-state admission, monotonic evidence facts, genesis, continuity, deployment authority, or installed-base bootstrap.
+- Cross-partition transactions, D4 provider activation, virgin-state admission, monotonic evidence facts, genesis, continuity, deployment authority, or installed-base bootstrap.
 - Legacy history import, migration, provider shadow/projection, data repair, or alternate storage topology.
+- Any producer write outside REP-F0's accepted non-D4 Equipment/Event/User source and D3 control contracts.
 - Hardware, instrument, simulator, acquisition, classifier, or analysis-algorithm changes.
 - New public transport, cloud delivery, email, or external data transfer.
 
