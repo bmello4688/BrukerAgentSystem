@@ -25,12 +25,14 @@ The operator-facing reporting surface and annotation-history query are read-only
 - Bind every request to the authorized report caller, exact machine, positive event identity, accepted post-cutover source profile, snapshot, and request fingerprint.
 - Freeze deterministic ordering, snapshot/cursor semantics, field allowlists, disclosure rules, exact limits, closed results, and N/N+1 vectors.
 - Freeze accepted-record/receipt binding and complete linear-history validation; orphan, duplicate, cycle, fork, cross-target, missing-content, unsupported, pre-cutover, or legally removed/incomplete history is closed and never rendered empty.
+- Distinguish intermediate accepted pages from terminal `AnnotationHistorySnapshotCompletedV1`; freeze its aggregate fingerprint/count/byte bindings and require complete-chain buffering with zero partial output.
 - Expose no collection, index, predicate, sort, partition, target-list, activation, current-state, retirement, or write selector.
 
 ### REP-F0B - Bounded annotation-history query provider (5 points after F0A)
 
 - Implement the accepted contract over committed machine-partition `event-annotation-added` records without exposing persistence primitives or provider schemas.
 - Provide snapshot-consistent paging, exact authorization/profile binding, deterministic order, bound accounting, restart/cancellation behavior, and zero partial page on every non-completed outcome.
+- Treat every non-final page as internal-only; late failure discards the entire protected accumulator and no earlier row reaches preview, CSV, PDF, print, logs, caches, or resumable artifacts.
 - Prove LiteDB and MongoDB parity where both providers are release targets, zero writes, zero D4 calls, and exact N/N+1 rejection behavior.
 - Publish the provider and populated conformance fixtures before REP-F0 integrates the source.
 
@@ -60,6 +62,7 @@ The operator-facing reporting surface and annotation-history query are read-only
 ### REP-F2A - Read-only annotation report projection (3 points)
 
 - Map only a completed REP-F0B result into the Event report's immutable history projection.
+- Accept only a verified terminal `AnnotationHistorySnapshotCompletedV1`; intermediate pages are never projectable.
 - Bind each projected item to its accepted record identity, machine/event scope, completed snapshot, canonical timestamp/order, and disclosure-safe fields.
 - Preserve every returned committed item; do not collapse records into inferred current state and do not infer retirement or absence.
 - Apply the same authorized projection to preview, CSV, PDF, and print.
@@ -91,10 +94,11 @@ The operator-facing reporting surface and annotation-history query are read-only
 5. View, export, and print permissions are enforced separately; denial does not broaden or leak report content.
 6. Report query, composition, preview, CSV, PDF, and print workflows perform zero storage writes and never call D4W/D4X/D4A/D4B/D4V/D4C/D4Y APIs or the invalidated four-seek capability. Only separately tested REP-F0 producer/D3-control boundaries may write accepted non-D4 report-source/control records.
 7. Read-only annotation history contains only accepted committed records for the exact authorized machine/range, with deterministic ordering and disclosure-safe fields. It has no edit, append, retire, resolve, reapply, conflict, or activation action.
-8. An empty annotation result is legal only after REP-F0B completes the full bounded snapshot for the exact authorized Event query. It is never displayed or logged as provider virginity, evidence outside that query, historical absence, or activation eligibility. Every non-completed query yields no partial or empty document.
+8. An empty annotation result is legal only after REP-F0B produces a verified terminal `AnnotationHistorySnapshotCompletedV1` for the full bounded snapshot of the exact authorized Event query. It is never displayed or logged as provider virginity, evidence outside that query, historical absence, or activation eligibility. Every intermediate or non-completed chain yields no partial or empty document.
 9. A missing required source field, mapping, producer, profile, cutover, or readiness proof blocks that report family and REP-F4; it is never represented as empty or omitted under the same family identity.
 10. Cancellation, source failure, unsupported mapping, bound exceeded, and authorization loss produce the accepted closed behavior and no partial document.
-11. Focused project tests pass, the primary `MrmEtdMassSpecAnalyzer.slnx` build passes, and an independent review finds no release blocker.
+11. Late-page authorization loss, row/work/content-byte N+1, expiry, corruption, cancellation, timeout, provider failure, and aggregate mismatch discard all earlier pages and prove zero partial preview, CSV, PDF, print, or content log.
+12. Focused project tests pass, the primary `MrmEtdMassSpecAnalyzer.slnx` build passes, and an independent review finds no release blocker.
 
 ## Non-goals
 

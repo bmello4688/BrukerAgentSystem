@@ -15,6 +15,14 @@ Runtime callers select only the exact report request: authorized caller context,
 - snapshot lifetime is exactly five minutes and never slides. Per-call deadline is 30 seconds. Expired or mismatched continuation returns a closed restart result with no page.
 - page size is `1..500`. The cursor is at most 512 bytes. A request range or continuation cannot cross source profile, cutover, machine, event, authorization, or snapshot identity.
 
+### Page versus terminal completion
+
+An accepted page with non-null `NextCursor` is an **intermediate page**, not a complete annotation-history result. It is available only to the protected REP-F2A accumulator. It may not be rendered, displayed, exported, printed, included in document metadata, exposed to another caller, or content-logged.
+
+REP-F2A must consume the cursor chain into one protected in-memory accumulator and may create `AnnotationHistorySnapshotCompletedV1` only when the final accepted page has `NextCursor = null` and the cumulative row/work/content-byte counts plus aggregate fingerprint re-attest every page in exact order. That terminal envelope binds contract version, request fingerprint, snapshot identity, source profile/cutover identity, total rows, total work, total normalized-content UTF-8 bytes, and final aggregate fingerprint. The exact canonical aggregate-fingerprint recipe and vectors are owned by REP-F0A and are mandatory before provider implementation.
+
+Any late authorization loss, cursor/snapshot expiry, N+1 bound, cancellation, timeout, integrity/retention failure, provider failure, or aggregate mismatch discards and zeroizes the entire accumulator and terminal envelope. It produces no preview row, CSV/PDF byte, print job, partial/empty document, content log, cache entry, or resumable artifact. Query restart begins from page 1 under a new snapshot; previously accepted intermediate pages are never reused.
+
 ## Ordering and returned fields
 
 ### Accepted committed history
@@ -49,13 +57,14 @@ The query returns immutable history only. It does not collapse predecessors, sel
 - maximum cumulative returned annotation rows: `10,000`;
 - maximum cumulative provider work units: `20,000`, counting every inspected candidate and decoded bounded value;
 - maximum normalized annotation content: `512` Unicode scalar values per accepted record; oversized/corrupt committed evidence blocks the query rather than truncating it;
+- maximum cumulative normalized annotation-content UTF-8 bytes: `20,480,000`;
 - maximum page size: `500`; maximum snapshot lifetime: five minutes; maximum per-call deadline: 30 seconds; maximum cursor: 512 bytes.
 
 Exactly N is accepted; N+1 returns the accepted bound-exceeded closed result with no page and no partial document. Resource accounting is cumulative across the cursor chain and cannot reset on continuation.
 
 ## Results
 
-Only `Completed` carries a page. A completed final snapshot with zero rows is the only legal empty history result. Denied, unavailable, unsupported profile/version, requested event not found, source gap, corrupt identity/evidence, inconsistent machine/event, invalid/tampered cursor, expired snapshot, bound exceeded, canceled, timeout, or internal/provider failure carries no page and produces no report document.
+Only accepted D1 `Completed` calls carry pages, but a page is not externally complete while `NextCursor` is non-null. Only a verified `AnnotationHistorySnapshotCompletedV1` terminal envelope may be projected. A completed final snapshot with zero rows is the only legal empty history result. Denied, unavailable, unsupported profile/version, requested event not found, source gap, corrupt identity/evidence, inconsistent machine/event, invalid/tampered cursor, expired snapshot, bound exceeded, canceled, timeout, or internal/provider failure carries no usable terminal envelope and produces no report document.
 
 The contract reuses the accepted D1 result taxonomy. In particular: pre-cutover or incomplete retained coverage is `Unavailable / HistoryUnavailable / DoNotRetry`; transient storage loss is `Unavailable / StorageUnavailable / RetryWhenReady`; deadline is `Unavailable / QueryTimeout / RetryWhenReady`; missing exact event is `NotFound / RequestedEventNotFound / CorrectInput`; malformed/incomplete history is `IntegrityBlocked / DiscontinuousSource / DoNotRetry`; unsupported profile/version is `IntegrityBlocked / UnsupportedSourceVersion / DoNotRetry`; and invalid/tampered/binding-mismatched cursor uses the corresponding accepted D1 rejected result. REP-F0A canonical vectors must freeze the exact accepted D1 tuple used for each remaining invalid input, authorization denial, cancellation, and resource-bound case rather than inventing product-local codes.
 
@@ -74,5 +83,6 @@ REP-F0B must prove:
 7. identical completed projection and coverage metadata in preview, CSV, PDF, and print;
 8. negative vectors for selector substitution, cross-machine/event cursor use, partial provider failure, malformed committed data, and empty-result claims after non-completed execution.
 9. negative vectors for orphan, duplicate, cycle, fork, cross-machine/event target, missing receipt/content, unsupported record, retained-history gap, legally removed history, and pre-cutover coverage.
+10. multi-page vectors for final completion and late-page authorization loss, row/work/content-byte N+1, expiry, corruption, cancellation, timeout, and provider failure, proving every intermediate row is discarded and zero preview/CSV/PDF/print/log output exists.
 
 Provider publication and independent review are mandatory before REP-F0 or REP-F2A implementation begins.
