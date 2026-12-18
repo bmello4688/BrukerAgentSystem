@@ -642,7 +642,18 @@ Roles:
 
 ## Parking Lot
 
-- Report generation remains parked and lowest priority until Brian confirms product need.
+- Report generation is unparked by owner decision on 2026-12-18 and is the active delivery priority under the [reporting-only finalization](../specs/2026-12-18-reporting-only-finalization/story.md) scope.
+
+## Reporting-only finalization - 2026-12-18
+
+Owner decision: finish read-only Equipment, Event, and User reporting and defer the annotation persistence/activation program. The release contains no annotation fields or controls and has no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y.
+
+1. **REP-F1 (P0, 2, contract-first):** freeze exact non-annotation source/calculation/document/UI dependencies and remove D4 from the release graph.
+2. **REP-F2 (P0, 5 after F1):** finish read-only Equipment/Event/User composition, deterministic CSV, qualified PDF, and print projection.
+3. **REP-F3 (P0, 5 after F1, parallel with F2):** finish TripleQuadUI report selection, preview, paging, export, print, authorization, accessibility, and closed states.
+4. **REP-F4 (P0, 3 after F2/F3):** independent release validation, zero-write/D4-call proof, primary solution build, and exact dependency record.
+
+The annotation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Missing non-annotation source authority excludes that field or report family until resolved; it never authorizes legacy/UI/provider inference.
 # DHS reporting source readiness correction — 2026-12-08
 
 Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence and accountable owners. Execute:
