@@ -2,6 +2,8 @@
 
 ## Decision
 
+**INVALIDATED by fresh LiteDB and live-Mongo proof on 2026-12-18.** The published provider-only sealed admission capability cannot observe authoritative evidence retained in machine partitions after either legacy or upgraded writes. It observes the evidence only when a provider-partition shadow is added, but this authority explicitly rejects that shadow. See [`renewed-storage-topology-proof-invalidation-2026-12-18.md`](renewed-storage-topology-proof-invalidation-2026-12-18.md). The selected topology is no longer eligible for renewed D4A proof or final D4B implementation; Product, Domain, UX/Security, and Architecture must select an exact reviewed successor.
+
 Architecture selected a reviewed authority successor. D4B cannot implement the published atomicity and fencing rules through Common.DataService's current one-partition transaction boundary. The successor authorizes a separately reviewed additive bounded multi-partition predecessor: SHR-011D4T freezes the contract and SHR-011D4U implements/publishes it. D4A then renews its storage/topology proof and dependency pin before D4B resumes.
 
 ## Evidence
