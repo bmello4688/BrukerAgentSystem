@@ -24,6 +24,7 @@ The operator-facing reporting surface and annotation-history query are read-only
 - Publish the fixed read-only contract in [annotation-history-query-contract.md](annotation-history-query-contract.md).
 - Bind every request to the authorized report caller, exact machine, positive event identity, accepted post-cutover source profile, snapshot, and request fingerprint.
 - Freeze deterministic ordering, snapshot/cursor semantics, field allowlists, disclosure rules, exact limits, closed results, and N/N+1 vectors.
+- Freeze provider-owned 500-row pages, maximum 20 pages, 30-second per-call deadline, and 15-minute non-sliding lease so caller-selected page fragmentation cannot exceed the bounded chain budget.
 - Freeze accepted-record/receipt binding and complete linear-history validation; orphan, duplicate, cycle, fork, cross-target, missing-content, unsupported, pre-cutover, or legally removed/incomplete history is closed and never rendered empty.
 - Distinguish internal `AnnotationHistoryPageCompletedV1` from terminal receipt `AnnotationHistorySnapshotCompletedV1`; freeze ordered row roots, consecutive ordinals, complete Event-history coverage, count/work/byte bindings, and complete-chain buffering with zero partial output.
 - Expose no collection, index, predicate, sort, partition, target-list, activation, current-state, retirement, or write selector.

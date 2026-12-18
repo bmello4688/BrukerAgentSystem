@@ -4,16 +4,17 @@
 
 REP-F0A defines a product-neutral, read-only report-source query over already committed machine-partition `event-annotation-added` records. REP-F0B implements it. It is not an annotation writer, D4 capability, persistence primitive, provider-schema surface, current-state resolver, global existence probe, or activation input.
 
-Runtime callers select only the exact report request: authorized caller context, controlled `MachineId`, positive `SampleEventId`, accepted source-profile/version, and page size. They cannot supply collection, index, predicate, sort, partition, provider, field projection, target list, cursor contents, or query plan.
+Runtime callers select only the exact report request: authorized caller context, controlled `MachineId`, positive `SampleEventId`, and accepted source-profile/version. Page capacity is provider-fixed. Callers cannot supply collection, index, predicate, sort, partition, provider, field projection, target list, page size, cursor contents, or query plan.
 
 ## Request and snapshot
 
 - `ContractVersion = 1` and `QueryKind = EventAnnotationHistory` are method-bound.
 - `MachineId` is the exact controlled report-source machine identity; `SampleEventId` is positive and must identify the Event report target.
 - authorization requires the published report-view capability for this machine/event and is rechecked on every page.
-- the provider creates an opaque snapshot lease and integrity-protected cursor. The cursor binds contract/query kind, request fingerprint, machine, event, source profile/version, cutover identity, snapshot identity, page size, next ordinal, cumulative rows/work, and absolute expiry.
-- snapshot lifetime is exactly five minutes and never slides. Per-call deadline is 30 seconds. Expired or mismatched continuation returns a closed restart result with no page.
-- page size is `1..500`. The cursor is at most 512 bytes. A request range or continuation cannot cross source profile, cutover, machine, event, authorization, or snapshot identity.
+- the provider creates an opaque snapshot lease and integrity-protected cursor. The cursor binds contract/query kind, request fingerprint, machine, event, source profile/version, cutover identity, snapshot identity, fixed page capacity, next ordinal, cumulative rows/work/content bytes, page count, and absolute expiry.
+- snapshot lifetime is exactly 15 minutes and never slides. Per-call deadline is 30 seconds. Before each page, the provider requires at least one full 30-second call budget before absolute expiry; otherwise it returns the closed expired-snapshot result without reading or returning a page.
+- page capacity is exactly 500 rows. Every non-final page contains exactly 500 rows; the final page may contain `0..500`. Callers cannot reduce the capacity. Maximum page count is exactly 20 for the 10,000-row ceiling. The cursor is at most 512 bytes. A request or continuation cannot cross source profile, cutover, machine, event, authorization, or snapshot identity.
+- the mechanical worst-case call budget is `20 pages * 30 seconds = 600 seconds`; the 900-second lease leaves 300 seconds for provider/client handoff. Delay can still expire a chain, which discards the accumulator and restarts from page 1.
 
 ### Page versus terminal completion
 
@@ -60,7 +61,7 @@ The query returns immutable history only. It does not collapse predecessors, sel
 - maximum cumulative provider work units: `20,000`, counting every inspected candidate and decoded bounded value;
 - maximum normalized annotation content: `512` Unicode scalar values per accepted record; oversized/corrupt committed evidence blocks the query rather than truncating it;
 - maximum cumulative normalized annotation-content UTF-8 bytes: `20,480,000`;
-- maximum page size: `500`; maximum snapshot lifetime: five minutes; maximum per-call deadline: 30 seconds; maximum cursor: 512 bytes.
+- fixed page capacity: `500`; maximum page count: `20`; maximum snapshot lifetime: 15 minutes; maximum per-call deadline: 30 seconds; maximum cursor: 512 bytes.
 
 Exactly N is accepted; N+1 returns the accepted bound-exceeded closed result with no page and no partial document. Resource accounting is cumulative across the cursor chain and cannot reset on continuation.
 
@@ -80,7 +81,7 @@ REP-F0B must prove:
 2. snapshot consistency across insert attempts, restart, cancellation, and continuation;
 3. exact total order and tie-break behavior, including equal UTC and case-distinct IDs;
 4. authorization loss and source-profile/cutover changes close every continuation;
-5. N/N+1 page, row, work, content, cursor, lifetime, and deadline behavior;
+5. N/N+1 page-count, row, work, content, cursor, lifetime, and deadline behavior, including 20/21 pages and refusal to start a page without a complete remaining call budget;
 6. zero writes, zero D4 calls, zero mutation on all outcomes, and no direct provider/schema surface exposed to product code;
 7. identical completed projection and coverage metadata in preview, CSV, PDF, and print;
 8. negative vectors for selector substitution, cross-machine/event cursor use, partial provider failure, malformed committed data, and empty-result claims after non-completed execution.
