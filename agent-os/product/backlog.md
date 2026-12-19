@@ -646,23 +646,24 @@ Roles:
 
 ## Reporting-only finalization - 2026-12-18
 
-Owner decision: finish read-only Equipment, Event, and User reporting, including immutable committed annotation history, while deferring the annotation persistence/activation program. The release has no annotation mutation controls and no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y. Because no accepted populated report-source deployment exists, REP-F0F alone is authorized to implement non-D4 report-source producer writes and REP-F0E alone owns D3 cutover/readiness writes; every query, document, export, print, and annotation-history path remains zero-write.
+Owner decision: finish read-only Equipment, Event, and User reporting with the existing accepted **current annotation** value on Event reports. Immutable annotation history and its provider are removed from the first-release critical path. The release has no annotation mutation controls and no dependency on D4W, D4X, D4A, D4B, D4V, D4C, or D4Y. REP-F0F alone may implement non-D4 report-source producer writes and REP-F0E alone owns D3 cutover/readiness writes; every query, composition, document, export, print, and UI path remains zero-write.
 
-1. **REP-F0A (P0, 3, contract-first):** publish the selector-free bounded annotation-history query, exact snapshot/cursor/order/allowlist/authorization semantics, limit-plus-one terminal detection, canonical roots, authenticated receipt, fixed page/lease budget, exact results, memory ceilings, and N/N+1 vectors in `Reports.ReportSources.Contracts`.
-2. **REP-F0B (P0, 5 after F0A):** implement the read-only provider in `Reports.Persistence.DataService` with LiteDB/Mongo parity, snapshot consistency, bounded whole-chain buffering, zero partial output, zero writes/D4 calls, fixtures, and independent publication; add nothing to Common.DataService.
-3. **REP-F0C (P0, 3 after F0B):** publish the User lifecycle authority/adapter in the claimed `Reports.Fdrs.Application/ReportingUserLifecycle*` files.
-4. **REP-F0D (P0, 3 after F0B):** publish the alarm authority/mapper in the claimed `Reports.Fdrs.Application/ReportingAlarm*` files.
-5. **REP-F0E (P0, 5 after F0B):** publish controlled context, authorization, D3 cutover/reconciliation/readiness, and release binding in the claimed `Reports.ReportService*` control files.
-6. **REP-F0F (P0, 5 after F0C/F0D/F0E):** implement idempotent non-D4 source producers in the claimed host `Reporting/ReportSourceProducer*` files; this is the sole producer-write owner.
-7. **REP-F0G (P0, 3 after F0F):** publish exact pins and populated conformance fixtures for all three required families; change no production source.
-8. **REP-F1 (P0, 2 after F0G, contract-first):** pin exact published source/calculation/document/UI dependencies, freeze reduced schemas and coverage disclosure, and remove D4 from the release graph.
-9. **REP-F2 (P0, 8 after F1):** one vertical owner implements read-only Equipment/Event/User composition, immutable Event annotation projection, deterministic CSV/PDF/print documents, fixed schemas, coverage metadata, and zero writes.
-10. **REP-F3 (P0, 5 after accepted F2 commit/package):** finish TripleQuadUI report selection, preview, paging, read-only annotation history, export, print, authorization, accessibility, coverage disclosure, and closed states without editing F2 files.
-11. **REP-F4 (P0, 3 after F3):** independent release validation, proof that only REP-F0F producer and REP-F0E D3-control boundaries write, zero-write query/document/UI and zero-D4-call proof, primary solution build, exact dependency record, and proof that all three complete reduced families are available.
+- Accepted current-value semantics are Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`; runnable production authority is reviewed compatibility successor `6da36377d828535e4c7b623ac9fe56ea1457f0db` plus Common.DataService `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`. Published REP-F0A `cd984b757d64c5640d25d45bb05a9f43d1d28f2f` is preserved but not consumed by this release.
+- Rejected REP-F0B `6c1f360fddbd9312d25b8e50a140ffa4b3d526f5` is abandoned, unmerged, and unpushed. No history-provider successor is required.
 
-The D4 annotation mutation/activation program remains preserved but deferred. It may not be used, weakened, or bypassed by reporting-only code. Reporting may read accepted committed annotation records, but cannot infer provider virginity, historical absence, current annotation state, retirement, or eligibility. Missing required source authority blocks that family and the three-family release; it never authorizes silent omission, legacy/UI/provider inference, or a partial output under the same family name.
+1. **REP-F0C (P0, 3, contract-first):** publish the User lifecycle authority/adapter in claimed `Reports.Fdrs.Application/ReportingUserLifecycle*` files.
+2. **REP-F0D (P0, 3, contract-first):** publish the alarm authority/mapper in claimed `Reports.Fdrs.Application/ReportingAlarm*` files.
+3. **REP-F0E (P0, 5, contract-first):** publish controlled context, authorization, D3 cutover/reconciliation/readiness, and release binding in claimed report-control files.
+4. **REP-F0F (P0, 5 after F0C/F0D/F0E):** implement idempotent non-D4 source producers and wire the accepted D1 current-annotation projection in claimed host `Reporting/ReportSourceProducer*` files; this is the sole producer-write owner and may not add an annotation mapper, scan, or writer.
+5. **REP-F0G (P0, 3 after F0F):** publish exact source/artifact/dependency pins, the negative history-provider manifest, and populated conformance fixtures for all three required families, including current annotation present/null/ambiguous and 4,096/4,097-scalar boundary cases; change no production source.
+6. **REP-F1 (P0, 2 after F0G, contract-first):** pin source/calculation/document/UI dependencies, freeze reduced schemas and coverage disclosure, and record history/D4 exclusions.
+7. **REP-F2 (P0, 8 after F1):** one vertical owner implements read-only Equipment/Event/User composition, current Event annotation projection, deterministic CSV/PDF/print documents, fixed schemas, coverage metadata, and zero writes.
+8. **REP-F3 (P0, 5 after accepted F2):** finish TripleQuadUI selection, preview, paging, current annotation, export, print, authorization, accessibility, coverage disclosure, and closed states without editing F2 files.
+9. **REP-F4 (P0, 3 after F3):** independent release validation, source-write-boundary proof, zero-write query/document/UI and zero-history/D4-call proof, primary solution build, exact dependency record, and all-family readiness evidence.
 
-The older DHS-011B/0A/0B/0C/D4 dependency chain below is retained as historical planning but is deferred and not consumed by REP-F0A..F4. It supplies no implicit source readiness. The reporting-only lane must publish its own exact reduced authorities and populated evidence before implementation; D4 work remains separately preserved.
+The current annotation is labeled snapshot-current, not history. A valid null means no current annotation in that accepted snapshot; it never means no annotation existed previously, provider virginity, retirement state, or activation eligibility. Multiple-current, corrupt, unavailable, cross-target, or unsupported evidence blocks the Event report.
+
+The older DHS-011B/0A/0B/0C/D4 dependency chain below remains historical planning and is not consumed by REP-F0C..F4. It supplies no implicit source readiness; D4 work remains separately preserved.
 # DHS reporting source readiness correction — 2026-12-08
 
 Published SHR-011D is complete at Common.Reports `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, but DHS-011B remains blocked on product-owned evidence and accountable owners. Execute:
