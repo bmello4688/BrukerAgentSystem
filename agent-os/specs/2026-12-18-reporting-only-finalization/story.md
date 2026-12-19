@@ -22,7 +22,7 @@ The product source predecessor is explicitly authorized to implement non-D4 repo
 ### REP-F0P - Current-annotation target-binding hardening (2 points, contract-preserving predecessor)
 
 - Publish a compatible Common.Reports successor over the current `master` that retains each annotation record envelope through materialization and requires ordinal equality among query machine, record machine, and annotation target machine before grouping or projection.
-- Close every mismatch as the existing non-disclosing `IntegrityBlocked` result. Add exact same-numeric-Event/cross-machine negatives for Event and User projections, plus unchanged present, accepted-null, zero-current, and multiple-current cases on LiteDB and live MongoDB.
+- Close every mismatch as the existing non-disclosing `IntegrityBlocked` result. Add exact same-numeric-Event/cross-machine negatives for Equipment, Event, and User projections, plus unchanged present, accepted-null, zero-current, and multiple-current cases on LiteDB and live MongoDB.
 - Change only `Reports.Persistence.DataService/ReportSourceQueryMaterializerV1.cs` and focused tests, plus project metadata only if mechanically required. Add no public contract, storage API, schema, index, migration, writer, raw-provider surface, history dependency, or D4 call.
 - Publish refreshed exact source/reference-artifact hashes and independent review. REP-F0C/F0D/F0E remain blocked until this commit is live and fetch-verified.
 
