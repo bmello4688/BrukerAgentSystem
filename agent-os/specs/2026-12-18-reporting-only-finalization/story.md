@@ -22,7 +22,7 @@ The product source predecessor is explicitly authorized to implement non-D4 repo
 ### REP-F0P - Current-annotation target-binding hardening (2 points, contract-preserving predecessor)
 
 - Publish a compatible Common.Reports successor over the current `master` that retains each annotation record envelope through materialization and requires ordinal equality among query machine, record machine, and annotation target machine before grouping or projection.
-- Close every mismatch as the existing non-disclosing `IntegrityBlocked` result. Add exact same-numeric-Event/cross-machine negatives for Equipment, Event, and User projections, plus unchanged present, accepted-null, zero-current, and multiple-current cases on LiteDB and live MongoDB.
+- Close every mismatch as exactly `IntegrityBlocked / InconsistentMachine / DoNotRetry`; no other integrity reason or retry disposition is legal. For each Equipment/Event/User x LiteDB/live-Mongo case, assert no annotation value, report-source page, report document, or partial output. Also prove unchanged present, accepted-null, zero-current, and multiple-current behavior for all three projections on both providers.
 - Change only `Reports.Persistence.DataService/ReportSourceQueryMaterializerV1.cs` and focused tests, plus project metadata only if mechanically required. Add no public contract, storage API, schema, index, migration, writer, raw-provider surface, history dependency, or D4 call.
 - Publish refreshed exact source/reference-artifact hashes and independent review. REP-F0C/F0D/F0E remain blocked until this commit is live and fetch-verified.
 
@@ -92,7 +92,7 @@ The product source predecessor is explicitly authorized to implement non-D4 repo
 
 1. REP-F0P is published and fetch-verified before REP-F0C/F0D/F0E; REP-F0C..F0G then publish populated-source evidence for all three required report families before REP-F1/F2/F3 implementation.
 2. Equipment, Event, and User reports conform to the fixed schemas in `reduced-source-profile.md`.
-3. Event reports show either REP-F0P's one accepted current annotation value or the exact valid-null state. Empty string is not absence. Record/query/annotation target-machine mismatch, a non-empty Event group with zero or multiple current candidates, or a provider-declared malformed, unavailable, incomplete, unauthorized, or unsupported outcome blocks the Event report. Global duplicate and orphan validation are not claimed.
+3. Event reports show either REP-F0P's one accepted current annotation value or the exact valid-null state. Empty string is not absence. Record/query/annotation target-machine mismatch returns exactly `IntegrityBlocked / InconsistentMachine / DoNotRetry` with no annotation value, report-source page, report document, or partial output. A non-empty Event group with zero or multiple current candidates, or a provider-declared malformed, unavailable, incomplete, unauthorized, or unsupported outcome also blocks the Event report. Global duplicate and orphan validation are not claimed.
 4. Preview, CSV, PDF, and print contain the same authorized projection, current-annotation label, coverage statement, SSI rules, and disclosure behavior.
 5. A null current annotation never appears or logs as historical absence, provider virginity, retirement state, or activation eligibility.
 6. View/export/print permissions are enforced independently; denial does not disclose report or annotation content.

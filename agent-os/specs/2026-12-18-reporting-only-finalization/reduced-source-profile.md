@@ -32,7 +32,7 @@ REP-F0F may write accepted non-D4 report-source rows and durable receipts; REP-F
 ## Current-annotation authority
 
 - Exact baseline: Common.Reports semantic authority `a000f3e7e044826ab42b64b170fe7b4c4059eea7`, runnable baseline `6da36377d828535e4c7b623ac9fe56ea1457f0db`, and Common.DataService `e67bd8e0fb3e042c020c4ec865dfa0f8bdb290e5`, as pinned in [current-annotation-authority.md](current-annotation-authority.md). Release consumption requires the published REP-F0P replacement pin.
-- REP-F0P must reject any annotation whose enclosing record machine or payload target machine differs from the exact requested machine, including the same numeric Event ID on another machine.
+- REP-F0P must reject any annotation whose enclosing record machine or payload target machine differs from the exact requested machine, including the same numeric Event ID on another machine, as exactly `IntegrityBlocked / InconsistentMachine / DoNotRetry`. No substituted integrity reason or retry disposition is legal, and the result carries no annotation value, report-source page, report document, or partial output.
 - The materializer must return exactly one unreferenced current candidate within the selected Event group or an accepted null for an empty group.
 - Record/query/annotation target-machine mismatch, a non-empty group with zero or multiple current candidates, unsupported source version, missing required content, or unavailable/malformed provider state closes the Event report. Global duplicate identity and orphan predecessor validation remain outside the first-release guarantee.
 - The delivered field contains normalized annotation content only. Actor, session, annotation, predecessor, record, receipt, machine, Event, storage, and query identities are not displayed, exported, printed, or content-logged.
@@ -43,7 +43,7 @@ REP-F0F may write accepted non-D4 report-source rows and durable receipts; REP-F
 ## Required conformance evidence
 
 - deterministic ordering, paging, totals, User/session joining, and alarm mapping;
-- current annotation present, accepted-null, exact same-numeric-Event cross-machine mismatch, zero-current non-empty, multiple-current, malformed-provider, unsupported, unavailable, denied, cancellation, and provider-failure cases;
+- current annotation present, accepted-null, zero-current non-empty, multiple-current, malformed-provider, unsupported, unavailable, denied, cancellation, and provider-failure cases; each Equipment/Event/User x LiteDB/Mongo same-numeric-Event cross-machine mismatch must assert exactly `IntegrityBlocked / InconsistentMachine / DoNotRetry` and zero annotation/page/document/partial output;
 - identical current-annotation projection and wording across preview, CSV, PDF, and print;
 - text-only UI, literal PDF/print, exact UTF-8 CSV quoting plus unconditional apostrophe formula neutralization, prohibited-control/bidi closure, and semantic round-trip vectors from [current-annotation-authority.md](current-annotation-authority.md);
 - proof that annotation content reaches no log, diagnostic, metadata field, filename, link, formula, URI, cache key, or support identifier;
