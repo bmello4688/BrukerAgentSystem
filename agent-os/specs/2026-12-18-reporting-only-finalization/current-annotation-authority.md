@@ -11,7 +11,7 @@ The first reporting release consumes the existing current-annotation projection 
 - Reference build toolchain used to reproduce the hashes below: .NET SDK `10.0.301`.
 - `Reports.ReportSources.Contracts` and `Reports.Persistence.DataService` have no NuGet package references at this authority; their resolved graph is project-only.
 
-The accepted identities are `ReportSourceAnnotationV1`, `ReportSourceEventV1`, the D1 Event request/result taxonomy, `ReportSourceQueryMaterializerV1`, and `DataServiceFdrsReportSourceQueryV1`. The materializer maps zero annotation records to `ReportSourceAnnotationV1.Absent()`, exactly one unsuperseded candidate to `Present(value)`, and every non-unique current set to a closed integrity failure. It does not expose history. Commit `a000f3e7...` is not by itself a deployable pin against Common.DataService `e67bd8e0...`; production uses compatibility successor `6da36377...`.
+The accepted identities are `ReportSourceAnnotationV1`, `ReportSourceEventV1`, the D1 Event request/result taxonomy, `ReportSourceQueryMaterializerV1`, and `DataServiceFdrsReportSourceQueryV1`. Within the selected machine partition, the materializer groups annotation payloads by `TargetSampleEventId`, maps zero records in the Event group to `ReportSourceAnnotationV1.Absent()`, maps exactly one candidate whose `AnnotationId` is not referenced by another record in that group to `Present(value)`, and maps zero or multiple such candidates to a closed integrity failure. It does not validate global annotation-ID uniqueness, predecessor existence, or predecessor target consistency, and it does not expose history. This release claims no stronger invariant. Commit `a000f3e7...` is not by itself a deployable pin against Common.DataService `e67bd8e0...`; production uses compatibility successor `6da36377...`.
 
 ## Source identity
 
@@ -54,11 +54,24 @@ REP-F0G must reproduce these exact authority pins and source hashes. If a differ
 
 ## Current-value bounds and disclosure
 
-- Annotation content is trimmed by the accepted sensitive-value contract and limited to 4,096 Unicode scalar values.
-- The derived maximum valid UTF-8 payload is 16,384 bytes. Conformance covers 4,096/4,097 scalars and the 16,384-byte maximum.
+- The accepted FDRS `EventAnnotation` source normalizes CRLF/lone CR to LF, rejects controls other than LF, and limits content to 512 Unicode scalar values. The broader report-source string envelope does not increase this effective annotation limit.
+- The derived maximum valid UTF-8 payload is 2,048 bytes. Conformance covers 512/513 scalars and the 2,048-byte maximum.
 - Empty or whitespace-only content is invalid; it is not accepted absence.
 - `Available` plus null is the only accepted no-current-value state.
-- `Unknown`, incomplete, unauthorized, unavailable, malformed, unsupported, cross-target, duplicate, cyclic, all-superseded, or multiple-current evidence blocks the Event report and produces no partial output.
+- `Unknown`, incomplete, unauthorized, unavailable, malformed, or unsupported provider outcomes block the Event report and produce no partial output. Within the Event group, zero current candidates from a non-empty set and multiple current candidates also block. Duplicate identities, orphan predecessors, and cross-target predecessor references are not independently attested by this pinned materializer and therefore are not claimed as first-release reporting guarantees.
+
+## Context-safe output encoding
+
+Annotation content is untrusted text. One accepted semantic value is shared across formats, but each format applies its own non-executable transport encoding.
+
+1. Re-attest the source-normalized value before output. Permit LF; reject tab, NUL, every other C0/C1 control, and Unicode bidirectional formatting/isolate controls. CRLF/lone CR acceptance is tested at the FDRS boundary, where it must normalize to LF before projection. Rejection blocks the Event report with no partial output.
+2. UI uses a text-only control with markup parsing and hyperlink activation disabled. Markup-like text is displayed literally.
+3. PDF and print use literal text/glyph emission through the qualified document renderer. Annotation text cannot create document structure, actions, JavaScript, attachments, links, metadata, or a print command.
+4. CSV is UTF-8, comma-delimited, CRLF record-terminated, and every annotation cell is double-quoted with each embedded double quote doubled. Embedded semantic LF remains inside the quoted cell.
+5. Before CSV quoting, prefix every non-null annotation cell with one ASCII apostrophe. This unconditional transport marker prevents formula interpretation regardless of leading spaces, LF, `=`, `+`, `-`, or `@`; tab and raw CR are not valid projected inputs. It is not part of the semantic annotation value. The schema-aware conformance decoder removes exactly the one injected apostrophe; an original leading apostrophe therefore round-trips as two transported apostrophes and one semantic apostrophe.
+6. Annotation content is never used as a formula, hyperlink target, URI, filename, worksheet name, document title/metadata, diagnostic, correlation value, support code, cache key, or log field.
+
+Vectors cover leading `=`, `+`, `-`, `@`, spaces, comma, double quote, LF/multiline content, source CRLF/lone-CR normalization, original leading apostrophe, markup-like text, tab, NUL, disallowed controls, bidirectional controls, 512 scalars, 513 scalars, 2,048 UTF-8 bytes, and semantic round-trip parity across UI, CSV, PDF, and print. Dangerous-but-valid text is rendered literally or CSV-neutralized; prohibited controls close the Event report.
 
 ## Negative dependency manifest
 
@@ -68,6 +81,18 @@ Production builds for this release must prove all of the following:
 2. No source or binary from rejected REP-F0B `6c1f360fddbd9312d25b8e50a140ffa4b3d526f5` is merged, packaged, copied, or registered.
 3. Published REP-F0A `cd984b757d64c5640d25d45bb05a9f43d1d28f2f` remains historical/non-consumed. Production resolves compatibility authority `6da36377...` and the accepted current-value artifacts above, not REP-F0A contract artifacts.
 4. Product code performs no raw annotation-provider read, provider-schema access, annotation write, history query, Common.DataService API/schema addition, or D4 call.
-5. Preview, CSV, PDF, and print consume the same accepted `ReportSourceEventV1.Annotation` value and preserve separate view/export/print authorization.
+5. Preview, CSV, PDF, and print consume the same accepted `ReportSourceEventV1.Annotation` semantic value, apply the context-specific encoders above, and preserve separate view/export/print authorization.
 
 REP-F0G publishes the machine-readable dependency/artifact manifest and negative scan. REP-F1 independently re-attests it before report composition begins, and REP-F4 repeats it against the release candidate.
+
+## Deferred immutable-history V2 prerequisite
+
+Immutable annotation history remains outside this release. Reopening it requires a separately reviewed REP-F0A2/V2 authority before any provider implementation:
+
+1. V1 history bytes remain preserved but provider-ineligible. V2 uses a distinct query kind/version, request and descriptor fingerprints, cursor/page/aggregate/terminal domains, and rejects every V1/V2 downgrade, reinterpretation, or replay before snapshot allocation.
+2. V2 orders accepted records by non-decreasing `OccurredUtc`, then ordinal `CommittedRecordId`; equal-time committed records remain legal. `OccurredUtc` must still equal payload `CreatedUtc`, and the complete predecessor chain remains mandatory.
+3. Common.DataService must first publish product-neutral physical pushdown for the existing AND filters, ordinal sorts, and limits in LiteDB and MongoDB, or an equivalently bounded provider mechanism that exposes no storage schema/selectors to product callers. Logical post-materialization `Limit` is not acceptable evidence.
+4. A V2 page attempt executes its exact-time continuation query and later-time query in one immutable provider snapshot. The second query fills only the unused portion of the shared 501-position budget; cancellation or failure between them emits no page. Cursor bindings include `(LastOccurredUtc, LastCommittedRecordId)`, ordinal, cumulative counters, request/snapshot/profile/cutover/provider/key identities, absolute expiry, and ordering version.
+5. The contract freezes the resulting worst-case query-operation ceiling, work/deadline accounting, native ordinal-collation proof, page/aggregate/receipt roots, replay separation, 500/501 equal-time and transition vectors, 10,000/10,001 boundaries, and readiness closure when existing fixtures violate predecessor order.
+
+No part of this deferred prerequisite authorizes schema/backfill work, annotation writes, D4, or REP-F0B remediation in the current release.
